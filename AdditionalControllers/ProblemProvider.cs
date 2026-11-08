@@ -841,6 +841,159 @@ public partial class ProblemProvider : ControllerBase {
         }
     }
 
+    /// <summary>The most hops <see cref="reductionChainView"/> draws.</summary>
+    public const int MaxChainHops = 6;
+
+    /// <summary>
+    /// The Reduction View of a chain of reductions A → B → C ...: one view per hop (<c>hops</c>), each the same body
+    /// <c>reductionView</c> gives for that hop, drawn with both problems' default pictures. Only the last hop solves: it has the
+    /// phases <c>build</c>, <c>solve</c> and <c>map</c>. Every earlier hop has <c>build</c>, then one <c>handoff</c> frame (the
+    /// answer the next hop mapped back, drawn on its target picture) in place of <c>solve</c>, then <c>map</c>, which maps exactly
+    /// that answer. Played in order: build hop 1 to hop n, solve hop n, then handoff and map from hop n back to hop 1. The body is
+    /// the FIRST problem's instance. Every hop must record construction steps and have a backward map (400
+    /// <c>no_build_steps</c>, <c>no_backward_map</c>, naming the hop); hop k's target must be hop k+1's source (400
+    /// <c>chain_mismatch</c>); a hop that cannot reduce the instance it is handed answers 400 <c>hop_failed</c>. See
+    /// <c>Interfaces/Steps/ReductionView.cs</c> for each hop's payload.
+    /// </summary>
+    /// <param name="instance" example = "({1,2,3},{{1},{2,3},{1,2}})">instance of the FIRST problem</param>
+    /// <param name="path" example = "KarpExactCoverToSubsetSum,SubsetSumToPartitionReduction">The reductions (class names) in order, separated by commas, at most 6. Takes precedence over <paramref name="from"/> and <paramref name="to"/></param>
+    /// <param name="from" example = "EXACTCOVER">Without <paramref name="path"/>: the first problem (class name); the chain is the first path <c>/Navigation/NPC_NavGraph/reductionPath</c> gives (the first reduction of each hop). 400 <c>no_path</c> when there is none</param>
+    /// <param name="to" example = "PARTITION">Without <paramref name="path"/>: the last problem (class name)</param>
+    /// <param name="solver" example = "PartitionBruteForce">Optional. The LAST problem's solver. Defaults to the solver <c>reductionView</c> runs for the last hop. Must solve the last problem</param>
+    /// <param name="seed" example = "12345">Optional. The seed of a randomized solver (WalkSAT), as in <c>reductionView</c>; reported as "seed" (randomized solvers only)</param>
+    /// <returns>{ type: "ReductionChain", path, problems, solver, seed (randomized solvers only), answer, ok, timedOut, hops: [ reductionView body, ... ] }</returns>
+    [HttpPost("reductionChainView")]
+    [ComputeJob]
+    [ProducesResponseType(400)]
+    public IActionResult reductionChainView([FromBody] string instance, string? path = null, string? from = null, string? to = null,
+        string? solver = null, int? seed = null) {
+        List<string> names;
+        if (!string.IsNullOrWhiteSpace(path)) {
+            names = path.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+        } else if (!string.IsNullOrWhiteSpace(from) || !string.IsNullOrWhiteSpace(to)) {
+            if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to))
+                return BadRequest(new { error = "empty_path", from, to, detail = "Give both from and to, or path." });
+            var found = ReductionGraphData.PathBetween(from, to);
+            if (found.Count == 0 || found.Any(hop => hop.Count == 0))
+                return BadRequest(new { error = "no_path", from, to, detail = $"No chain of reductions leads from {from} to {to}." });
+            names = found.Select(hop => hop[0]).ToList();
+        } else {
+            names = [];
+        }
+        if (names.Count == 0)
+            return BadRequest(new { error = "empty_path", detail = "Give path (reduction class names separated by commas), or from and to (problem names)." });
+        foreach (string r in names)
+            if (!Reductions.TryGetValue(r.ToLower(), out _))
+                return BadRequest(new { error = "unknown_reduction", received = r });
+        if (names.Count > MaxChainHops)
+            return BadRequest(new {
+                error = "chain_too_long", hops = names.Count, most = MaxChainHops,
+                detail = $"A chain can have at most {MaxChainHops} reductions; this one has {names.Count}."
+            });
+        names = names.Select(r => Reductions[r.ToLower()].Name).ToList();
+
+        // Each hop's target must be the next hop's source, checked on the reductions' default instances before any work.
+        for (int k = 0; k + 1 < names.Count; k++) {
+            IReduction? a = null, b = null;
+            try { a = Reduction(names[k]); b = Reduction(names[k + 1]); } catch { /* no default instance: the build below says what is wrong */ }
+            if (a != null && b != null && a.reductionTo.GetType() != b.reductionFrom.GetType())
+                return BadRequest(new {
+                    error = "chain_mismatch", hop = k + 1, reduction = names[k], target = a.reductionTo.problemName,
+                    next = names[k + 1], source = b.reductionFrom.problemName,
+                    detail = $"{names[k]} reduces to {a.reductionTo.problemName}, but {names[k + 1]} reduces from {b.reductionFrom.problemName}."
+                });
+        }
+
+        string at = names[0];
+        try {
+            // Build every hop in order, each from the target instance of the one before it.
+            var hops = new List<(IReduction Red, IReadOnlyList<SolverStep<BuildDelta>> Steps, string Instance, IFramesVisualization SourceVis, IFramesVisualization TargetVis)>();
+            string current = instance;
+            for (int k = 0; k < names.Count; k++) {
+                at = names[k];
+                IReduction red;
+                IReadOnlyList<SolverStep<BuildDelta>>? steps;
+                try {
+                    (red, steps) = RecordedReduction(at, current);
+                } catch (Exception ex) when (k > 0 && ex is not OutOfMemoryException) {
+                    // The instance came from the hop before, not the caller: the chain cannot go through this hop.
+                    return BadRequest(new { error = "hop_failed", hop = k + 1, reduction = at, received = current, detail = Unwrap(ex).Message });
+                }
+                if (steps == null)
+                    return BadRequest(new { error = "no_build_steps", hop = k + 1, reduction = at });
+                if (!red.hasBackwardMap())
+                    return BadRequest(new { error = "no_backward_map", hop = k + 1, reduction = at });
+                if (ChooseViewPicture(red.reductionFrom, null, "source", at, out var sourceVis) is { } sourceError)
+                    return sourceError;
+                if (ChooseViewPicture(red.reductionTo, null, "target", at, out var targetVis) is { } targetError)
+                    return targetError;
+                hops.Add((red, steps, current, sourceVis, targetVis));
+                current = red.reductionTo.instance;
+            }
+
+            // The last hop solves, with the solver reductionView would run for it (its target is drawn with the default picture).
+            var last = hops[^1];
+            ISolver chosen = last.Red.ReductionViewSolver() ?? last.TargetVis.solver;
+            if (!string.IsNullOrEmpty(solver)) {
+                if (!Solvers.TryGetValue(solver.ToLower(), out var solverType))
+                    return BadRequest(new { error = "unknown_solver", received = solver });
+                if (!SolverMatchesVisualization(solverType, last.TargetVis))
+                    return BadRequest(new { error = "solver_mismatch", received = solver, problem = last.Red.reductionTo.problemName });
+                chosen = Solver(solver);
+            }
+            RandomizedSolvers.Apply(chosen, seed);
+
+            var views = new System.Text.Json.Nodes.JsonObject[hops.Count];
+            at = names[^1];
+            ReductionHop hopRun = ReductionView.CreateHop(last.Red, last.Instance, last.Steps, chosen, null, last.SourceVis, last.TargetVis,
+                answer => MapSolutionsBack(last.Red, answer, true), SolveTimeLimit, ReductionView.SolveStepCap);
+            views[^1] = hopRun.View;
+            // Every earlier hop is handed the answer the hop after it mapped back, and maps exactly that.
+            for (int k = hops.Count - 2; k >= 0; k--) {
+                at = names[k];
+                var hop = hops[k];
+                string nextProblem = hops[k + 1].Red.reductionTo.problemName, thisProblem = hop.Red.reductionTo.problemName;
+                string? handed = hopRun.Mapped?.Answer;
+                string caption = handed == null
+                    ? $"The solver had not finished, so there is no {nextProblem} answer to map back to {thisProblem}."
+                    : $"The answer from {nextProblem}, mapped back to {thisProblem}: {handed}.";
+                hopRun = ReductionView.CreateHop(hop.Red, hop.Instance, hop.Steps, chosen,
+                    new ReductionHandoff(handed ?? "{}", hopRun.AnswerPartial, handed == null, caption), hop.SourceVis, hop.TargetVis,
+                    answer => MapSolutionsBack(hop.Red, answer, true));
+                views[k] = hopRun.View;
+            }
+            for (int k = 0; k < hops.Count; k++) {
+                views[k]["source"]!["visualization"] = hops[k].SourceVis.GetType().Name;
+                views[k]["target"]!["visualization"] = hops[k].TargetVis.GetType().Name;
+            }
+
+            string? firstAnswer = hopRun.Mapped?.Answer;
+            bool? ok = null;
+            if (firstAnswer != null) {
+                try { ok = hops[0].Red.reductionFrom.defaultVerifier.verify(instance, firstAnswer); } catch { /* unreadable: null */ }
+            }
+            var body = new System.Text.Json.Nodes.JsonObject {
+                ["type"] = "ReductionChain",
+                ["path"] = new System.Text.Json.Nodes.JsonArray(names.Select(n => (System.Text.Json.Nodes.JsonNode?)n).ToArray()),
+                ["problems"] = new System.Text.Json.Nodes.JsonArray(hops.Select(h => h.Red.reductionFrom.problemName)
+                    .Append(last.Red.reductionTo.problemName).Select(n => (System.Text.Json.Nodes.JsonNode?)n).ToArray()),
+                ["solver"] = chosen.solverName,
+            };
+            if (views[^1]["seed"] is { } usedSeed) body["seed"] = usedSeed.DeepClone();
+            body["answer"] = firstAnswer;
+            body["ok"] = ok;
+            body["timedOut"] = firstAnswer == null;
+            body["hops"] = new System.Text.Json.Nodes.JsonArray(views.Select(v => (System.Text.Json.Nodes.JsonNode?)v).ToArray());
+            return Content(body.ToJsonString(FramesResponse.JsonOptions), "application/json");
+        } catch (ReductionViewException ex) {
+            return BadRequest(new { error = ex.Error, reduction = at, detail = ex.Message });
+        } catch (SolverAnswerUnmappableException ex) {
+            return SolverAnswerUnmappable(at, ex);
+        } catch (Exception ex) when (IsParseError(ex)) {
+            return ParseError(ex);
+        }
+    }
+
     /// <summary>
     /// The picture one side of the Reduction View is drawn with (#912): <paramref name="name"/>, or the problem's default when it is
     /// omitted. Returns the 400 to answer with when it cannot be used: <c>unknown_visualization</c> (no such class),
