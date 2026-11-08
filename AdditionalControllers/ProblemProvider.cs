@@ -846,7 +846,8 @@ public partial class ProblemProvider : ControllerBase {
 
     /// <summary>
     /// The Reduction View of a chain of reductions A → B → C ...: one view per hop (<c>hops</c>), each the same body
-    /// <c>reductionView</c> gives for that hop, drawn with both problems' default pictures. Only the last hop solves: it has the
+    /// <c>reductionView</c> gives for that hop, drawn with both problems' default pictures unless <c>visualizations</c> chooses
+    /// others (below). Only the last hop solves: it has the
     /// phases <c>build</c>, <c>solve</c> and <c>map</c>. Every earlier hop has <c>build</c>, then one <c>handoff</c> frame (the
     /// answer the next hop mapped back, drawn on its target picture) in place of <c>solve</c>, then <c>map</c>, which maps exactly
     /// that answer. Played in order: build hop 1 to hop n, solve hop n, then handoff and map from hop n back to hop 1. The body is
@@ -854,53 +855,47 @@ public partial class ProblemProvider : ControllerBase {
     /// <c>no_build_steps</c>, <c>no_backward_map</c>, naming the hop); hop k's target must be hop k+1's source (400
     /// <c>chain_mismatch</c>); a hop that cannot reduce the instance it is handed answers 400 <c>hop_failed</c>. See
     /// <c>Interfaces/Steps/ReductionView.cs</c> for each hop's payload.
+    /// <para>
+    /// <c>visualizations</c> chooses the picture each problem is drawn with, one entry per problem of the chain in order (a chain
+    /// of n reductions has n + 1 problems); an empty entry keeps that problem's default. A problem's picture is used in both hops
+    /// it is part of: as the target of the hop into it and the source of the hop out of it, so the answer handed between them
+    /// is drawn on one picture. Each entry is checked as <c>reductionView</c> checks its pictures (400
+    /// <c>unknown_visualization</c>, <c>visualization_mismatch</c>, <c>no_source_picture</c> / <c>no_target_picture</c>), with
+    /// <c>position</c> (the problem's place in <c>problems</c>, from 1) and <c>problem</c> added. Only the LAST problem may have a
+    /// picture of a solver's search (a Search Tree): the other problems run no solver, they only show the answer handed back
+    /// (400 <c>search_picture_not_last</c>). The wrong number of entries is 400 <c>visualization_count</c> { expected, received }.
+    /// Without <c>solver</c> the last hop runs the solver <c>reductionView</c> would with that target picture: the reduction's
+    /// own view solver (or the default) for the default picture, else the chosen picture's own solver. With
+    /// <c>visualizations</c> the response adds <c>visualizations</c>: the picture used for each problem, defaults filled in.
+    /// Without it the response has no such field (each hop's <c>source.visualization</c> and <c>target.visualization</c> still
+    /// name its pictures). All entries empty (<c>visualizations=,,</c>) draws every default picture, as no parameter does, and
+    /// adds the field. <c>GET /ProblemProvider/reductionChainPictures</c> lists the pictures each problem of a chain can have.
+    /// </para>
     /// </summary>
     /// <param name="instance" example = "({1,2,3},{{1},{2,3},{1,2}})">instance of the FIRST problem</param>
     /// <param name="path" example = "KarpExactCoverToSubsetSum,SubsetSumToPartitionReduction">The reductions (class names) in order, separated by commas, at most 6. Takes precedence over <paramref name="from"/> and <paramref name="to"/></param>
     /// <param name="from" example = "EXACTCOVER">Without <paramref name="path"/>: the first problem (class name); the chain is the first path <c>/Navigation/NPC_NavGraph/reductionPath</c> gives (the first reduction of each hop). 400 <c>no_path</c> when there is none</param>
     /// <param name="to" example = "PARTITION">Without <paramref name="path"/>: the last problem (class name)</param>
-    /// <param name="solver" example = "PartitionBruteForce">Optional. The LAST problem's solver. Defaults to the solver <c>reductionView</c> runs for the last hop. Must solve the last problem</param>
+    /// <param name="solver" example = "PartitionBruteForce">Optional. The LAST problem's solver. Defaults to the solver <c>reductionView</c> runs for the last hop with the last problem's picture. Must solve the last problem and be one that picture can draw (400 <c>solver_mismatch</c>)</param>
     /// <param name="seed" example = "12345">Optional. The seed of a randomized solver (WalkSAT), as in <c>reductionView</c>; reported as "seed" (randomized solvers only)</param>
-    /// <returns>{ type: "ReductionChain", path, problems, solver, seed (randomized solvers only), answer, ok, timedOut, hops: [ reductionView body, ... ] }</returns>
+    /// <param name="visualizations" example = ",SubsetSumFormulaVisualization,">Optional. The visualization (class name) of each problem of the chain, in order, separated by commas: one more entry than there are reductions; an empty entry keeps that problem's default. Only the last problem's picture may be a solver's search (Search Tree)</param>
+    /// <returns>{ type: "ReductionChain", path, problems, visualizations (only when asked for), solver, seed (randomized solvers only), answer, ok, timedOut, hops: [ reductionView body, ... ] }</returns>
     [HttpPost("reductionChainView")]
     [ComputeJob]
     [ProducesResponseType(400)]
     public IActionResult reductionChainView([FromBody] string instance, string? path = null, string? from = null, string? to = null,
-        string? solver = null, int? seed = null) {
-        List<string> names;
-        if (!string.IsNullOrWhiteSpace(path)) {
-            names = path.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
-        } else if (!string.IsNullOrWhiteSpace(from) || !string.IsNullOrWhiteSpace(to)) {
-            if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to))
-                return BadRequest(new { error = "empty_path", from, to, detail = "Give both from and to, or path." });
-            var found = ReductionGraphData.PathBetween(from, to);
-            if (found.Count == 0 || found.Any(hop => hop.Count == 0))
-                return BadRequest(new { error = "no_path", from, to, detail = $"No chain of reductions leads from {from} to {to}." });
-            names = found.Select(hop => hop[0]).ToList();
-        } else {
-            names = [];
-        }
-        if (names.Count == 0)
-            return BadRequest(new { error = "empty_path", detail = "Give path (reduction class names separated by commas), or from and to (problem names)." });
-        foreach (string r in names)
-            if (!Reductions.TryGetValue(r.ToLower(), out _))
-                return BadRequest(new { error = "unknown_reduction", received = r });
-        if (names.Count > MaxChainHops)
-            return BadRequest(new {
-                error = "chain_too_long", hops = names.Count, most = MaxChainHops,
-                detail = $"A chain can have at most {MaxChainHops} reductions; this one has {names.Count}."
-            });
-        names = names.Select(r => Reductions[r.ToLower()].Name).ToList();
+        string? solver = null, int? seed = null, string? visualizations = null) {
+        if (ChainPath(path, from, to, out var names) is { } pathError)
+            return pathError;
 
-        // Each hop's target must be the next hop's source, checked on the reductions' default instances before any work.
-        for (int k = 0; k + 1 < names.Count; k++) {
-            IReduction? a = null, b = null;
-            try { a = Reduction(names[k]); b = Reduction(names[k + 1]); } catch { /* no default instance: the build below says what is wrong */ }
-            if (a != null && b != null && a.reductionTo.GetType() != b.reductionFrom.GetType())
+        // One picture per problem (null: the problem's default), checked hop by hop below, where each problem is known.
+        string?[]? chosenPictures = null;
+        if (visualizations != null) {
+            chosenPictures = visualizations.Split(',', StringSplitOptions.TrimEntries).Select(v => v.Length == 0 ? null : v).ToArray();
+            if (chosenPictures.Length != names.Count + 1)
                 return BadRequest(new {
-                    error = "chain_mismatch", hop = k + 1, reduction = names[k], target = a.reductionTo.problemName,
-                    next = names[k + 1], source = b.reductionFrom.problemName,
-                    detail = $"{names[k]} reduces to {a.reductionTo.problemName}, but {names[k + 1]} reduces from {b.reductionFrom.problemName}."
+                    error = "visualization_count", expected = names.Count + 1, received = chosenPictures.Length,
+                    detail = $"A chain of {names.Count} reductions has {names.Count + 1} problems: give one visualization for each, in order (an empty entry keeps that problem's default)."
                 });
         }
 
@@ -923,17 +918,20 @@ public partial class ProblemProvider : ControllerBase {
                     return BadRequest(new { error = "no_build_steps", hop = k + 1, reduction = at });
                 if (!red.hasBackwardMap())
                     return BadRequest(new { error = "no_backward_map", hop = k + 1, reduction = at });
-                if (ChooseViewPicture(red.reductionFrom, null, "source", at, out var sourceVis) is { } sourceError)
+                // Problem k is this hop's source and problem k + 1 its target; a middle problem is checked as both, once per hop.
+                if (ChainPicture(red.reductionFrom, chosenPictures, k, names.Count, "source", at, out var sourceVis) is { } sourceError)
                     return sourceError;
-                if (ChooseViewPicture(red.reductionTo, null, "target", at, out var targetVis) is { } targetError)
+                if (ChainPicture(red.reductionTo, chosenPictures, k + 1, names.Count, "target", at, out var targetVis) is { } targetError)
                     return targetError;
                 hops.Add((red, steps, current, sourceVis, targetVis));
                 current = red.reductionTo.instance;
             }
 
-            // The last hop solves, with the solver reductionView would run for it (its target is drawn with the default picture).
+            // The last hop solves, with the solver reductionView would run for it with its target picture: the reduction's own
+            // view solver for the default picture (#814), else the picture's own solver (#912).
             var last = hops[^1];
-            ISolver chosen = last.Red.ReductionViewSolver() ?? last.TargetVis.solver;
+            bool defaultTarget = last.TargetVis.GetType() == last.Red.reductionTo.defaultVisualization?.GetType();
+            ISolver chosen = (defaultTarget ? last.Red.ReductionViewSolver() : null) ?? last.TargetVis.solver;
             if (!string.IsNullOrEmpty(solver)) {
                 if (!Solvers.TryGetValue(solver.ToLower(), out var solverType))
                     return BadRequest(new { error = "unknown_solver", received = solver });
@@ -977,8 +975,12 @@ public partial class ProblemProvider : ControllerBase {
                 ["path"] = new System.Text.Json.Nodes.JsonArray(names.Select(n => (System.Text.Json.Nodes.JsonNode?)n).ToArray()),
                 ["problems"] = new System.Text.Json.Nodes.JsonArray(hops.Select(h => h.Red.reductionFrom.problemName)
                     .Append(last.Red.reductionTo.problemName).Select(n => (System.Text.Json.Nodes.JsonNode?)n).ToArray()),
-                ["solver"] = chosen.solverName,
             };
+            // Only when the caller chose pictures, so a chain without them answers exactly as before.
+            if (chosenPictures != null)
+                body["visualizations"] = new System.Text.Json.Nodes.JsonArray(hops.Select(h => h.SourceVis.GetType().Name)
+                    .Append(last.TargetVis.GetType().Name).Select(n => (System.Text.Json.Nodes.JsonNode?)n).ToArray());
+            body["solver"] = chosen.solverName;
             if (views[^1]["seed"] is { } usedSeed) body["seed"] = usedSeed.DeepClone();
             body["answer"] = firstAnswer;
             body["ok"] = ok;
@@ -992,6 +994,125 @@ public partial class ProblemProvider : ControllerBase {
         } catch (Exception ex) when (IsParseError(ex)) {
             return ParseError(ex);
         }
+    }
+
+    /// <summary>
+    /// The pictures each problem of a chain of reductions can be drawn with in <c>reductionChainView</c>'s
+    /// <c>visualizations</c>. The chain is given as there (<c>path</c>, or <c>from</c> and <c>to</c>, with the same 400s). For each
+    /// problem, in order: its <c>position</c> (from 1), <c>problem</c>, <c>default</c> (its default visualization's class name)
+    /// and <c>pictures</c>, every visualization of the problem the Reduction View can draw (a frames picture), in the problem's
+    /// own order (the default first). Each picture has its <c>visualization</c> (class name), <c>pictureType</c> (as /info
+    /// gives it), <c>drawsAnswers</c> (false for a picture of a solver's search, the Search Tree, which draws nothing from an
+    /// answer alone) and <c>allowed</c>: whether this problem may have it in the chain (a search picture only on the last
+    /// problem). No instance and no solver are needed: nothing runs.
+    /// </summary>
+    /// <param name="path" example = "KarpExactCoverToSubsetSum,SubsetSumToPartitionReduction">The reductions (class names) in order, separated by commas, at most 6</param>
+    /// <param name="from" example = "EXACTCOVER">Without <paramref name="path"/>: the first problem (class name)</param>
+    /// <param name="to" example = "PARTITION">Without <paramref name="path"/>: the last problem (class name)</param>
+    /// <returns>{ path, problems: [{ position, problem, default, pictures: [{ visualization, pictureType, drawsAnswers, allowed }] }] }</returns>
+    [HttpGet("reductionChainPictures")]
+    [ProducesResponseType(400)]
+    public IActionResult reductionChainPictures(string? path = null, string? from = null, string? to = null) {
+        if (ChainPath(path, from, to, out var names) is { } pathError)
+            return pathError;
+        var problems = new List<IProblem>();
+        for (int k = 0; k < names.Count; k++) {
+            IReduction? red = null;
+            try { red = Reduction(names[k]); } catch { /* reported below */ }
+            if (red == null)
+                return BadRequest(new { error = "no_default_instance", hop = k + 1, reduction = names[k], detail = $"{names[k]} cannot be built on its own default instance." });
+            if (k == 0) problems.Add(red.reductionFrom);
+            problems.Add(red.reductionTo);
+        }
+        var list = problems.Select((problem, p) => new {
+            position = p + 1,
+            problem = problem.problemName,
+            @default = problem.defaultVisualization?.GetType().Name,
+            pictures = VisualizationsOf(problem.GetType())
+                .Select(name => Visualization(name))
+                .OfType<IFramesVisualization>()
+                .Where(frames => frames.StepShape != null)
+                .Select(frames => new {
+                    visualization = frames.GetType().Name,
+                    pictureType = PictureTypes.Of(frames),
+                    drawsAnswers = frames.DrawsAnswerAlone(),
+                    allowed = p == names.Count || frames.DrawsAnswerAlone(),
+                })
+                .ToList(),
+        }).ToList();
+        return Ok(new { path = names, problems = list });
+    }
+
+    /// <summary>
+    /// The reductions of a chain (<c>reductionChainView</c>, <c>reductionChainPictures</c>), by their class names: <paramref name="path"/>,
+    /// else the first path from <paramref name="from"/> to <paramref name="to"/>. Returns the 400 to answer with when there is no
+    /// usable chain: <c>empty_path</c>, <c>no_path</c>, <c>unknown_reduction</c>, <c>chain_too_long</c>, <c>chain_mismatch</c>.
+    /// </summary>
+    private IActionResult? ChainPath(string? path, string? from, string? to, out List<string> names) {
+        names = [];
+        if (!string.IsNullOrWhiteSpace(path)) {
+            names = path.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+        } else if (!string.IsNullOrWhiteSpace(from) || !string.IsNullOrWhiteSpace(to)) {
+            if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to))
+                return BadRequest(new { error = "empty_path", from, to, detail = "Give both from and to, or path." });
+            var found = ReductionGraphData.PathBetween(from, to);
+            if (found.Count == 0 || found.Any(hop => hop.Count == 0))
+                return BadRequest(new { error = "no_path", from, to, detail = $"No chain of reductions leads from {from} to {to}." });
+            names = found.Select(hop => hop[0]).ToList();
+        } else {
+            names = [];
+        }
+        if (names.Count == 0)
+            return BadRequest(new { error = "empty_path", detail = "Give path (reduction class names separated by commas), or from and to (problem names)." });
+        foreach (string r in names)
+            if (!Reductions.TryGetValue(r.ToLower(), out _))
+                return BadRequest(new { error = "unknown_reduction", received = r });
+        if (names.Count > MaxChainHops)
+            return BadRequest(new {
+                error = "chain_too_long", hops = names.Count, most = MaxChainHops,
+                detail = $"A chain can have at most {MaxChainHops} reductions; this one has {names.Count}."
+            });
+        names = names.Select(r => Reductions[r.ToLower()].Name).ToList();
+
+        // Each hop's target must be the next hop's source, checked on the reductions' default instances before any work.
+        for (int k = 0; k + 1 < names.Count; k++) {
+            IReduction? a = null, b = null;
+            try { a = Reduction(names[k]); b = Reduction(names[k + 1]); } catch { /* no default instance: the build below says what is wrong */ }
+            if (a != null && b != null && a.reductionTo.GetType() != b.reductionFrom.GetType())
+                return BadRequest(new {
+                    error = "chain_mismatch", hop = k + 1, reduction = names[k], target = a.reductionTo.problemName,
+                    next = names[k + 1], source = b.reductionFrom.problemName,
+                    detail = $"{names[k]} reduces to {a.reductionTo.problemName}, but {names[k + 1]} reduces from {b.reductionFrom.problemName}."
+                });
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The picture problem <paramref name="position"/> (from 0) of a chain of <paramref name="hops"/> reductions is drawn with, on
+    /// one <paramref name="side"/> of a hop: the caller's choice (<paramref name="chosen"/>, one entry per problem, null for the
+    /// default) or the default, checked as <see cref="ChooseViewPicture"/> checks it. Every problem but the last runs no solver,
+    /// so its picture must draw answers, not a solver's search (400 <c>search_picture_not_last</c>). With pictures chosen, an
+    /// error also names the problem's <c>position</c> (from 1) and <c>problem</c>; without, it is exactly ChooseViewPicture's.
+    /// </summary>
+    private IActionResult? ChainPicture(IProblem problem, string?[]? chosen, int position, int hops, string side, string reduction, out IFramesVisualization picture) {
+        string? name = chosen?[position];
+        if (!string.IsNullOrEmpty(name) && position < hops && Visualizers.TryGetValue(name.ToLower(), out var type)
+            && VisualizationsOf(problem.GetType()).Contains(type.Name)
+            && Visualization(type.Name) is IFramesVisualization frames && frames.StepShape != null && !frames.DrawsAnswerAlone()) {
+            picture = null!;
+            return BadRequest(new {
+                error = "search_picture_not_last", received = name, position = position + 1, problem = problem.problemName,
+                detail = $"{type.Name} draws a solver's search, so it can only be the last problem's picture: only the last hop runs a solver, and {problem.problemName} is problem {position + 1} of {hops + 1}."
+            });
+        }
+        var error = ChooseViewPicture(problem, name, side, reduction, out picture);
+        if (error == null || chosen == null || error is not ObjectResult { Value: { } value }
+            || JsonSerializer.SerializeToNode(value) is not System.Text.Json.Nodes.JsonObject body)
+            return error;
+        body["position"] = position + 1;
+        if (!body.ContainsKey("problem")) body["problem"] = problem.problemName;
+        return BadRequest(body);
     }
 
     /// <summary>
