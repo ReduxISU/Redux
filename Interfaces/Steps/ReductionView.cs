@@ -22,6 +22,19 @@ sealed class SolverAnswerUnmappableException(string solver, string answer, strin
 }
 
 /// <summary>
+/// What one hop of a chain of reductions is handed instead of solving its own target: the answer the next hop mapped back
+/// (<see cref="ReductionHop.Mapped"/>), that answer in its picture shape when the next hop's map recorded one, whether the
+/// one solve of the chain was stopped (then there is no answer), and the caption of the handoff frame.
+/// </summary>
+sealed record ReductionHandoff(string Answer, object? Partial, bool TimedOut, string Caption);
+
+/// <summary>
+/// One hop of a chain (<see cref="ReductionView.CreateHop"/>): its view (the same body <c>reductionView</c> gives), the backward
+/// map's run (null when the solve was stopped), and the mapped-back answer in the source picture's shape (the map's Done step).
+/// </summary>
+sealed record ReductionHop(JsonObject View, SolveRun? Mapped, object? AnswerPartial);
+
+/// <summary>
 /// Builds the payload of <c>/ProblemProvider/reductionView</c> (picture type <see cref="VisualizationType.Reduction"/>):
 /// the source and target instances, each with its own picture payload, the gadget map between them, and one list of frames in
 /// three phases. Nothing here draws: every pane's states come from the problem's own <see cref="IFramesVisualization"/>, so a
@@ -97,9 +110,17 @@ sealed class SolverAnswerUnmappableException(string solver, string answer, strin
 /// <b>One verdict.</b> The view has exactly one Done frame, the last one (the end of the map phase), and it is the only frame
 /// with <c>ok</c>: a player shows a verdict only once the answer has been mapped back and checked on the source (#840).
 /// </para>
+/// <para>
+/// <b>Chains.</b> <c>/ProblemProvider/reductionChainView</c> gives one such view per hop of A → B → C (<see cref="CreateHop"/>).
+/// Only the last hop solves. Every earlier hop has, in place of its solve phase, one <c>handoff</c> frame: the answer the next
+/// hop mapped back, drawn on its target picture (an Accept or a Reject, as a solve's closing frame, with <c>step</c> null), and
+/// its map phase maps exactly that answer. Each hop's view keeps its own single Done frame.
+/// </para>
 /// </summary>
 static class ReductionView {
     public const string Build = "build", Solve = "solve", Map = "map";
+    /// <summary>The phase that stands for the solve in a chain's earlier hops: the answer handed back by the next hop.</summary>
+    public const string Handoff = "handoff";
 
     /// <summary>
     /// How many steps the endpoint keeps of the target solve (<see cref="ISolver.Run"/>'s step cap), against the
@@ -126,7 +147,21 @@ static class ReductionView {
     /// The endpoint passes <see cref="SolveStepCap"/>.</param>
     public static JsonObject Create(IReduction red, string sourceInstance, IReadOnlyList<SolverStep<BuildDelta>> buildSteps, ISolver solver,
         IFramesVisualization sourceVis, IFramesVisualization targetVis, Func<string, SolveRun> mapBack, TimeSpan? solveTimeLimit = null,
-        int? solveStepCap = null) {
+        int? solveStepCap = null) =>
+        CreateHop(red, sourceInstance, buildSteps, solver, null, sourceVis, targetVis, mapBack, solveTimeLimit, solveStepCap).View;
+
+    /// <summary>
+    /// One hop of a chain of reductions (<c>/ProblemProvider/reductionChainView</c>): the view <see cref="Create"/> builds, and
+    /// the answer its map phase mapped back, which the hop before it is handed. With <paramref name="handoff"/> null the hop
+    /// solves its own target, exactly as <see cref="Create"/> (the last hop of a chain). With a handoff the solver does not run:
+    /// the solve phase is replaced by one <see cref="Handoff"/> frame that draws the handed answer on the target picture, as
+    /// the solve phase's closing frame would (an Accept when the target's verifier accepts it, a Reject otherwise, no
+    /// <c>ok</c>), and the map phase maps exactly that answer. A handoff from a stopped solve draws the target at rest, and the
+    /// map phase is the one Done frame a stopped solve gives. <paramref name="solver"/> is then only named in the view.
+    /// </summary>
+    public static ReductionHop CreateHop(IReduction red, string sourceInstance, IReadOnlyList<SolverStep<BuildDelta>> buildSteps, ISolver solver,
+        ReductionHandoff? handoff, IFramesVisualization sourceVis, IFramesVisualization targetVis, Func<string, SolveRun> mapBack,
+        TimeSpan? solveTimeLimit = null, int? solveStepCap = null) {
         string targetInstance = red.reductionTo.instance;
         Type sourceShape = sourceVis.StepShape ?? throw new ReductionViewException("no_source_picture", $"{red.reductionFrom.problemName}'s picture draws no typed steps.");
         Type targetShape = targetVis.StepShape ?? throw new ReductionViewException("no_target_picture", $"{red.reductionTo.problemName}'s picture draws no typed steps.");
@@ -135,7 +170,7 @@ static class ReductionView {
 
         // The two pictures' static payloads, and a neutral pane (everything Background) for the side that is at rest.
         var (sourceResponse, neutralSourceFrames) = Render(sourceVis, sourceInstance, [AtRest(sourceShape, emptySource, [])], sourceShape);
-        var (targetResponse, _) = Render(targetVis, targetInstance, [AtRest(targetShape, emptyTarget, [])], targetShape);
+        var (targetResponse, neutralTargetFrames) = Render(targetVis, targetInstance, [AtRest(targetShape, emptyTarget, [])], targetShape);
         JsonObject neutralSource = neutralSourceFrames[0].Pane;
 
         var frames = new JsonArray();
@@ -214,46 +249,75 @@ static class ReductionView {
             frames.Add(frame);
         }
 
-        // ---- Solve ----
-        SolveRun solved = solver.Run(targetInstance, withSteps: true, solveTimeLimit, solveStepCap);
-        var solveSteps = solved.StepsFor(targetShape);
-        // A stopped run has no answer to draw: if its steps cannot be drawn either (another shape), keep just its stopped Done step.
-        bool solveStepsDrawn = solveSteps.Count > 0;
-        if (solved.TimedOut && solveSteps.Count == 0)
-            solveSteps = [NewStep(targetShape, emptyTarget, StepEvent.Done, [], ReadStep(solved.Steps[^1]).Caption, false)];
-        // A stopped run stays stopped when it is drawn, so the picture closes it with its blank stopped Done frame.
-        var solveFrames = Render(targetVis, targetInstance, solveSteps, targetShape, solved.Answer, exact: false, timedOut: solved.TimedOut, incremental: solved.Incremental).Frames;
-        // The solved picture is judged by the problem's own verifier, whatever the solver reported; a stopped solve has no answer.
-        bool solvedOk = !solved.TimedOut && Verify(red.reductionTo, targetInstance, solved.Answer);
-        for (int i = 0; i < solveFrames.Count; i++) {
-            var f = solveFrames[i];
-            bool last = i == solveFrames.Count - 1;
-            // The map phase follows, so the solve does not end the view: its closing frame is an Accept or a Reject, not a Done.
-            var ev = last ? (solvedOk ? StepEvent.Accept : StepEvent.Reject) : f.Event == StepEvent.Done ? StepEvent.Accept : f.Event;
-            // The frame's step indexes the solver run, unless it was drawn from the stand-in stopped step.
-            frames.Add(Frame(Solve, ev, f.Caption, solveStepsDrawn ? f.Step : null, null, [], f.Focus, neutralSource.DeepClone().AsObject(), f.Pane));
+        // ---- Solve (in a chain's earlier hop, the handoff) ----
+        bool timedOut;
+        string answer;
+        int? seed;
+        object? solvedPartial;
+        JsonObject solvedPane;
+        bool? solvedPaneOk;
+        if (handoff == null) {
+            SolveRun solved = solver.Run(targetInstance, withSteps: true, solveTimeLimit, solveStepCap);
+            var solveSteps = solved.StepsFor(targetShape);
+            // A stopped run has no answer to draw: if its steps cannot be drawn either (another shape), keep just its stopped Done step.
+            bool solveStepsDrawn = solveSteps.Count > 0;
+            if (solved.TimedOut && solveSteps.Count == 0)
+                solveSteps = [NewStep(targetShape, emptyTarget, StepEvent.Done, [], ReadStep(solved.Steps[^1]).Caption, false)];
+            // A stopped run stays stopped when it is drawn, so the picture closes it with its blank stopped Done frame.
+            var solveFrames = Render(targetVis, targetInstance, solveSteps, targetShape, solved.Answer, exact: false, timedOut: solved.TimedOut, incremental: solved.Incremental).Frames;
+            // The solved picture is judged by the problem's own verifier, whatever the solver reported; a stopped solve has no answer.
+            bool solvedOk = !solved.TimedOut && Verify(red.reductionTo, targetInstance, solved.Answer);
+            for (int i = 0; i < solveFrames.Count; i++) {
+                var f = solveFrames[i];
+                bool last = i == solveFrames.Count - 1;
+                // The map phase follows, so the solve does not end the view: its closing frame is an Accept or a Reject, not a Done.
+                var ev = last ? (solvedOk ? StepEvent.Accept : StepEvent.Reject) : f.Event == StepEvent.Done ? StepEvent.Accept : f.Event;
+                // The frame's step indexes the solver run, unless it was drawn from the stand-in stopped step.
+                frames.Add(Frame(Solve, ev, f.Caption, solveStepsDrawn ? f.Step : null, null, [], f.Focus, neutralSource.DeepClone().AsObject(), f.Pane));
+            }
+            // What the target pane shows while the answer is mapped back: the solved picture. The solver's Done step holds the
+            // answer in the picture's own shape; a solver that records no steps leaves only the last solve frame to reuse.
+            solvedPartial = solved.StepShape == targetShape
+                ? solved.Steps.Select(ReadStep).LastOrDefault(s => s.Event == StepEvent.Done)?.Partial
+                : null;
+            solvedPane = solveFrames[^1].Pane;
+            solvedPaneOk = solveFrames[^1].Ok;
+            timedOut = solved.TimedOut;
+            answer = solved.Answer;
+            seed = solved.Seed;
+        } else {
+            // The answer the next hop mapped back, drawn on the target picture as a solve's closing frame would be: from its
+            // typed partial when it is in this picture's shape, else from the answer alone, else (a picture of a search, or a
+            // stopped solve with no answer) at rest.
+            timedOut = handoff.TimedOut;
+            answer = handoff.Answer;
+            seed = null;
+            bool handedOk = !timedOut && Verify(red.reductionTo, targetInstance, answer);
+            solvedPartial = !timedOut && handoff.Partial != null && handoff.Partial.GetType() == targetShape ? handoff.Partial : null;
+            Rendered? drawn = timedOut ? null
+                : solvedPartial != null ? Render(targetVis, targetInstance, [NewStep(targetShape, solvedPartial, StepEvent.Done, [], "", handedOk)], targetShape, answer).Frames[0]
+                : targetVis.DrawsAnswerAlone() ? Render(targetVis, targetInstance, [], targetShape, answer, exact: false).Frames.LastOrDefault()
+                : null;
+            solvedPane = drawn?.Pane ?? neutralTargetFrames[0].Pane.DeepClone().AsObject();
+            solvedPaneOk = drawn?.Ok;
+            frames.Add(Frame(Handoff, handedOk ? StepEvent.Accept : StepEvent.Reject, handoff.Caption, null, null, [], [],
+                neutralSource.DeepClone().AsObject(), solvedPane));
         }
-        // What the target pane shows while the answer is mapped back: the solved picture. The solver's Done step holds the
-        // answer in the picture's own shape; a solver that records no steps leaves only the last solve frame to reuse.
-        object? solvedPartial = solved.StepShape == targetShape
-            ? solved.Steps.Select(ReadStep).LastOrDefault(s => s.Event == StepEvent.Done)?.Partial
-            : null;
-        JsonObject solvedPane = solveFrames[^1].Pane;
 
         // ---- Map ----
-        if (solved.TimedOut) {
+        if (timedOut) {
             frames.Add(Frame(Map, StepEvent.Done, $"The solver had not finished, so there is no {red.reductionTo.problemName} answer to map back.",
                 null, false, [], [], neutralSource.DeepClone().AsObject(), solvedPane.DeepClone().AsObject()));
-            return Result(red, sourceInstance, targetInstance, solver, solved.Seed, sourceResponse, targetResponse, nodeOrder, edgeOrder, revealPieces,
-                gadgets.Select(g => GadgetJson(g, toSource, toTarget)), frames);
+            return new(Result(red, sourceInstance, targetInstance, solver, seed, sourceResponse, targetResponse, nodeOrder, edgeOrder, revealPieces,
+                gadgets.Select(g => GadgetJson(g, toSource, toTarget)), frames), null, null);
         }
         SolveRun mapped;
         try {
-            mapped = mapBack(solved.Answer);
+            mapped = mapBack(answer);
         } catch (Exception ex) when (ex is ReductionInputException or CertificateParseException || ParseGuard.IsCertificateParseFailure(ex)) {
             // The answer came from the solver, not the caller, so this is not bad input: it is the solver and the backward map
             // disagreeing about the target's certificate format.
-            throw new SolverAnswerUnmappableException(solver.solverName, solved.Answer, ex.Message, ex);
+            throw new SolverAnswerUnmappableException(solver.solverName, answer, ex.Message, ex);
         }
         if (mapped.StepShape != sourceShape)
             throw new ReductionViewException("no_source_picture", $"{red.reductionFrom.problemName}'s picture cannot draw the backward map's steps.");
@@ -276,7 +340,7 @@ static class ReductionView {
         var mapTargetPanes = solvedPartial == null || mapSteps.Count == 0 || !targetVis.DrawsAnswerAlone() ? null
             // Drawn as the solve's Done step (with its ok), so the pane is the solved picture: a Try would draw it as a
             // candidate still being tried (highlighted), not as the answer.
-            : Render(targetVis, targetInstance, mapSteps.Select((s, i) => NewStep(targetShape, solvedPartial, StepEvent.Done, mapTargetFocuses[i], "", solveFrames[^1].Ok)).ToList(), targetShape).Frames;
+            : Render(targetVis, targetInstance, mapSteps.Select((s, i) => NewStep(targetShape, solvedPartial, StepEvent.Done, mapTargetFocuses[i], "", solvedPaneOk)).ToList(), targetShape).Frames;
         for (int i = 0; i < mapSteps.Count; i++) {
             var s = mapSteps[i];
             bool last = i == mapSteps.Count - 1;
@@ -293,8 +357,9 @@ static class ReductionView {
             frames.Add(Frame(Map, StepEvent.Done, $"{red.reductionFrom.problemName} has the answer {mapped.Answer}.",
                 null, Verify(red.reductionFrom, sourceInstance, mapped.Answer), [], [], neutralSource.DeepClone().AsObject(), solvedPane.DeepClone().AsObject()));
 
-        return Result(red, sourceInstance, targetInstance, solver, solved.Seed, sourceResponse, targetResponse, nodeOrder, edgeOrder, revealPieces,
-                gadgets.Select(g => GadgetJson(g, toSource, toTarget)), frames);
+        return new(Result(red, sourceInstance, targetInstance, solver, seed, sourceResponse, targetResponse, nodeOrder, edgeOrder, revealPieces,
+                gadgets.Select(g => GadgetJson(g, toSource, toTarget)), frames),
+            mapped, mapped.Steps.Select(ReadStep).LastOrDefault(s => s.Event == StepEvent.Done)?.Partial);
     }
 
     // seed: the seed a randomized solver ran with (SolveRun.Seed, #932), written after "solver"; no "seed" for any other solver.
