@@ -50,7 +50,9 @@
   "UnstructuredSearchVisualization": "QuantumCircuitQjs",
   "VertexCoverDefaultVisualization": "GraphD3",
   "WeightedCutDefaultVisualization": "GraphD3",
-  "WeightedMaxSatVisualization": "BooleanSatisfiability"
+  "WeightedMaxSatVisualization": "BooleanSatisfiability",
+  "IntegerLinearProgrammingDefaultVisualization": "DynamicTable",
+  "WeightedMax3SatVisualization": "BooleanSatisfiability"
  },
  "allVisualizations": {
   "ARCSET": [
@@ -187,6 +189,12 @@
   ],
   "WEIGHTEDMAXSAT": [
    "WeightedMaxSatVisualization"
+  ],
+  "INTEGERLINEARPROGRAMMING": [
+   "IntegerLinearProgrammingDefaultVisualization"
+  ],
+  "WEIGHTEDMAX3SAT": [
+   "WeightedMax3SatVisualization"
   ]
  },
  "defaults": {
@@ -443,6 +451,16 @@
   "WEIGHTEDMAXSAT": {
    "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAXSAT/Visualizations/WeightedMaxSatVisualization.cs",
    "visualizationName": "Weighted Max-SAT Visualization",
+   "visualizationType": "BooleanSatisfiability"
+  },
+  "INTEGERLINEARPROGRAMMING": {
+   "sourceFile": "Problems/NPHard/NPH_ILP/Visualizations/IntegerLinearProgrammingDefaultVisualization.cs",
+   "visualizationName": "Integer Linear Programming Table",
+   "visualizationType": "DynamicTable"
+  },
+  "WEIGHTEDMAX3SAT": {
+   "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAX3SAT/Visualizations/WeightedMax3SatVisualization.cs",
+   "visualizationName": "Weighted Max-3SAT Visualization",
    "visualizationType": "BooleanSatisfiability"
   }
  },
@@ -853,6 +871,14 @@
   "WeightedMaxSatVisualization": {
    "visualizationName": "Weighted Max-SAT Visualization",
    "visualizationType": "BooleanSatisfiability"
+  },
+  "IntegerLinearProgrammingDefaultVisualization": {
+   "visualizationName": "Integer Linear Programming Table",
+   "visualizationType": "DynamicTable"
+  },
+  "WeightedMax3SatVisualization": {
+   "visualizationName": "Weighted Max-3SAT Visualization",
+   "visualizationType": "BooleanSatisfiability"
   }
  },
  "visualizationsCreated": {
@@ -901,6 +927,7 @@
   "Cole%20Campbell": [],
   "Collin%20M%20Kress": [],
   "Corbin%20Hay": [
+   "Weighted Max-3SAT Visualization",
    "Weighted Max-SAT Visualization"
   ],
   "Courtney%20Bodily": [
@@ -989,7 +1016,9 @@
   "Porter%20Glines": [],
   "Pramesh%20Shah": [],
   "Prashant%20Aguragai": [],
-  "Prashant%20Pant": [],
+  "Prashant%20Pant": [
+   "Integer Linear Programming Table"
+  ],
   "Pratham%20Khanal": [],
   "Pravesh%20Aryal": [
    "Topological Sort Visualization"

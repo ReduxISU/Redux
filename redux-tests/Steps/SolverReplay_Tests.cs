@@ -7,7 +7,6 @@ using API.Interfaces.CodeTree;
 using API.Interfaces.Steps;
 using API.Interfaces.Tripartite;
 using Xunit;
-using System.Numerics;
 
 namespace redux_tests;
 #pragma warning disable CS1591
@@ -84,9 +83,10 @@ public class SolverReplay_Tests {
             return lastPartial;
         }
         if (lastPartial is Assignment && !answer.Contains(':')) {
-            // 0-1 ILP answers are "(0 1 0)": x1, x2, ... in order, with no names (SAT answers name theirs, "x1:True"); "{}" is
-            // no answer.
-            var bits = answer == "{}" ? [] : answer.Trim('(', ')').Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // 0-1 ILP answers are "(0 1 0)" and ILP answers "(2,2)": x1, x2, ... in order, with no names (SAT answers name
+            // theirs, "x1:True"); "{}", "infeasible", "unbounded" and the timed-out text are no answer.
+            var bits = answer is "{}" or "infeasible" or "unbounded" || answer == API.Interfaces.SolveRun.TimedOutAnswer ? []
+                : answer.Trim().Trim('(', ')').Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             return new Assignment(bits.Select((b, j) => new KeyValuePair<string, string>($"x{j + 1}", b)));
         }
         if (lastPartial is EdgeSet) {
@@ -167,24 +167,6 @@ public class SolverReplay_Tests {
             return new QuantumProgress(quantum.Applied, quantum.Queries, quantum.Outcome, quantum.Counts, answer) {
                 Divisor = quantum.Divisor, Remaining = quantum.Remaining,
             };
-        }
-        if (lastPartial is Assignment) {
-            if (answer is "infeasible" or "unbounded" or "timeout")
-                return new Assignment(
-                    Array.Empty<KeyValuePair<string, string>>()
-                );
-
-            string[] values = answer.Trim()
-                .Trim('(', ')')
-                .Split(',', StringSplitOptions.RemoveEmptyEntries);
-
-            return new Assignment(
-                values.Select((value, index) =>
-                    new KeyValuePair<string, string>(
-                        $"x{index + 1}",
-                        value.Trim()
-                    ))
-            );
         }
         throw new NotImplementedException(
             $"Add an expected final Partial for {lastPartial.GetType().Name} to SolverReplay_Tests.ExpectedFinalPartial.");
