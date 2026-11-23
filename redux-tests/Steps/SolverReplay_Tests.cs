@@ -107,6 +107,26 @@ public class SolverReplay_Tests {
             return API.Interfaces.Graphs.GraphTourFrames.ParseTour(answer);
         }
         if (lastPartial is Assignment) {
+            if (problem is API.Problems.NPHard.NPH_ILP.INTEGERLINEARPROGRAMMING) {
+                // Integer Linear Programming answers list the values in order ("(1,0,2)"); "infeasible", "unbounded" or a
+                // stopped run is no answer.
+                if (answer is "infeasible" or "unbounded" || answer == SolveRun.TimedOutAnswer)
+                    return new Assignment(
+                        Array.Empty<KeyValuePair<string, string>>()
+                    );
+
+                string[] values = answer.Trim()
+                    .Trim('(', ')')
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+                return new Assignment(
+                    values.Select((value, index) =>
+                        new KeyValuePair<string, string>(
+                            $"x{index + 1}",
+                            value.Trim()
+                        ))
+                );
+            }
             // SAT answers are "(x1:True,x2:False)"; "No Solution" is no answer. Order does not matter (Assignment sorts).
             return API.Interfaces.Graphs.GroupedGraphFrames.ParseAssignment(answer);
         }
@@ -207,6 +227,13 @@ public class SolverReplay_Tests {
             default:
                 return null;
         }
+    }
+
+    [Fact]
+    public void TimedOutAssignmentHasEmptyFinalPartial() {
+        var partial = new Assignment(Array.Empty<KeyValuePair<string, string>>());
+        Assert.Equal(partial, ExpectedFinalPartial(partial, SolveRun.TimedOutAnswer, "integerlinearprogrammingbruteforcesolver",
+            new API.Problems.NPHard.NPH_ILP.INTEGERLINEARPROGRAMMING()));
     }
 
     [Fact]
