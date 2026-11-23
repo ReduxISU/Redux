@@ -3,9 +3,10 @@
 What each Redux picture type looks like, which problems use it, what the backend sends, and how it animates. The screenshots come from the design mockup ([`mockups/design.html`](mockups/design.html)); open it in a browser to click through every example, solver and step. To see the real backend frames drawn the same way, run the frames viewer ([`viewer/README.md`](viewer/README.md)).
 
 - To add a visualization or record solver steps, read [ADDING-A-VISUALIZATION.md](ADDING-A-VISUALIZATION.md).
+- To draw a problem with none of the types below, read [ADDING-A-VISUALIZATION.md §8](ADDING-A-VISUALIZATION.md#8-a-custom-visualization-outside-the-picture-types): such a visualization is tagged "Unclassified" and still drawn wherever a frontend can draw it.
 - To implement a picture type in a frontend, or to see what is merged and what is planned, read [README.md](README.md).
 
-All the types below are **Approved** as designs. Each type's open review questions are listed at the bottom of its tab in the mockup.
+All the types below are **Approved** as designs, except [Formula](#formula) and [Nested Set](#nested-set), which are **Proposed**: mockups built, waiting for review. They are additional visualizations, selectable next to the Grouped Graph, Factor Graph and Bipartite Graph, not replacements. Each type's open review questions are listed at the bottom of its tab in the mockup (and, for the two proposed types, in their sections here).
 
 ## How to read this page
 
@@ -52,6 +53,8 @@ frame = { "event": "Try" | "Accept" | "Reject" | "Backtrack" | "Done", "caption"
 | [Graph](#graph) (`Graph`) | Clique, Vertex Cover, Minimum Vertex Cover, Independent Set, Dominating Set, Minimum Spanning Tree, Steiner Tree, Cut, Weighted Cut, Max Cut, Minimum Cut, Graph Coloring, Clique Cover, Hamiltonian Cycle, Directed Hamiltonian Cycle, Traveling Salesperson, Minimum Traveling Salesperson | `IGraphSubsetVisualization`, `IGraphEdgesVisualization`, `IGraphCutVisualization`, `IGraphGroupsVisualization`, `IGraphTourVisualization` |
 | [Grouped Graph](#grouped-graph-clause-graph) (`GroupedGraph`) | SAT, 3SAT | `IGroupedGraphVisualization` |
 | [Bipartite Graph](#bipartite-graph) (`BipartiteGraph`) | Set Cover, Exact Cover, Hitting Set; SAT and 3SAT as the Factor Graph | `IBipartiteVisualization`, `IFactorGraphVisualization` |
+| [Formula](#formula) (`Formula`) | SAT, 3SAT (a second view, next to the Grouped Graph and Factor Graph); the [generalization](#formula-generalized) adds Prime Factorization, 0-1 Integer Linear Programming and Subset Sum (opt-in second views) | `IFormulaVisualization`, `IFormulaExprVisualization` |
+| [Nested Set](#nested-set) (`NestedSet`) | Set Cover, Exact Cover, Hitting Set (a second view, next to the Bipartite Graph) | *Proposed:* `INestedSetVisualization` |
 | [Automaton](#automaton) (`Automaton`) | DFA, NFA | `IAutomatonVisualization` |
 | [Layered Graph](#layered-graph) (`LayeredGraph`) | Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components, Single-Source and Single-Pair Shortest Path | `ILayeredVisualization` |
 | [Flow Network](#flow-network) (`FlowNetwork`) | Minimum S-T Cut | `IFlowVisualization` |
@@ -200,6 +203,257 @@ Elements on one side, sets on the other, and an edge for every membership. The c
 <img src="images/clause--factor-graph-solved.png" alt="SAT factor graph" width="640">
 
 **Wire change.** The set problems still send their nested set list in the old list format. The node-link payload is only under `format=frames`.
+
+---
+
+## Formula
+
+*Proposed (mockup built, for review).* The formula itself, the way it is written: one box per clause, the literals inside a clause joined by ∨, the boxes joined by ∧, negation written ¬x. A long formula wraps onto more lines between clauses. A strip underneath shows each variable's value so far (–, T or F). It is an additional visualization for SAT and 3SAT, selectable next to the Grouped Graph (the default) and the Factor Graph; it replaces nothing. It brings back what the old list-format SAT view (`kind: "sat"`) showed, which the frames revamp dropped when `SatDefaultVisualization` moved to the Grouped Graph.
+
+<table><tr>
+<td><img src="images/formula--3sat-steps.png" alt="Formula, 3SAT, mid-run" width="420"></td>
+<td><img src="images/formula--3sat-rejected.png" alt="Formula, 3SAT, a clause fails" width="420"></td>
+</tr><tr><td>Steps: x₁ and x₂ kept (Committed), the forced x₄ highlighted</td><td>Steps: C4 has no true literal left, so it and its literals are Rejected</td></tr>
+<tr>
+<td><img src="images/formula--3sat-solved.png" alt="Formula, 3SAT, solved" width="420"></td>
+<td><img src="images/formula--sat-failed.png" alt="Formula, SAT, a run that found nothing" width="420"></td>
+</tr><tr><td>Solved: the confirmed answer is green</td><td>Done with ok = false: the picks are Rejected, never green</td></tr></table>
+
+**Backend (proposed):** `IFormulaVisualization`, the same spec as the Grouped Graph (`GroupedGraphSpec(Clauses, Variables)`, usually `GroupedGraphSpec.FromLiterals(problem.clauses)`), step shape `Assignment`. Classes: `SatFormulaVisualization` and `Sat3FormulaVisualization`. Every SAT and 3SAT solver that draws on the Grouped Graph draws on the Formula with no extra code. New `VisualizationType` value `Formula` (in all three places, [README.md](README.md) §3.3).
+
+**Payload:** the Grouped Graph's groups, nodes and variables, without its edges.
+
+```
+{ "kind": "formula", "layout": "cnf", "shape": "assignment", "rule": "satisfiability",
+  "groups":    [{ "id": "c0", "label": "C1", "members": ["c0-0", "c0-1"] }],
+  "nodes":     [{ "id": "c0-1", "label": "¬x2", "variable": "v:x2", "positive": false, "group": "c0" }],
+  "variables": [{ "id": "v:x2", "label": "x2" }] }
+```
+
+**Frame:** the Grouped Graph frame (`event, caption, focus, step, ok?`, `nodes` = literal states, `groups` = clause states, `assignment`), plus `variables: { variableId: state }` for the strip. `GroupedGraphFrames.Frame` builds everything except `variables`.
+
+**Ids** are the Grouped Graph's exactly: clause `c{i}`, literal occurrence `c{i}-{j}` (0-based, one per occurrence, so a literal written twice is two pills), variable `v:{name}` (escaped). So the Grouped Graph, the Factor Graph and the Formula color the same literal the same way, and the Reduction View matches gadgets on these ids.
+
+**States** (the Grouped Graph's rules, so the three SAT pictures always agree):
+
+| Element | State | When | Mark besides color |
+| --- | --- | --- | --- |
+| Literal | `Background` | Its variable is unassigned | plain outline |
+| Literal | `ElementHighlight` | Its variable is being tried (in `focus`), or a brute force's whole candidate makes it true | thick amber outline |
+| Literal | `Committed` | True, kept so far by an incremental solver (DPLL, backtracking; #886) | dashed outline, lighter green |
+| Literal | `Solution` | True in the confirmed answer only (a correct Done, or an Accept that ends the run) | solid green fill |
+| Literal | `False` | False under the assignment (approved Oct 10). The tried variable's false literals stay `False` | a strike through the letters only (never the subscript), dotted outline |
+| Literal | `Rejected` | In a clause whose literals are all false; or a true literal (a pick) on a Done with `ok: false` | thick red outline |
+| Clause | `Covered` | Has a true literal | light green, ✓ by its name |
+| Clause | `ElementHighlight` | In the focus of a Try | thick amber outline |
+| Clause | `Rejected` | All its literals false, or the focus of a Reject | light red, ✗ by its name |
+| Variable chip | `ElementHighlight` / `Committed` / `Solution` / `Rejected` | As its true literals; a false variable is `False`, an unassigned one `Background` | the value letter T, F or – |
+
+Green never appears on a run that found nothing. A run stopped by the time limit ends on a blank Done (every element `Background`, caption "Stopped after …"). Redux's SAT solvers end an unsatisfiable run with no assignment, so that Done is blank apart from its caption; a solver whose Done carries its last candidate gets that candidate drawn `Rejected` (the mockup's brute force does, to show the rule).
+
+**Layout** (pure arithmetic, ports to D3 or React as is): a name of letters then digits (`x10`, `Bar7`) is drawn as its letters with the digits as a real subscript (a `tspan` at 78% of the label size, shifted down), and any other name (`a`, `foo_2`) is drawn plain; a literal's pill is as wide as its label; clauses pack left to right with ∨ (muted) between pills and a bold ∧ between boxes; a clause that doesn't fit the line starts the next one, with the ∧ leading it; a single clause wider than the line wraps at its ∨s inside a taller box. The clause name sits above its box. The strip wraps the same way, with its ASSIGNMENT label.
+
+**Text belongs to a piece.** Every piece of text in the picture is drawn inside the group of the piece it belongs to, so it moves with that piece: a clause's name, ✓/✗ mark, its ∨s and the ∧ that leads it sit in the clause's group; a literal's label in its pill; the ASSIGNMENT label in the strip's group with the chips. There is no free-floating heading: the "FORMULA · CNF" heading over the formula is gone (*proposed, pending approval, Oct 20*), and what it said goes in the legend under the picture, outside the SVG, which is worded from the layout and operators ("Boxes are clauses, joined by ∧; the literals inside are joined by ∨ (CNF). Every clause must hold: a clause holds when one of its literals is true."). In the SAT ↦ 3SAT pair each pane's title sits in its pane's group and the ↦ with the separator. The screenshots on this page still show the old heading (see the note below).
+
+**Fallback.** None needed: the layout only ever adds lines. The mockup caps formulas at 60 clauses and 30 variables, like the other mockups' caps; a frontend can scroll. The layout runs at the picture's box width, clamped to 320–800, so a phone wraps the formula instead of shrinking it.
+
+**Hover** a literal or a chip to trace its variable everywhere, or a clause to trace its literals and their variables; everything else turns grey with a dashed outline.
+
+<details><summary>More Formula frames</summary>
+
+<table>
+<tr><td><img src="images/formula--sat-instance.png" alt="Formula, SAT, instance" width="420"><br>Instance: a long SAT formula wraps between clauses</td><td><img src="images/formula--sat-stopped.png" alt="Formula, stopped by the time limit" width="420"><br>Stopped by the time limit: the Done stays blank</td></tr>
+</table>
+</details>
+
+**Open questions for review**
+
+1. Should Formula become SAT's and 3SAT's default visualization, ahead of the Clause Graph? It is the picture students know from the textbook.
+2. Keep the extra `variables` map in the frame, or have frontends work the chips out from `assignment`, `focus` and the literal states?
+3. A repeated literal (x1 ∨ x1 ∨ x2) is drawn as written, one pill per occurrence, because the ids are per occurrence. Merge repeats instead?
+4. An unsatisfiable run's Done is blank apart from its caption (the solvers send no assignment). Should it mark every clause `Rejected` instead?
+
+> **Stale screenshots.** The six `formula--*.png` images above, and `reduction--sat-3sat-build.png` / `reduction--sat-3sat-map.png` under [Reduction](#reduction), predate the heading removal: they still show "FORMULA · CNF" over the formula (and over each pane of the pair). The mockup no longer draws it. There is no scripted capture on this branch, so they are listed here to retake.
+
+### Formula, generalized
+
+*Approved Oct 21; built in the backend (#929, local branches `feat/929-formula-modular` and `feat/929-formula-problems`, merged into `local/viz-integration`); no frontend draws it yet.* The same picture, driven entirely by its payload so the frontend has no problem-specific knowledge: the payload says how to lay the formula out, what its pieces are and which operators join them, and the frontend draws whatever it is given. Today's SAT/3SAT payload (`layout: "cnf"`, above) stays valid and is written byte for byte as before (pinned by `FormulaCnfCompat_Endpoint_Tests`); everything below is optional, added on top, and left out of the JSON when unset. The mockup's Formula tab draws every example in this section (Problem: DNF, Prime Factorization, 0-1 Integer Linear Programming, Subset Sum).
+
+**Backend.** The JSON shapes are in `Interfaces/graphs/FormulaFrames.cs` (`FormulaPayload`, now with optional `outer`, `inner`, `arrange`, `noun`; `FormulaGroupDto` with `members` or `expr`; `FormulaVariableDto` with optional `type`, `range`) and `Interfaces/graphs/FormulaExpressions.cs` (`FormulaExpr`, `FormulaOps`, `FormulaLayouts`, `FormulaGroupState`, `FormulaExprFrame`, `FormulaFrameDraft`, `FormulaExprFrames.Build`). A problem's view implements `IFormulaExprVisualization<TProblem, TStep>`: `Describe` (the payload), `Draw` (one solver step as a frame, given whether it is an Accept the run ends on) and `Solved` (the Done frame of an answer string, for a solver that records no steps); the frames hook, the stopped-run Done and the `step` indices come for free. The new optional payload fields come after the old ones in the JSON (`…, "variables": […], "outer": "and", "arrange": "stack", "noun": "constraint"`); key order carries no meaning.
+
+**Opt-in listing.** Redux_GUI has no renderer for the Formula (or the Nested Set), so every Formula and Nested Set view implements the marker `IOptInVisualization` (`IFormulaVisualization`, `IFormulaExprVisualization` and `INestedSetVisualization` extend it). The listings Redux_GUI reads (`/Navigation/Problem_VisualizationsRefactor`, `/Navigation/Batch/allVisualizations`, `allVisualizationTypes`, `allInfo`, the contributor profile) leave them out unless the client passes **`includePictures=true`**; a frontend that draws the picture types passes it. A client that names one still gets it (`/info`, `visualize`, `visualizeRun`, the Reduction View).
+
+**Layouts** (`layout`):
+
+| `layout` | Draws | Extra fields |
+| --- | --- | --- |
+| `rows` | Groups as boxes joined by an outer operator, each group's content joined by an inner operator (a literal list) or given as an expression tree (`expr`). Boxes flow left to right and wrap at group boundaries (`arrange: "flow"`, the default), or take a line each (`"stack"`), the outer operator leading every later box. | `outer`, `inner` (operator names; default `and`, `or`), `arrange`, `noun` (what a group is called in the legend: "constraint") |
+| `cnf` | A preset of `rows`: `outer: "and"`, `inner: "or"`, groups called clauses. Today's payload. | none |
+| `dnf` | A preset of `rows`: `outer: "or"`, `inner: "and"`, groups called terms. | none |
+| `equation` | Each group is one expression on its own line(s), unboxed until it has a state, wrapped at its top-level operators first. | none |
+| `tree` | Reserved for nested formulas drawn as a tree. Not designed; drawn as `equation` until it is. | none |
+
+```
+// rows, stacked: 0-1 ILP's constraints, one per line, joined by ∧
+{ "kind": "formula", "layout": "rows", "outer": "and", "arrange": "stack", "noun": "constraint",
+  "shape": "assignment", "rule": "constraints",
+  "groups": [{ "id": "r0", "label": "R1", "expr":
+    { "id": "r0-rel", "op": "le", "args": [
+      { "id": "r0-s0", "op": "plus", "args": [
+        { "id": "r0-m0", "op": "mul", "args": [{ "id": "r0-c0", "num": 2, "variable": "v:x1" }, { "id": "r0-x0", "var": "v:x1" }] },
+        { "id": "r0-x1", "var": "v:x2" }] },
+      { "id": "r0-d", "num": 5 }] } }],
+  "variables": [{ "id": "v:x1", "label": "x1", "type": "int", "range": [0, 1] }, { "id": "v:x2", "label": "x2", "type": "int", "range": [0, 1] }] }
+
+// equation: Subset Sum as Σ(chosen) = T
+{ "kind": "formula", "layout": "equation", "noun": "equation", "shape": "assignment", "rule": "subsetSum",
+  "groups": [{ "id": "e0", "label": "", "expr": { "id": "eq", "op": "eq", "args": [
+    { "id": "sum", "op": "sum", "args": [{ "id": "s0", "num": 1, "variable": "v:x1" }, { "id": "s1", "num": 7, "variable": "v:x2" }] },
+    { "id": "T", "num": 28 }] } }],
+  "variables": [{ "id": "v:x1", "label": "x1", "type": "int", "range": [0, 1] }, { "id": "v:x2", "label": "x2", "type": "int", "range": [0, 1] }] }
+
+// dnf: exactly the cnf payload with "layout": "dnf" (groups D1, D2, …)
+```
+
+**Expression pieces.** A group holds either `members` (today's literal list, the inner operator over its literals) or `expr`, a tree of (each piece writes only its own fields; Redux's builders give every piece an id):
+
+| Piece | Drawn as |
+| --- | --- |
+| `{ "id", "var": "v:x1" }` | A variable occurrence: a pill with the variable's label |
+| `{ "id", "num": 7, "variable"?: "v:x2" }` | A number (a 64-bit integer), plain text until it has a state (then a pill in that state's colors). `variable` ties it to a chip, so hover traces it and it can share the chip's state |
+| `{ "id", "label": "?", "variable"? }` | A placeholder, drawn like a number. The backend also writes a number too large for a 64-bit integer this way, as its digits (Prime Factorization of a huge n) |
+| `{ "id"?, "op": "plus", "args": [ … ] }` | An operator node, by name, n-ary where the operator is. `not` over a variable occurrence folds into one ¬x pill, as CNF draws it |
+
+Every piece that can change state has an id that stays the same from frame to frame (as `c{i}-{j}` does for a literal), so step states, gadget links and the verifier's "show where it fails" can target it. An operator node's id owns its symbols (∨, the parentheses, the commas); its symbols are drawn inside its group.
+
+**One operator table.** The frontend keeps a single table, referenced by name (`OPS` in `formula.js`; the backend's names are `FormulaOps`, and its builders use no others):
+
+| Name | Symbol | Fixity | Precedence |
+| --- | --- | --- | --- |
+| `eq`, `le`, `ge`, `lt`, `gt` | = ≤ ≥ < > | infix, never chained without parentheses | 0 |
+| `or` | ∨ | infix, associative | 1 |
+| `and` | ∧ | infix, associative | 2 |
+| `plus`, `minus` | + − | infix (`plus` associative) | 3 |
+| `times` | × | infix, associative | 4 |
+| `mul` | (none: 2x) | juxtaposition | 4 |
+| `not`, `neg` | ¬ − | prefix | 6 |
+| `sum` | Σ(a, b, …) | call | 9 |
+| anything else | `name(a, b, …)` | call | 9 |
+
+A child that binds looser than its parent gets parentheses; a same-precedence child on the right does too unless both are the same associative operator (so a + b + c, but a − (b − c)). An unknown name is drawn generically as `name(a, b)` and named in the legend, never an error. Wrapping: a run that fits stays on the line; one wider than a line is cut at its shallowest operators first (a sum of products breaks at +, never inside a product; Σ(…) = T breaks at =), and the operator at a break leads the new line. A flat CNF clause packs exactly as today.
+
+**Variables.** Each variable has a `type`: `bool` (the default: a chip `x₁ T`, `F` or `–`, as today) or `int` (`x₁ = 1`, `rest = 15`), with an optional `range: [lo, hi]` the layout sizes the chip from. A CNF payload writes no `type` (so `bool`). The frame's `assignment` holds a boolean or a number. The strip is labelled ASSIGNMENT when every variable is boolean, VALUES otherwise, and the label is part of the strip.
+
+**Frame additions** (`FormulaExprFrame`: the CNF frame's fields in the same order, then `exprs` when set). `nodes` keys any piece id; a group's state may carry a `note` (only stacked rows and equations use one) (`"groups": { "r0": { "state": "Rejected", "note": "total 6 > 5" } }`), drawn after its label inside its group; and `exprs: { groupId: expr }` replaces a group's expression for that frame, for a solver that builds the formula as it goes (Prime Factorization). The states and their rules are the shared vocabulary: `Covered` for a group that holds (✓), `Rejected` for one that fails (✗), `False` for a false literal, a number left out or a 0 variable (struck through), `ElementHighlight` for what the step is trying, `Committed` for what an incremental solver has kept, `Solution` only on the confirmed answer. A DNF term with a false literal is `False`; when every term is, all are `Rejected`.
+
+**The legend** is worded from the payload alone and drawn outside the picture: the layout and its operators ("Boxes are terms, joined by ∨; the literals inside are joined by ∧ (DNF). One term that holds is enough: a term holds when all its literals are true."; "Each box is a constraint, joined by ∧, one per line. Every constraint must hold."; "One equation, wrapped at its top-level operators; it holds when both sides are equal."), any operator that needs a word (Σ, unknown names), and what the strip's values are.
+
+**Examples** (names as Redux has them; the mockup's steps follow each solver's recorded steps on `local/viz-integration`, and so do the backend views `PrimeFactorFormulaVisualization`, `IntProgrammingFormulaVisualization` and `SubsetSumFormulaVisualization`):
+
+| Problem | Layout | Solver the frames follow | What it shows |
+| --- | --- | --- | --- |
+| SAT, 3SAT | `cnf` | Backtracking (DPLL), Brute Force (mockup reference solvers, as before) | Unchanged apart from the heading moving to the legend |
+| DNF (not a Redux problem) | `dnf` | A brute force written for the mockup | The layout with its operators swapped. No Redux problem takes a DNF formula; it is labelled as an illustration |
+| Prime Factorization | `equation` | Prime Factorization Trial Division (`PrimeFactorSolver`): a Reject when i does not divide what is left, an Accept per division, an Accept for a last prime over 1, Done | `60 = ?` built up to `60 = 2 × 2 × 3 × 5`, one frame per step through `exprs`: the factors found so far (`Committed`, the new one highlighted) times what is left; integer chips `i` and `rest`. The solver's `QuantumProgress` steps now also carry `divisor` and `remaining` (optional; left out for every other quantum solver): a Reject and a division's Accept carry both; the last prime's Accept and the Done carry `remaining: "1"` and no divisor, so the backend's frames leave `i` unset there and show `rest = 1` (the mockup keeps the last i and the last prime). Ids: `e0`, `eq`, `n`, `f{k}`, `rest`, `prod`, chips `v:i`, `v:rest` |
+| 0-1 Integer Linear Programming | `rows`, `stack` | 0-1 ILP Brute Force (`IntegerProgrammingBruteForce`): every 0/1 vector from all zeros, x₁ flipping fastest; a Reject naming the rows over their bounds, the Accept of the first that passes, Done (with no answer, the last try, #905) | One constraint per line (`2x₁ + 3x₂ − x₃ ≤ 5`), a broken row `Rejected` with its total as the note, 0/1 chips. A Reject's focus is the rows over their bounds (`r{i}`), not the Table's row ids. Ids: `r{i}`, `r{i}-rel`, `r{i}-x{j}`, `r{i}-c{j}`, `r{i}-m{j}`, `r{i}-n{j}`, `r{i}-s{k}`, `r{i}-zero`, `r{i}-d` |
+| Subset Sum | `equation` | Subset Sum Brute Force (`SubsetSumBruteForce`): every non-empty subset in mask order; an Accept for the one that adds up to T, a Reject for every other; with none, a blank Done | `Σ(1, 7, 12, 15) = 28`, the numbers left out struck through, the equation `Covered` or `Rejected` with its sum as the note. Any Subset Sum solver draws on it (Fast Approximation, incremental, keeps its numbers `Committed`). Ids: `e0`, `eq`, `sum`, `s{i}`, `T` |
+
+The defaults stay as they are (Quantum Circuit for Prime Factorization, Table for 0-1 ILP, Packing for Subset Sum); each Formula is a selectable, opt-in second view, like SAT's, whose list format and legacy `visualizationType` are its default's and whose `/info` `pictureType` is `Formula`.
+
+**Decisions (Oct 21)**
+
+1. `rows` (with `cnf` / `dnf` presets) and `equation`, expression trees and the operator table are the Formula contract. `tree` waits.
+2. Prime Factorization, 0-1 ILP and Subset Sum all get the Formula as a second view.
+3. Prime Factorization's steps record the divisor and what is left (additively, above).
+4. Notes are only for stacked rows and equations.
+5. No heading in the picture; legend text belongs to the frontends.
+
+---
+
+## Nested Set
+
+*Proposed (mockup built, for review).* The sets drawn as sets. Every element of U is a labelled dot on a circle, and every set is a padded, rounded region around its own elements (an Euler-style hull), with its name on its edge, so overlaps and subsets show directly. It is an additional visualization for Set Cover, Exact Cover and Hitting Set (as implemented, Exact Hitting Set, #698), selectable next to the Bipartite Graph (the default); it replaces nothing. It brings back a set-shaped picture: the old list-format view (`kind: "set"`, Redux_GUI's `StandardSetSvgReact.js`) wrote the sets out as nested boxes, and that look survives as this picture's fallback.
+
+<table><tr>
+<td><img src="images/nested--set-cover-steps.png" alt="Set Cover, greedy steps" width="420"></td>
+<td><img src="images/nested--exact-cover-steps.png" alt="Exact Cover, Algorithm X conflict" width="420"></td>
+</tr><tr><td>Set Cover, Steps: S1 kept (Committed), S4 tried</td><td>Exact Cover, Steps: S1 and S4 kept, the sets that would double up Blocked, element 4 out of options (Rejected)</td></tr>
+<tr>
+<td><img src="images/nested--exact-cover-solved.png" alt="Exact Cover, solved" width="420"></td>
+<td><img src="images/nested--exact-hitting-set-conflict.png" alt="Exact Hitting Set, a set hit twice" width="420"></td>
+</tr><tr><td>Exact Cover, Solved</td><td>Exact Hitting Set, brute force: {1,2} hits S1 twice (Rejected, ×2 badge)</td></tr></table>
+
+**Backend (proposed):** `INestedSetVisualization`, the same spec as the Bipartite Graph (`BipartiteSpec(Universe, Sets, K, BipartitePick, BipartiteRule)`) and the same step shapes: `ChosenSets` for Set Cover and Exact Cover, `NodeSet` for Hitting Set. Classes: `SetCoverNestedSetVisualization`, `ExactCoverNestedSetVisualization`, `HittingSetNestedSetVisualization`. New `VisualizationType` value `NestedSet`.
+
+| Problem | `pickSide` | `rule` | Step shape |
+| --- | --- | --- | --- |
+| Set Cover | `sets` | `atLeastOnce` | `ChosenSets` |
+| Exact Cover | `sets` | `exactlyOnce` | `ChosenSets` |
+| Hitting Set (exactly once) | `elements` | `exactlyOnce` | `NodeSet` |
+
+**Payload:** the Bipartite Graph's elements and sets, without its edges.
+
+```
+{ "kind": "nestedSet", "layout": "regions", "pickSide", "rule", "k"?,
+  "elements": [{ "id": "e:1", "label": "1" }],
+  "sets":     [{ "id": "S1", "label": "S1", "members": ["e:1", "e:2"] }] }
+```
+
+**Frame:** the Bipartite frame without `edges`: `event, caption, focus, step, ok?`, `nodes` (elements and sets), `hits: { id: count }` (×N badges). `BipartiteFrames.Frame` builds it as is.
+
+**Ids** are the Bipartite Graph's exactly: element `e:{x}` (escaped), set `S{i+1}` by position. Both pictures color the same element and set the same way.
+
+**States** (the Bipartite Graph's rules):
+
+| Element | State | When |
+| --- | --- | --- |
+| Pick (a set, or an element in Hitting Set) | `ElementHighlight` | Being tried; every pick of a brute force's whole candidate |
+| Pick | `Committed` | Kept so far by an incremental solver (greedy, Algorithm X). Dashed outline |
+| Pick | `Solution` | The confirmed answer only |
+| Pick | `Blocked` | Exactly-once only: not picked, and would double up on something already covered. Dashed grey |
+| Pick | `Rejected` | A pick on a Done with `ok: false`; the focus of an incremental Reject |
+| Constraint (an element, or a set in Hitting Set) | `Covered` | Hit by the picks the required number of times |
+| Constraint | `Rejected` | Hit more than once under exactly-once (with a ×N badge, an annotation, not a state); unhit when a whole answer is judged |
+
+A Done with `ok: false` draws its picks and the constraints they leave unhit `Rejected`; green never appears on a run that found nothing. As in the Bipartite Graph, an empty failed answer (Exact Cover and Hitting Set send none) is judged as nothing, so that Done is blank apart from its caption. A run stopped by the time limit ends blank. Set Cover's rule is at least once, so it never has `Blocked`; its conflicts are an element in no set, or greedy going over K (both a Done with `ok: false`).
+
+**Layout** (pure arithmetic, ports to D3 as is):
+
+1. The dots go on a circle, in the order that keeps each set's elements next to each other: every order is tried for up to 9 elements (the first stays put), a barycentre sweep beyond that. Ties keep the first order found, so the same instance always lands the same way.
+2. A region is the convex hull of its dots grown by a padding: offset straight edges joined by arcs (one dot is a circle, two a capsule). Because every dot is on the circle, no hull can contain another dot.
+3. Padding: small sets first get the smallest; two sets that share an element never share a padding, so their outlines stay apart where they overlap.
+4. The set's name sits on its region: candidates go round the hull every 15°, the side facing away from the centre first, each slid a little in or out across the edge; then, for a set nested in others (whose edge runs close to theirs), points inside the region on the line between two of its dots. The first candidate that clears every dot, keeps 6 px from every placed name and crosses no other region's outline wins. If a set has none, the regions don't fit and the set list is drawn ("no room for S2's label").
+5. Fills sit under all the outlines, and dots and names on top, so an overlap never hides a membership.
+
+**Fallback: the set list.** The regions are drawn only when all of these hold:
+
+- at most **12 elements** and **8 sets**;
+- no element in more than **4** sets that overlap (more nested outlines stop reading);
+- every region clears every dot outside it by **4 px** (dot radius plus padding);
+- every set's name finds a free spot on its region (no other name, dot or outline under it).
+
+Otherwise the picture is the set list: U on top, then one row per set, its elements written out as chips inside braces (`S1 { 1 2 }`), each chip carrying that element's state. The header says why the regions didn't fit, and a Layout switch forces the list.
+
+<img src="images/nested--set-list.png" alt="Nested Set, set-list fallback" width="640">
+
+**Hover** a dot to trace it and every set it is in, or a set to trace its region and its elements.
+
+<details><summary>More Nested Set frames</summary>
+
+<table>
+<tr><td><img src="images/nested--set-cover-instance.png" alt="Set Cover, instance" width="420"><br>Set Cover, Instance</td><td><img src="images/nested--set-cover-solved.png" alt="Set Cover, solved" width="420"><br>Set Cover, Solved</td></tr>
+<tr><td><img src="images/nested--set-cover-failed.png" alt="Set Cover, greedy over K" width="420"><br>Set Cover, Done with ok = false: greedy uses 3 sets, K = 2, so its picks are Rejected</td><td><img src="images/nested--exact-cover-failed.png" alt="Exact Cover, no exact cover" width="420"><br>Exact Cover, Done with ok = false and no picks: blank apart from the caption</td></tr>
+<tr><td><img src="images/nested--exact-hitting-set-solved.png" alt="Exact Hitting Set, solved" width="420"><br>Exact Hitting Set, Solved</td><td><img src="images/nested--exact-hitting-set-failed.png" alt="Exact Hitting Set, none exists" width="420"><br>Exact Hitting Set, Done with ok = false</td></tr>
+</table>
+</details>
+
+**Open questions for review**
+
+1. Is the fallback threshold right (12 elements, 8 sets, 4 overlapping sets per element), or should the set list be the default and the regions an option?
+2. An element covered twice under exactly-once is `Rejected` with a ×2 badge here, as in the Bipartite Graph's backend. The brief for this picture said `Blocked` with a ×2 badge. Keep `Rejected` so both pictures agree?
+3. Should the Packing problems (Bin Packing, Knapsack, Partition, Subset Sum) get a Nested Set picture too? Recommendation: no, the Packing picture already draws their items to scale in their containers.
+4. An empty failed answer (Exact Cover, Hitting Set) draws blank. Should it mark every constraint `Rejected` instead?
+5. Should Nested Set replace the Bipartite Graph as the default for any of the three problems?
 
 ---
 
@@ -477,12 +731,12 @@ Rows and columns instead of dots and lines. Three shapes share one renderer, dra
 
 **Backend:** `ITableVisualization<TProblem, TPartial>`. Unlike the other types, the visualization fills the cells: `Describe` returns a `TableSpec(TableShape, Columns) { RowLabels, Title, RowAxis, ColumnAxis }`, `Draw` returns one `TableDraft` per step, `Blank` the instance with nothing worked out, `Start` (optional) that blank as the run's steps write it, and `Solved` (optional) the answer. The builder adds ids, focus and the closing frame.
 
-**The blank.** The payload carries `blank: { values: [[text | null]] }`: the instance with nothing worked out, which is the picture before Run (draw it instead of the first frame, which is already solver work such as 0-1 ILP's first try). Edit Distance's blank is the grid before any cell is computed, and 0-1 ILP's is the constraint matrix before any assignment is tried. A trace table's blank is its start row, from `ITableVisualization.Start`: DFA and NFA in the start state, before any symbol is read; SSSP and SPSP as Dijkstra starts, with the source at 0 and every other node at ∞. A run stopped by the time limit closes on the blank (a Done, `ok: false`), and so does a run whose answer can't be drawn.
+**The blank.** The payload carries `blank: { values: [[text | null]] }`: the instance with nothing worked out, which is the picture before Run (draw it instead of the first frame, which is already solver work such as 0-1 ILP's first try). Edit Distance's blank is the grid before any cell is computed, and 0-1 ILP's is the constraint matrix before any assignment is tried. A trace table's blank is its start row, from `ITableVisualization.Start`: DFA and NFA in the start state, before any symbol is read; SSSP and SPSP as Dijkstra starts, with the source at 0 and every other node at ∞. A run stopped by the time limit closes on the blank (a Done, `ok: false`), and so does a run whose answer can't be drawn. A finished run with no answer is not blank: 0-1 ILP with no solution closes on its last try (#905).
 
 | `shape` | Problems | Step shape | How it reads |
 | --- | --- | --- | --- |
 | `grid` | Edit Distance | `TableCells` | The cell being computed is `ElementHighlight`, with arrows from the neighbors it read. The trace back keeps the cheapest edit path, and the last frame draws it green. |
-| `matrix` | 0-1 Integer Programming | `Assignment` | One row per constraint, with its total against the bound. Rows that hold are `Covered`, rows over the bound `Rejected`; the assignment is kept while the solver works and green on the confirmed answer. |
+| `matrix` | 0-1 Integer Programming | `Assignment` | One row per constraint, with its total against the bound. Rows that hold are `Covered`, rows over the bound `Rejected`; the assignment is kept while the solver works and green on the confirmed answer. With no solution the Done (`ok: false`) keeps the last try: x `Rejected`, its rows `Rejected` or `Covered` as in the tries, and a caption with how many were tried (#905). |
 | `trace` | DFA, NFA (`AutomatonTraceTable`), SSSP, SPSP (`DistanceTraceTable`) | the problem's own (`ActiveStates`, `Distances`) | One row per step, added as the run reaches it. Cells that changed this step are underlined. |
 
 ```
@@ -618,6 +872,10 @@ Only the last frame is a Done with `ok`: the source's verifier on the mapped-bac
 During Build, the target shows the first `builtNodes` nodes and `builtEdges` edges of `buildOrder`, so any frame renders on its own when scrubbed to. Each pane's state fields are exactly that picture's own frame fields (`nodes`, `edges`, `groups`, `assignment`, …).
 
 **Hover and color.** Hovering any piece on either side highlights what it became, through the gadget list. "Color gadgets" gives each gadget and its source a shared color.
+
+**SAT → 3SAT with both sides as formulas (proposed).** With the Formula picture, Karp's 3SAT Reduction can show both panes as formulas: each SAT clause becomes its 3SAT clauses (kept, padded by repeating a literal, or split into a chain joined by new variables), and the gadgets (a group per clause, an element per literal and per variable, and the new variables tied to the clause whose split made them) already use the Formula's ids on both sides. The frames follow `ReductionView.Create` and #840: the build ends on a plain "target built" Accept, the solve ends on an Accept (or a Reject when there is no answer), and only the last map frame is a Done with `ok`. The mockup's Reduction tab has it.
+
+<table><tr><td><img src="images/reduction--sat-3sat-build.png" alt="SAT to 3SAT, build" width="420"><br>Build: C1 has five literals, so it becomes C1, C4 and C5, chained by x₆ and x₇</td><td><img src="images/reduction--sat-3sat-map.png" alt="SAT to 3SAT, map back" width="420"><br>The last frame (the map's Done), gadget colors on: the SAT answer agrees with the 3SAT answer on every original variable; x₆ and x₇ stay on the 3SAT side</td></tr></table>
 
 **Reductions with a Reduction View today:** Clique → 3SAT, Clique → Vertex Cover, Directed Hamiltonian → Hamiltonian, Exact Cover → Subset Sum, Graph Coloring → Clique Cover, Graph Coloring → Exact Cover, Graph Coloring → SAT, Hitting Set → Exact Cover, Independent Set → Clique, Partition → Weighted Cut, SAT → 3SAT, 3SAT → Clique, 3SAT → 3-Dimensional Matching, 3SAT → Graph Coloring, 3SAT → 0-1 Integer Programming, Subset Sum → Knapsack, Subset Sum → Partition, Vertex Cover → Feedback Arc Set, Vertex Cover → Feedback Node Set, Vertex Cover → Set Cover.
 
