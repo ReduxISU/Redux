@@ -74,4 +74,46 @@ public class BruteForcePastTwentyItems_Tests {
         Assert.NotEqual("{}", answer);
         Assert.True(problem.defaultVerifier.verify(problem, answer));
     }
+
+    // Counting the candidates at all was the trouble: even computed without factorials, C(62, 31) overflowed a long
+    // part-way through (the answer itself fits) and threw. The solvers now step through the sets until there is no
+    // next one, so no count is needed. Each instance below would have asked for C(62, 31) before its first candidate,
+    // and its answer is that first candidate.
+
+    [Fact] // 62 nodes and no edges, K = 31: the first 31 nodes are independent
+    public void IndependentSet_NeedsNoCountOfTheSets() {
+        string nodes = "{" + string.Join(",", Enumerable.Range(1, 62)) + "}";
+        var problem = new INDEPENDENTSET($"(({nodes},{{}}),31)");
+
+        string answer = problem.defaultSolver.solve(problem);
+
+        Assert.NotEqual("{}", answer);
+        Assert.True(problem.defaultVerifier.verify(problem, answer));
+    }
+
+    [Fact] // a 63-node path (62 edges), terminals 1..32, K = 31: the first 31 edges join them
+    public void SteinerTree_NeedsNoCountOfTheSets() {
+        string nodes = "{" + string.Join(",", Enumerable.Range(1, 63)) + "}";
+        string edges = "{" + string.Join(",", Enumerable.Range(1, 62).Select(i => $"{{{i},{i + 1}}}")) + "}";
+        string terminals = "{" + string.Join(",", Enumerable.Range(1, 32)) + "}";
+        var problem = new STEINERTREE($"(({nodes},{edges}),{terminals},31)");
+
+        string answer = problem.defaultSolver.solve(problem);
+
+        Assert.NotEqual("{}", answer);
+        Assert.True(problem.defaultVerifier.verify(problem, answer));
+    }
+
+    // Steiner Tree once counted the sets of i + 1 edges while trying sets of i, so it stopped early whenever there
+    // were fewer of the former. Here, at two edges, C(3, 3) = 1 let it try only {1,2},{3,4} and answer "none", though
+    // {1,2},{2,3} joins the terminals. Small on purpose: nothing near an overflow.
+    [Fact]
+    public void SteinerTree_TriesEverySetOfEachSize() {
+        var problem = new STEINERTREE("(({1,2,3,4},{{1,2},{3,4},{2,3}}),{1,3},2)");
+
+        string answer = problem.defaultSolver.solve(problem);
+
+        Assert.NotEqual("{}", answer);
+        Assert.True(problem.defaultVerifier.verify(problem, answer));
+    }
 }

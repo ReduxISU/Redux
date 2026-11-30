@@ -30,25 +30,19 @@ class SteinerTreeBruteForce : ISolver<STEINERTREE> {
 
     }
 
-    // The number of ways to choose k of n, as n/1 * (n-1)/2 * ...: each partial product is itself a binomial, so it divides
-    // exactly. Written so in place of n! / (k! (n-k)!), whose factorials overflow a long past 20 items and gave a wrong count.
-    private static long Binomial(long n, long k) {
-        long r = 1;
-        for (long j = 1; j <= k; j++) r = checked(r * (n - k + j)) / j;
-        return r;
-    }
-
-    private List<int> nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
                 for (int j = i + 1; j < combination.Count; j++) {
                     combination[j] = combination[j - 1] + 1;
                 }
-                return combination;
+                return true;
             }
         }
-        return combination;
+        return false;
     }
 
     private string indexListToCertificate(List<int> binary, List<KeyValuePair<string, string>> edges) {
@@ -68,16 +62,14 @@ class SteinerTreeBruteForce : ISolver<STEINERTREE> {
             }
 
             // Each candidate has i edges, so there are C(|E|, i) of them (this once counted the sets of i + 1).
-            long reps = Binomial(steiner.edges.Count, i);
-            for (int k = 0; k < reps; k++) {
+            if (i > steiner.edges.Count) break; // no tree has more edges than the graph
+            do {
                 if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
                 string certificate = indexListToCertificate(combination, steiner.edges);
                 if (steiner.defaultVerifier.verify(steiner, certificate)) {
                     return certificate;
                 }
-                combination = nextComb(combination, steiner.edges.Count);
-
-            }
+            } while (NextCombination(combination, steiner.edges.Count));
 
         }
         return "{}";
