@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using API.Interfaces;
+using API.Problems.NPComplete.NPC_CIRCUITSAT;
 using API.Problems.NPComplete.NPC_CLIQUE.Solvers;
 using API.Problems.NPComplete.NPC_EDITDISTANCE;
 using API.Problems.NPComplete.NPC_KNAPSACK;
@@ -75,8 +76,9 @@ public class ComputePrecheck_Tests {
     // The problems outside the graph problems that report their size measures (#843): the SAT family's formulas and
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
-        "binpacking", "changemaking", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance", "exactcover",
-        "hittingset", "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "nqueens", "partition", "primefactor",
+        "binpacking", "changemaking", "circuitsat", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance",
+        "exactcover", "hittingset", "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack",
+        "nqueens", "partition", "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
@@ -88,6 +90,28 @@ public class ComputePrecheck_Tests {
         var covered = GraphProblems().Select(row => row.Data).Concat(OtherReportingProblems).ToHashSet();
         Assert.Subset(reporting, covered); // every covered problem reports its measures
         Assert.Subset(covered, reporting); // and no other problem does yet
+    }
+
+    [Fact]
+    public void MaximumValueKnapsack_ReportsItsItems_CountingDuplicates() {
+        var problem = (IProblem)Activator.CreateInstance(ProblemProvider.Problems["maximumvalueknapsack"], "(((10,60),(10,60),(20,100)),50)")!;
+        Assert.Equal([SizeMeasure.Count("i", 3)], problem.SizeMeasures());
+    }
+
+    // Of Maximum-Value Knapsack's solvers only Modified Greedy is checked: brute force answers past its own 20 items with
+    // 400 exact_search_limit_exceeded, and branch and bound prunes its search (#1049).
+    [Fact]
+    public void MaximumValueKnapsack_ChecksModifiedGreedy_AndLeavesTheExactSolversToTheirOwnLimits() {
+        Assert.Equal("it enforces its own exact-search limit (at most 20 items), refused with HTTP 400 exact_search_limit_exceeded",
+            ComputePrecheck.SkipReason(ProblemProvider.Solvers["maximumvalueknapsackbruteforcesolver"]));
+        Assert.Equal("it prunes its search (SolverType.Backtracking), so its worst-case Big-O says little about its running time",
+            ComputePrecheck.SkipReason(ProblemProvider.Solvers["maximumvalueknapsackbranchandboundsolver"]));
+        var greedy = ProblemProvider.Solvers["maximumvalueknapsackmodifiedgreedysolver"];
+        Assert.Null(ComputePrecheck.SkipReason(greedy));
+        var estimate = ComputePrecheck.Evaluate(greedy, "(((10,60),(20,100),(30,120)),50)", ThirtySeconds, null);
+        Assert.NotNull(estimate);
+        Assert.Equal([SizeMeasure.Count("i", 3)], estimate.Measures);
+        Assert.False(estimate.TooLarge);
     }
 
     [Fact]
@@ -142,6 +166,28 @@ public class ComputePrecheck_Tests {
         var dfa = new DFA().SizeMeasures().ToDictionary(m => m.Part);
         Assert.Equal(SizeMeasure.Count("E", 6), dfa["E"]);
         Assert.Equal(SizeMeasure.Count("I", 3), dfa["I"]);
+    }
+
+    // CircuitSAT measures its grammar's parts {(I,G,o) | ...}: |I| input wires and |G| gates.
+    [Fact]
+    public void CircuitSat_ReportsItsInputsAndGates() {
+        // The default circuit: inputs x1, x2, x3 and gates g1, g2, g3.
+        Assert.Equal([SizeMeasure.Count("I", 3), SizeMeasure.Count("G", 3)], new CIRCUITSAT().SizeMeasures());
+        // A circuit whose output is one of its inputs has no gates.
+        Assert.Equal([SizeMeasure.Count("I", 2), SizeMeasure.Count("G", 0)], new CIRCUITSAT("({a,b},(),a)").SizeMeasures());
+    }
+
+    [Fact]
+    public void CircuitSatBruteForce_HopelessCircuit_IsRefused_AndASmallOneIsNot() {
+        // 60 inputs ANDed in a chain of 59 gates: 2^60 * (60 + 59), about 1.4e20 steps.
+        var gates = Enumerable.Range(1, 59)
+            .Select(i => $"(g{i},and,{(i == 1 ? "x0" : $"g{i - 1}")},x{i})");
+        string circuit = $"({{{string.Join(",", Enumerable.Range(0, 60).Select(i => $"x{i}"))}}},({string.Join(",", gates)}),g59)";
+        var estimate = ComputePrecheck.Refusal(ProblemProvider.Solvers["circuitsatbruteforcesolver"], circuit, ThirtySeconds, null);
+        Assert.NotNull(estimate);
+        Assert.Equal(Math.Pow(2, 60) * 119, estimate.Steps, 1e-9 * estimate.Steps);
+        Assert.Null(ComputePrecheck.Refusal(
+            ProblemProvider.Solvers["circuitsatbruteforcesolver"], CIRCUITSAT._defaultInstance, ThirtySeconds, null));
     }
 
     [Fact]
@@ -255,7 +301,8 @@ public class ComputePrecheck_Tests {
         "CarraghanPardalos", "DominatingSetForcedVertex", "DominatingSetNaiveInclusionExclusion",
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
-        "Sat3BacktrackingSolver", "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
+        "Sat3BacktrackingSolver", "MaximumValueKnapsackBranchAndBoundSolver", "ConstraintSatisfactionBacktracking",
+        "ConstraintSatisfactionIntelligent",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
@@ -274,15 +321,11 @@ public class ComputePrecheck_Tests {
         // refuse them all; SUDOKU reports no measures.
         "SudokuSolver",
         "DummySolver", // the placeholder solver of IProblem
-        // Problems added after this precheck that report no size measures yet.
-        "CircuitSatBruteForceSolver", // CIRCUITSAT
-        "MaximumValueKnapsackBranchAndBoundSolver", "MaximumValueKnapsackBruteForceSolver",
-        "MaximumValueKnapsackModifiedGreedySolver", // MAXIMUMVALUEKNAPSACK
         // Exact solvers with their own size limit (ExactSearchLimit), refused with HTTP 400 exact_search_limit_exceeded
         // before the Big-O could matter.
         "WeightedMax3SatBranchAndBoundSolver", "WeightedMaxSatBranchAndBoundSolver",
         "WeightedMax3SatBruteForceSolver", "WeightedMaxSatBruteForceSolver",
-        "ChangeMakingDP", "ChangeMakingMemo",
+        "ChangeMakingDP", "ChangeMakingMemo", "MaximumValueKnapsackBruteForceSolver",
     };
 
     private static Dictionary<string, string> ActualSkipped() =>
