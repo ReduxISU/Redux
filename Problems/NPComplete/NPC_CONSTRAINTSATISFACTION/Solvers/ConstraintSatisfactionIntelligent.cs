@@ -13,7 +13,7 @@ class ConstraintSatisfactionIntelligent : ISolver<CONSTRAINTSATISFACTION> {
     public string[] contributors => Array.Empty<string>();
     public SolverType solverType => SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket => SolverComplexityBucket.Exponential;
-    public MathematicalFunction timeComplexity => new("(d+1)^n * (n+1) * (d+1) * (L+1)", ", conservative forward-checking bound; n = variables, d = max(1, maximum domain size), L = constraint text length");
+    public MathematicalFunction timeComplexity => new("(d+1)^|X| * (|X|+1) * (d+1) * (L+1)", ", conservative forward-checking bound; |X| = variable count, d = max(1, maximum domain size), L = constraint text length");
     // Redux controls timer lifecycle; direct callers must manage this flag themselves.
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }

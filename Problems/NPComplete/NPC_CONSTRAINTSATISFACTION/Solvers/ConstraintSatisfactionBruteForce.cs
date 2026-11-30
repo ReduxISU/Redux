@@ -12,7 +12,7 @@ class ConstraintSatisfactionBruteForce : ISolver<CONSTRAINTSATISFACTION> {
     public string[] contributors => Array.Empty<string>();
     public SolverType solverType => SolverType.BruteForce;
     public SolverComplexityBucket complexityBucket => SolverComplexityBucket.Exponential;
-    public MathematicalFunction timeComplexity => new("d^n * (n+L+1)", ", n = variables, d = max(1, maximum domain size), L = constraint text length; excludes input parsing");
+    public MathematicalFunction timeComplexity => new("p * (|X|+L+1)", ", p = product of domain sizes, |X| = variable count, L = constraint text length; excludes input parsing");
     // Redux's timer may write from another thread; do not reset it inside solve.
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }

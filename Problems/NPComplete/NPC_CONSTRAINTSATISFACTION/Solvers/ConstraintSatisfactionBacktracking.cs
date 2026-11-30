@@ -13,7 +13,7 @@ class ConstraintSatisfactionBacktracking : ISolver<CONSTRAINTSATISFACTION> {
     public string[] contributors => Array.Empty<string>();
     public SolverType solverType => SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket => SolverComplexityBucket.Exponential;
-    public MathematicalFunction timeComplexity => new("(d+1)^n * (n+L+1)", ", conservative search bound; n = variables, d = max(1, maximum domain size), L = constraint text length");
+    public MathematicalFunction timeComplexity => new("(d+1)^|X| * (|X|+L+1)", ", conservative search bound; |X| = variable count, d = max(1, maximum domain size), L = constraint text length");
     // Volatile allows the Redux timing thread to signal cooperative cancellation.
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }

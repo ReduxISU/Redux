@@ -41,6 +41,13 @@ class CONSTRAINTSATISFACTION : IProblem<ConstraintSatisfactionIntelligent, Const
     // Unquoted constraint text, deduplicated in order of first occurrence.
     public IReadOnlyList<string> C { get; }
 
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("X", X.Count),
+        SizeMeasure.Number("d", D.Select(domain => domain.Count).DefaultIfEmpty(1).Max()),
+        SizeMeasure.Number("p", D.Aggregate(1.0, (product, domain) => product * domain.Count)),
+        SizeMeasure.Number("L", C.Sum(constraint => constraint.Length)),
+    ];
+
     public CONSTRAINTSATISFACTION() : this(DefaultInstance) { }
 
     // Validates collection structure, identifiers, domain values, and quoted constraints. 

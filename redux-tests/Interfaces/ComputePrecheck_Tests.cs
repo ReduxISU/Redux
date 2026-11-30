@@ -75,8 +75,8 @@ public class ComputePrecheck_Tests {
     // The problems outside the graph problems that report their size measures (#843): the SAT family's formulas and
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
-        "binpacking", "changemaking", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
-        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "nqueens", "partition", "primefactor",
+        "binpacking", "changemaking", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance", "exactcover",
+        "hittingset", "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "nqueens", "partition", "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
@@ -142,6 +142,14 @@ public class ComputePrecheck_Tests {
         var dfa = new DFA().SizeMeasures().ToDictionary(m => m.Part);
         Assert.Equal(SizeMeasure.Count("E", 6), dfa["E"]);
         Assert.Equal(SizeMeasure.Count("I", 3), dfa["I"]);
+    }
+
+    [Fact]
+    public void ConstraintSatisfactionBruteForce_UsesTheProductOfDomainSizes() {
+        var estimate = ComputePrecheck.Evaluate(ProblemProvider.Solvers["constraintsatisfactionbruteforce"],
+            "((x,y,z),({1},{1,2},{1,2,3}),{\"x!=y\"})", ThirtySeconds, null);
+        Assert.NotNull(estimate);
+        Assert.Equal(6 * (3 + 4 + 1), estimate.Steps);
     }
 
     [Fact]
@@ -247,7 +255,7 @@ public class ComputePrecheck_Tests {
         "CarraghanPardalos", "DominatingSetForcedVertex", "DominatingSetNaiveInclusionExclusion",
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
-        "Sat3BacktrackingSolver",
+        "Sat3BacktrackingSolver", "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
