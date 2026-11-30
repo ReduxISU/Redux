@@ -40,7 +40,12 @@ jobs:
           package: redux
           # latest is what the servers pull; preview is the director's build on redux.thought.net. Never deleted.
           exclude-tags: latest,preview
-          # The 10 newest tagged images (each merge tags its short commit), with their children.
+          # Nothing pushed in the last day is touched. This workflow's concurrency group is not rbs's, so a run can
+          # overlap a publish, and an image's untagged children are uploaded before the index that tags them. Without
+          # this, a run in that gap could see them as unused and delete them.
+          older-than: 24 hours
+          # Of the images older than a day, the 10 newest tagged ones (each merge tags its short commit), with their
+          # children. With the line above, that is every image from the last day plus these 10.
           keep-n-tagged: 10
           # Untagged versions no kept image uses: children of images deleted above, and leftovers.
           delete-untagged: true
