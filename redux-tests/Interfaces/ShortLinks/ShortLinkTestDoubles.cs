@@ -73,3 +73,15 @@ public sealed class FailingShortLinkStore : IShortLinkStore {
 
     public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => throw Down();
 }
+
+// A store that turns every view away, as PostgreSQL does one with a number too large for jsonb.
+public sealed class RejectingShortLinkStore : IShortLinkStore {
+    public const string Message = "The view has a number too large or too precise to be saved.";
+
+    public Task<ShortLinkCreated> CreateAsync(JsonElement view, DateTimeOffset now, TimeSpan lifetime, CancellationToken cancellationToken) =>
+        throw new ShortLinkViewRejectedException(Message);
+
+    public Task<ShortLink?> GetAsync(string id, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult<ShortLink?>(null);
+
+    public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
+}

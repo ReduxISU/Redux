@@ -89,6 +89,34 @@ public class PostgresShortLinkStore_Tests : IClassFixture<PostgresFixture> {
         Assert.Equal(created.Id, (await second.CreateAsync(View("""{"problem":"SAT3"}"""), Start, Lifetime, Token)).Id);
     }
 
+    // jsonb keeps numbers as PostgreSQL numerics: at most 131072 digits before the point and 16383 after. A number past
+    // that is the view's fault, so it is rejected (400), not reported as the database being down (503).
+    [Theory]
+    [InlineData("1e131072")]
+    [InlineData("1e-16384")]
+    public async Task Create_NumberTooLargeForJsonb_IsRejected_AndTheStoreStillWorks(string number) {
+        await using var dataSource = NpgsqlDataSource.Create(await _postgres.NewDatabaseAsync());
+        var store = new PostgresShortLinkStore(dataSource);
+
+        var rejected = await Assert.ThrowsAsync<ShortLinkViewRejectedException>(() =>
+            store.CreateAsync(View($$"""{"problem":"SAT3","n":{{number}}}"""), Start, Lifetime, Token));
+        Assert.IsType<PostgresException>(rejected.InnerException);
+
+        var created = await store.CreateAsync(View("""{"problem":"SAT3","n":1e131071}"""), Start, Lifetime, Token);
+        Assert.NotNull(await store.GetAsync(created.Id, Start, Token));
+    }
+
+    [Fact]
+    public async Task Create_SameViewInOtherKeyOrder_ReturnsTheSameId() {
+        await using var dataSource = NpgsqlDataSource.Create(await _postgres.NewDatabaseAsync());
+        var store = new PostgresShortLinkStore(dataSource);
+
+        var first = await store.CreateAsync(View("""{"problem":"SAT3","o":{"b":1,"a":[{"y":2,"x":1}]}}"""), Start, Lifetime, Token);
+        var second = await store.CreateAsync(View("""{"o":{"a":[{"x":1,"y":2}],"b":1},"problem":"SAT3"}"""), Start, Lifetime, Token);
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal(1, await Scalar(dataSource, "SELECT count(*) FROM share_links"));
+    }
+
     [Fact]
     public async Task CreateThenGet_ReturnsTheViewAndTimes() {
         await using var dataSource = NpgsqlDataSource.Create(await _postgres.NewDatabaseAsync());
@@ -201,7 +229,7 @@ public class PostgresShortLinkStore_Tests : IClassFixture<PostgresFixture> {
                 [$"ConnectionStrings:{ShortLinkSettings.ConnectionStringName}"] = connectionString,
             })));
         var client = factory.CreateClient();
-        const string view = """{"problem":"SAT3","instance":"(x1 | x2)","solver":"SAT3BruteForceSolver"}""";
+        const string view = """{"problem":"SAT3","instance":"(x1 | x2)","solver":"Sat3BacktrackingSolver"}""";
 
         var created = await client.PostAsync("/ShareLinks", new StringContent($$"""{"view":{{view}}}""", Encoding.UTF8, "application/json"), Token);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);

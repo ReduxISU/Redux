@@ -15,10 +15,10 @@ namespace API.Interfaces.ShortLinks;
 public interface IShortLinkStore {
     /// <summary>
     /// Stores <paramref name="view"/> and returns its link. A view that already has a link gets the same link back
-    /// (the same view is found by the SHA-256 of its minified JSON, <see cref="ShortLinkContent.Hash"/>), and that
+    /// (the same view is found by the SHA-256 of its JSON with sorted keys, <see cref="ShortLinkContent.Hash"/>), and that
     /// link's expiry is pushed out to <paramref name="now"/> + <paramref name="lifetime"/> if that is later. A link
     /// whose view was stored before but has expired is brought back with a new creation time. So the link returned is
-    /// always good for the whole lifetime.
+    /// always good for the whole lifetime. Throws <see cref="ShortLinkViewRejectedException"/> when the view can't be kept.
     /// </summary>
     Task<ShortLinkCreated> CreateAsync(JsonElement view, DateTimeOffset now, TimeSpan lifetime, CancellationToken cancellationToken);
 
@@ -46,6 +46,15 @@ public sealed record ShortLink(string Id, JsonElement View, DateTimeOffset Creat
 public sealed class ShortLinksUnavailableException : Exception {
     /// <summary>Creates the exception with a message for the log, and the error that caused it, if any.</summary>
     public ShortLinksUnavailableException(string message, Exception? innerException = null) : base(message, innerException) { }
+}
+
+/// <summary>
+/// The store can't keep this view, though the store itself is fine (for example, a number too large for it). The
+/// share endpoint answers 400 <c>share_invalid</c> with the message.
+/// </summary>
+public sealed class ShortLinkViewRejectedException : Exception {
+    /// <summary>Creates the exception with a message for the caller, and the error that caused it, if any.</summary>
+    public ShortLinkViewRejectedException(string message, Exception? innerException = null) : base(message, innerException) { }
 }
 
 /// <summary>The store used when no database is set up (no <c>ConnectionStrings:ShortLinks</c>): every call throws.</summary>

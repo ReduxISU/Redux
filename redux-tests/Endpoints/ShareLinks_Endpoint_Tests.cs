@@ -50,7 +50,7 @@ internal static class ShareLinkRequests {
     public static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 
     // A view nobody else in the test run saves, so tests sharing a store don't find each other's links.
-    public static string NewView() => "{\"view\":{\"problem\":\"SAT3\",\"instance\":\"" + Guid.NewGuid() + "\",\"solver\":\"SAT3BruteForceSolver\"}}";
+    public static string NewView() => "{\"view\":{\"problem\":\"SAT3\",\"instance\":\"" + Guid.NewGuid() + "\",\"solver\":\"Sat3BacktrackingSolver\"}}";
 
     public static async Task<JsonElement> ReadJson(this HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.Clone();
@@ -117,13 +117,65 @@ public class ShareLinks_Endpoint_Tests : IClassFixture<ShareLinksAppFactory> {
         Assert.Equal(first.GetProperty("expiresAt").GetDateTimeOffset() + TimeSpan.FromDays(10), second.GetProperty("expiresAt").GetDateTimeOffset());
     }
 
-    // The same view is found by its minified JSON, so spacing doesn't make a new link.
+    // The same view is found by its JSON with sorted keys, so spacing doesn't make a new link.
     [Fact]
     public async Task Create_SameViewWithOtherSpacing_ReturnsTheSameId() {
         string instance = Guid.NewGuid().ToString();
         var first = await Create("{\"view\":{\"problem\":\"SAT3\",\"instance\":\"" + instance + "\"}}");
         var second = await Create($$"""{ "view" : { "problem" : "SAT3",   "instance" : "{{instance}}" } }""");
         Assert.Equal(first.GetProperty("id").GetString(), second.GetProperty("id").GetString());
+    }
+
+    // Key order doesn't make a new link either, at any depth; array order does.
+    [Fact]
+    public async Task Create_SameViewInOtherKeyOrder_ReturnsTheSameId_ButNotInOtherArrayOrder() {
+        string instance = Guid.NewGuid().ToString();
+        var first = await Create("""{"view":{"problem":"SAT3","instance":"ID","options":{"seed":1,"weights":[1,2]}}}""".Replace("ID", instance));
+        var second = await Create("""{"view":{"options":{"weights":[1,2],"seed":1},"instance":"ID","problem":"SAT3"}}""".Replace("ID", instance));
+        var swapped = await Create("""{"view":{"problem":"SAT3","instance":"ID","options":{"seed":1,"weights":[2,1]}}}""".Replace("ID", instance));
+        Assert.Equal(first.GetProperty("id").GetString(), second.GetProperty("id").GetString());
+        Assert.NotEqual(first.GetProperty("id").GetString(), swapped.GetProperty("id").GetString());
+    }
+
+    // #844: a link names a real problem, solver, verifier and reduction; each frontend's way of naming them is accepted.
+    [Theory]
+    [InlineData("""{"problem":"SAT3"}""")] // a class name (Redux_GUI)
+    [InlineData("""{"problem":"3sat"}""")] // a display name (Redux_Frontend), in any case
+    [InlineData("""{"problem":"CLIQUE","solver":"CliqueBruteForce","verifier":"CliqueVerifier","reduction":"sipserReductionVertexCover"}""")]
+    [InlineData("""{"problem":"CLIQUE","reductionType":"sipserReductionVertexCover-KarpVertexCoverToSetCover"}""")] // a GUI chain
+    [InlineData("""{"problem":"SAT3","solver":"","reduceTo":"anything","viz":"anything"}""")] // empty and unchecked keys
+    [InlineData("""{"problem":"SAT3","instance":"not an instance at all"}""")] // a broken instance is still worth sharing
+    public async Task Create_KnownNames_AreSaved(string view) {
+        var response = await _client.PostAsync("/ShareLinks", ShareLinkRequests.Json($$"""{"view":{{view}},"n":"{{Guid.NewGuid()}}"}"""), Token);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("""{"problem":"NOTAPROBLEM"}""", "problem")]
+    [InlineData("""{"problem":"SAT3","solver":"NoSuchSolver"}""", "solver")]
+    [InlineData("""{"problem":"SAT3","verifier":"NoSuchVerifier"}""", "verifier")]
+    [InlineData("""{"problem":"SAT3","reduction":"NoSuchReduction"}""", "reduction")]
+    [InlineData("""{"problem":"CLIQUE","reductionType":"sipserReductionVertexCover-NoSuchReduction"}""", "NoSuchReduction")]
+    public async Task Create_UnknownName_Answers400_NamingIt(string view, string named) {
+        var response = await _client.PostAsync("/ShareLinks", ShareLinkRequests.Json($$"""{"view":{{view}}}"""), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.ReadJson();
+        Assert.Equal(ShortLinkErrors.Invalid, error.GetProperty("error").GetString());
+        Assert.Contains(named, error.GetProperty("detail").GetString());
+    }
+
+    // A view the store can't keep (a number too large for PostgreSQL's jsonb) is the sender's fault: 400, not 503.
+    [Fact]
+    public async Task StoreThatRejectsTheView_Answers400() {
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => {
+            services.RemoveAll<IShortLinkStore>();
+            services.AddSingleton<IShortLinkStore>(new RejectingShortLinkStore());
+        }));
+        var response = await factory.CreateClient().PostAsync("/ShareLinks", ShareLinkRequests.Json(ShareLinkRequests.NewView()), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.ReadJson();
+        Assert.Equal(ShortLinkErrors.Invalid, error.GetProperty("error").GetString());
+        Assert.Equal(RejectingShortLinkStore.Message, error.GetProperty("detail").GetString());
     }
 
     [Fact]

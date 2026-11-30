@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using Npgsql;
 using NpgsqlTypes;
@@ -65,7 +66,7 @@ public sealed class PostgresShortLinkStore : IShortLinkStore {
         Run(async () => {
             now = ToDatabaseTime(now);
             DateTimeOffset expires = ToDatabaseTime(now + lifetime);
-            string json = JsonSerializer.Serialize(view);
+            string json = Encoding.UTF8.GetString(ShortLinkContent.Canonical(view));
             byte[] hash = ShortLinkContent.Hash(view);
             for (int attempt = 1; ; attempt++) {
                 await using var command = _dataSource.CreateCommand(CreateSql);
@@ -130,6 +131,10 @@ public sealed class PostgresShortLinkStore : IShortLinkStore {
         try {
             await EnsureSchemaAsync(cancellationToken);
             return await work();
+        } catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.NumericValueOutOfRange) {
+            // A number in the view that jsonb can't hold (its numeric type keeps at most 131072 digits before the point
+            // and 16383 after, so 1e131072 is refused): the view's fault, not the database's.
+            throw new ShortLinkViewRejectedException("The view has a number too large or too precise to be saved.", e);
         } catch (Exception e) when (e is NpgsqlException or SocketException or TimeoutException && !cancellationToken.IsCancellationRequested) {
             throw new ShortLinksUnavailableException("The short-link database could not be reached or failed.", e);
         }

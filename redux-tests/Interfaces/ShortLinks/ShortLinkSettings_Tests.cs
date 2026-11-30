@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using API.Interfaces.ShortLinks;
 using Microsoft.Extensions.Configuration;
@@ -96,6 +97,27 @@ public class ShortLinkSettings_Tests {
         Assert.Equal(Hash("""{"problem":"SAT3","n":[1,2]}"""), Hash("""{ "problem" : "SAT3", "n" : [ 1, 2 ] }"""));
         Assert.NotEqual(Hash("""{"problem":"SAT3","n":[1,2]}"""), Hash("""{"problem":"SAT3","n":[2,1]}"""));
         Assert.Equal(32, Hash("{}").Length);
+    }
+
+    [Fact]
+    public void Hash_IgnoresKeyOrderAtEveryDepth_ButNotArrayOrder() {
+        static byte[] Hash(string json) => ShortLinkContent.Hash(JsonDocument.Parse(json).RootElement);
+        string view = """{"problem":"SAT3","o":{"b":1,"a":[{"y":2,"x":1}]}}""";
+        Assert.Equal(Hash(view), Hash("""{"o":{"a":[{"x":1,"y":2}],"b":1},"problem":"SAT3"}"""));
+        Assert.NotEqual(Hash(view), Hash("""{"problem":"SAT3","o":{"b":1,"a":[{"y":2,"x":1},null]}}"""));
+        Assert.NotEqual(Hash("""{"a":[1,2]}"""), Hash("""{"a":[2,1]}"""));
+    }
+
+    // Keys sort ordinally (so "B" before "a"); numbers are written as they were sent, and text in one escaping, so
+    // an escaped and an unescaped non-ASCII letter are the same view.
+    [Fact]
+    public void Canonical_SortsKeysOrdinally_KeepsNumbers_AndEscapesTextOneWay() {
+        static string Canonical(string json) => Encoding.UTF8.GetString(ShortLinkContent.Canonical(JsonDocument.Parse(json).RootElement));
+        string escaped = "\\u00fc"; // the six characters of a JSON escape for a u with two dots
+        Assert.Equal("""{"B":[{"y":null,"z":"\u00FC"}],"a":1.0,"c":{}}""",
+            Canonical("""{ "a": 1.0, "B": [ {"z": "ESC", "y": null} ], "c": {} }""".Replace("ESC", escaped)));
+        Assert.Equal(Canonical("""{"z":"ESC"}""".Replace("ESC", escaped)), Canonical("{\"z\":\"" + (char)0xFC + "\"}"));
+        Assert.NotEqual(Canonical("""{"n":1}"""), Canonical("""{"n":1.0}"""));
     }
 }
 

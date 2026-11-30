@@ -75,8 +75,44 @@ public static class ShortLinkContent {
         id is { Length: IdLength } && id.All(c => c is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z');
 
     /// <summary>
-    /// The SHA-256 of <paramref name="view"/> written as minified JSON, which finds the same view again. Whitespace
-    /// does not change it; the order of the keys does.
+    /// The SHA-256 of <paramref name="view"/>'s <see cref="Canonical"/> JSON, which finds the same view again. Neither
+    /// whitespace nor the order of an object's keys changes it; the order of an array's items does.
     /// </summary>
-    public static byte[] Hash(JsonElement view) => SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(view)));
+    public static byte[] Hash(JsonElement view) => SHA256.HashData(Canonical(view));
+
+    /// <summary>
+    /// <paramref name="element"/> as minified UTF-8 JSON with every object's keys sorted (ordinally, at every depth), so
+    /// two views that differ only in key order are written the same. Arrays keep their order. Numbers are kept as they
+    /// were sent (so <c>1</c> and <c>1.0</c> still differ); text is written with one escaping (so an escaped and an unescaped
+    /// non-ASCII letter are the same).
+    /// </summary>
+    public static byte[] Canonical(JsonElement element) {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer)) {
+            WriteCanonical(writer, element);
+        }
+        return buffer.ToArray();
+    }
+
+    private static void WriteCanonical(Utf8JsonWriter writer, JsonElement element) {
+        switch (element.ValueKind) {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var property in element.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)) {
+                    writer.WritePropertyName(property.Name);
+                    WriteCanonical(writer, property.Value);
+                }
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                    WriteCanonical(writer, item);
+                writer.WriteEndArray();
+                break;
+            default:
+                element.WriteTo(writer);
+                break;
+        }
+    }
 }

@@ -33,10 +33,10 @@ public class ShareLinksController : ControllerBase {
     /// <summary>
     /// Saves a view and returns its short link. The body is JSON <c>{"view": {...}}</c>: <c>view</c> is an object with
     /// any keys the frontend needs, and a <c>problem</c> key with the problem's name. Saving the same view again
-    /// returns the same id, and the link then lasts the full lifetime from now.
+    /// (in any key order) returns the same id, and the link then lasts the full lifetime from now.
     /// </summary>
     /// <response code="201">The link was made (or found again): <c>{"id", "createdAt", "expiresAt"}</c>, with a <c>Location</c> of <c>/ShareLinks/{id}</c>.</response>
-    /// <response code="400"><c>share_invalid</c>: the body is not valid JSON, <c>view</c> is not an object, or it has no <c>problem</c> name.</response>
+    /// <response code="400"><c>share_invalid</c>: the body is not valid JSON, <c>view</c> is not an object, it has no <c>problem</c> name, it names a problem, solver, verifier or reduction this server doesn't have (see <see cref="ShortLinkNames"/>), or it has a number too large to save.</response>
     /// <response code="413"><c>share_too_large</c>: the body is bigger than <c>ShortLinks:MaxViewBytes</c> (1 MiB by default).</response>
     /// <response code="429"><c>share_rate_limited</c>: this address made too many links this hour; see the <c>Retry-After</c> header.</response>
     /// <response code="503"><c>short_links_unavailable</c>: no link database is set up, or it could not be reached.</response>
@@ -68,6 +68,8 @@ public class ShareLinksController : ControllerBase {
             try {
                 var created = await _store.CreateAsync(view, _time.GetUtcNow(), _settings.Lifetime, cancellationToken);
                 return Created($"/ShareLinks/{created.Id}", created);
+            } catch (ShortLinkViewRejectedException e) {
+                return BadRequest(ShortLinkErrors.InvalidBody(e.Message));
             } catch (ShortLinksUnavailableException e) {
                 return Unavailable(e);
             }
@@ -138,7 +140,7 @@ public class ShareLinksController : ControllerBase {
             return "\"view\" must have a \"problem\" key whose value is the problem's name, such as \"SAT3\".";
         if (HasNullCharacter(view))
             return "The view has a text value or key with the character \\u0000, which can't be saved.";
-        return null;
+        return ShortLinkNames.Unknown(view);
     }
 
     private static string Describe(JsonValueKind kind) => kind switch {
