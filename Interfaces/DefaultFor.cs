@@ -36,7 +36,7 @@ internal static partial class ProblemDefaults {
     // The three kinds a default can be, in a fixed order so lookups and tests agree.
     internal static readonly Type[] Kinds = { typeof(ISolver), typeof(IVerifier), typeof(IVisualization) };
 
-    // until it is fixed the first by full name wins, so the choice at least doesn't vary by run.
+    // Every [DefaultFor] declaration, found once on first use.
     private static readonly Lazy<List<Declaration>> _declarations =
         new(() => Scan(GetDefaultTypes()));
 
