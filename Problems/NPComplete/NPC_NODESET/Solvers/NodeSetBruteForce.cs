@@ -26,13 +26,6 @@ class NodeSetBruteForce : ISolver<NODESET> {
     public NodeSetBruteForce() {
 
     }
-    private long factorial(long x) {
-        long y = 1;
-        for (long i = 1; i <= x; i++) {
-            y *= i;
-        }
-        return y;
-    }
     //Function below turns index list into certificate
     private string indexListToCertificate(List<int> indecies, List<string> nodes) {
         string certificate = "";
@@ -43,18 +36,19 @@ class NodeSetBruteForce : ISolver<NODESET> {
         return "{" + certificate + "}";
     }
 
-    // helper function to go through possible combinations
-    private List<int> nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
                 for (int j = i + 1; j < combination.Count; j++) {
                     combination[j] = combination[j - 1] + 1;
                 }
-                return combination;
+                return true;
             }
         }
-        return combination;
+        return false;
     }
     public string solve(NODESET nodeSet) {
         for (int i = 0; i < nodeSet.K; i++) {
@@ -62,16 +56,14 @@ class NodeSetBruteForce : ISolver<NODESET> {
             for (int j = 0; j <= i; j++) {
                 combination.Add(j);
             }
-            long reps = factorial(nodeSet.nodes.Count) / (factorial(i + 1) * factorial(nodeSet.nodes.Count - i - 1));
-            for (int k = 0; k < reps; k++) {
+            if (i + 1 > nodeSet.nodes.Count) break; // no set has more nodes than the graph
+            do {
                 if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
                 string certificate = indexListToCertificate(combination, nodeSet.nodes);
                 if (nodeSet.defaultVerifier.verify(nodeSet, certificate)) {
                     return certificate;
                 }
-                combination = nextComb(combination, nodeSet.nodes.Count);
-
-            }
+            } while (NextCombination(combination, nodeSet.nodes.Count));
         }
         return "{}";
     }
