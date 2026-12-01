@@ -8,6 +8,11 @@ updates:
     labels:
       - "dependencies"
       - "nuget"
+    # Stay on .NET 10 (LTS, supported to Nov 2028) and skip .NET 11 (STS).
+    # Plan: start looking at .NET 12 (next LTS) in Nov 2027, move ~Jan/Feb 2028.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        versions: ["11.x"]
 
   - package-ecosystem: "docker"
     directory: "/"
@@ -17,6 +22,11 @@ updates:
     labels:
       - "dependencies"
       - "docker"
+    # Stay on .NET 10 (LTS, supported to Nov 2028) and skip .NET 11 (STS).
+    # Plan: start looking at .NET 12 (next LTS) in Nov 2027, move ~Jan/Feb 2028.
+    ignore:
+      - dependency-name: "dotnet/*"
+        versions: ["11.x"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
