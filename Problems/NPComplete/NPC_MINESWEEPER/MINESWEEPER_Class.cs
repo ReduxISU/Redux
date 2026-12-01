@@ -69,6 +69,12 @@ class MINESWEEPER : IProblem<MinesweeperSolver, MinesweeperVerifier, Minesweeper
     // -1 = unknown, 0..8 = revealed clue
     public int[][] grid { get; }
 
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("R", Rows),
+        SizeMeasure.Count("C", Columns),
+        SizeMeasure.Count("U", grid.Sum(row => row.Count(cell => cell == -1)))
+    ];
+
     public MINESWEEPER() : this(DefaultBoard) { }
 
     public MINESWEEPER(string input) {

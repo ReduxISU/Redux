@@ -26,8 +26,8 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
         SolverComplexityBucket.Exponential;
 
     public MathematicalFunction timeComplexity { get; } =
-        new("R * C + 2^n",
-            ", n = unknown cells, R = rows, C = columns");
+        new("|R| * |C| + 2^|U|",
+            ", |U| = unknown cells, |R| = rows, |C| = columns");
 
     public MinesweeperSolver() { }
 
