@@ -7,11 +7,13 @@
     <IsPackable>false</IsPackable>
     <!-- xunit.v3 runs the test assembly as a standalone process. -->
     <OutputType>Exe</OutputType>
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)..\coverage.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../API.csproj" />
+    <ProjectReference Include="../Tools/ContributorStatsSync/ContributorStatsSync.csproj" />
   </ItemGroup>
 
   <ItemGroup>
