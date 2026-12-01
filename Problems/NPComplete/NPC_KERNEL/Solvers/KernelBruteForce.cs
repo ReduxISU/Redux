@@ -19,7 +19,7 @@ class KernelBruteForce : ISolver<KERNEL> {
     // TODO: replace Unclassified. A test in redux-tests/Metadata fails until you do, on purpose. See Interfaces/SolverComplexityBucket.cs for what each value means.
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
     // TODO: replace "" with a confidently-known Big-O string such as "O(n log n)", never a guess. A test in redux-tests/Metadata fails until you do, on purpose.
-    public MathematicalFunction timeComplexity { get; } = new("2^n*(n+m)", ", n = |V|, m = |E|");
+    public MathematicalFunction timeComplexity { get; } = new("2^|N|*(|N|+|E|)", ", |N| = number of vertices, |E| = number of edges");
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }
 

@@ -16,10 +16,10 @@ class KernelDPLL : ISolver<KERNEL> {
     // pass per node, scanning O(n + m) literals each. O(n)-length assignment
     // copies and collision-sensitive CNF construction fit within this upper bound.
     // Unit propagation and the branching heuristic do not guarantee polynomial time.
-    public MathematicalFunction timeComplexity { get; } = new MathematicalFunction("2^n * (n + 1) * (n + m + 1)", ", n = |V|, m = |E|; worst-case upper bound");
+    public MathematicalFunction timeComplexity { get; } = new MathematicalFunction("2^|N| * (|N| + 1) * (|N| + |E| + 1)", ", |N| = number of vertices, |E| = number of edges; worst-case upper bound");
     // O(n + m) CNF storage, shared across calls, and O(n) assignment arrays
     // along a recursion path of length O(n); excludes the input graph.
-    public MathematicalFunction spaceComplexity { get; } = new MathematicalFunction("(n + 1)^2 + m", ", n = |V|, m = |E|; auxiliary space including recursive calls");
+    public MathematicalFunction spaceComplexity { get; } = new MathematicalFunction("(n + 1)^2 + m", ", |N| = number of vertices, |E| = number of edges; auxiliary space including recursive calls");
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }
 

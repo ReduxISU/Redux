@@ -43,6 +43,8 @@ class KERNEL : IGraphProblem<KernelBruteForce, KernelVerifier, DummyVisualizatio
     public UtilCollectionGraph graph { get; set; }
     public HashSet<int> vertices { get; set; }
     public List<(int u, int v)> edges { get; set; }
+
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [SizeMeasure.Count("N", vertices.Count), SizeMeasure.Count("E", edges.Count)];
     // --- Properties ---
     // --- Methods Including Constructors ---
     public KERNEL() : this(_defaultInstance) {

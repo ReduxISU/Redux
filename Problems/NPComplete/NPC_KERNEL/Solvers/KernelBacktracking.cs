@@ -15,7 +15,7 @@ class KernelBacktracking : ISolver<KERNEL> {
     // At most O(2^n) search nodes, each scanning n vertices and m arcs. Dictionary
     // and HashSet operations can cost O(n) under collisions. With expected O(1)
     // hashing the time bound is O(2^n * (n + m + 1)); pruning helps in practice.
-    public MathematicalFunction timeComplexity { get; } = new MathematicalFunction("2^n * (n + 1) * (n + m + 1)", ", n = |V|, m = |E|; worst case including hash collisions");
+    public MathematicalFunction timeComplexity { get; } = new MathematicalFunction("2^|N| * (|N| + 1) * (|N| + |E| + 1)", ", |N| = number of vertices, |E| = number of edges; worst case including hash collisions");
     // Each of O(n) active recursive calls retains an O(n) absorption set.
     public MathematicalFunction spaceComplexity { get; } = new MathematicalFunction("(n + 1)^2", ", n = |V|; auxiliary space including recursive calls");
     private volatile bool expired;

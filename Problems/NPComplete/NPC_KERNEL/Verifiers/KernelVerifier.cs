@@ -14,7 +14,7 @@ class KernelVerifier : IVerifier<KERNEL> {
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "Bektur Akkabakov", "Prashant Pant" };
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public MathematicalFunction timeComplexity { get; set; } = new("n + m", ", n = |V|, m = |E|");
+    public MathematicalFunction timeComplexity { get; set; } = new("|N| + |E|", ", |N| = number of vertices, |E| = number of edges");
     private string _certificate = "";
 
     public string certificate {
