@@ -1,3 +1,4 @@
+using API.DummyClasses;
 /*
 * KERNEL_Class.cs
 * @author Prashant Pant
@@ -9,11 +10,10 @@ using API.Interfaces;
 using API.Interfaces.JSON_Objects;
 using API.Problems.NPComplete.NPC_KERNEL.Solvers;
 using API.Problems.NPComplete.NPC_KERNEL.Verifiers;
-using API.Problems.NPComplete.NPC_KERNEL.Visualizations;
 using SPADE;
 namespace API.Problems.NPComplete.NPC_KERNEL;
 
-class KERNEL : IGraphProblem<KernelBruteForce, KernelVerifier, KernelDefaultVisualization, UtilCollectionGraph> {
+class KERNEL : IGraphProblem<KernelBruteForce, KernelVerifier, DummyVisualization, UtilCollectionGraph> {
 
     // --- Fields ---
     public string problemName { get; } = "Kernel";
@@ -35,7 +35,7 @@ class KERNEL : IGraphProblem<KernelBruteForce, KernelVerifier, KernelDefaultVisu
     public string wikiName { get; } = "";
     public KernelBruteForce defaultSolver { get; } = new KernelBruteForce();
     public KernelVerifier defaultVerifier { get; } = new KernelVerifier();
-    public KernelDefaultVisualization defaultVisualization { get; } = new KernelDefaultVisualization();
+    public DummyVisualization defaultVisualization { get; } = new DummyVisualization();
     public string[] contributors { get; } = { "Prashant Pant", "Bektur Akkabakov" };
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.GraphTheory;
