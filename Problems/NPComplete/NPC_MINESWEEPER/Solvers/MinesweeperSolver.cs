@@ -12,8 +12,7 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
         "with constraint pruning based on revealed clues.";
 
     public string source { get; } =
-        "Kaye, Richard. 2000. Minesweeper is NP-complete. " +
-        "The Mathematical Intelligencer 22(2): 9-15.";
+        "Standard backtracking search with constraint pruning";
 
     public string sourceFile { get; } = SourceFile.Path();
 
@@ -27,7 +26,7 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
         SolverComplexityBucket.Exponential;
 
     public MathematicalFunction timeComplexity { get; } =
-        new("2^n * R * C",
+        new("R * C + 2^n",
             ", n = unknown cells, R = rows, C = columns");
 
     public MinesweeperSolver() { }
@@ -52,7 +51,8 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
             }
         }
 
-        bool solved = Backtrack(problem, assignment, unknownCells, 0);
+        bool solved = ConstraintsSatisfied(problem, assignment) &&
+            Backtrack(problem, assignment, unknownCells, 0);
 
         if (timerHasExpired)
             return SolveRun.TimedOutAnswer;
@@ -74,14 +74,14 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
             return false;
 
         if (index == unknownCells.Count)
-            return ConstraintsSatisfied(problem, assignment);
+            return true;
 
         var (row, col) = unknownCells[index];
 
         // First try a safe cell.
         assignment[row][col] = 0;
 
-        if (ConstraintsSatisfied(problem, assignment) &&
+        if (AdjacentConstraintsSatisfied(problem, assignment, row, col) &&
             Backtrack(problem, assignment, unknownCells, index + 1))
             return true;
 
@@ -93,7 +93,7 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
         // Then try placing a mine.
         assignment[row][col] = 1;
 
-        if (ConstraintsSatisfied(problem, assignment) &&
+        if (AdjacentConstraintsSatisfied(problem, assignment, row, col) &&
             Backtrack(problem, assignment, unknownCells, index + 1))
             return true;
 
@@ -101,51 +101,40 @@ class MinesweeperSolver : ISolver<MINESWEEPER> {
         return false;
     }
 
-    private static bool ConstraintsSatisfied(
-        MINESWEEPER problem,
-        int[][] assignment) {
+    private static bool ConstraintsSatisfied(MINESWEEPER problem, int[][] assignment) {
+        for (int r = 0; r < problem.Rows; r++)
+            for (int c = 0; c < problem.Columns; c++)
+                if (!ClueSatisfied(problem, assignment, r, c))
+                    return false;
+        return true;
+    }
 
-        for (int r = 0; r < problem.Rows; r++) {
-            for (int c = 0; c < problem.Columns; c++) {
-                int clue = problem.grid[r][c];
+    private static bool AdjacentConstraintsSatisfied(
+        MINESWEEPER problem, int[][] assignment, int row, int col) {
+        for (int r = Math.Max(0, row - 1); r <= Math.Min(problem.Rows - 1, row + 1); r++)
+            for (int c = Math.Max(0, col - 1); c <= Math.Min(problem.Columns - 1, col + 1); c++)
+                if ((r != row || c != col) && !ClueSatisfied(problem, assignment, r, c))
+                    return false;
+        return true;
+    }
 
-                if (clue == -1)
+    private static bool ClueSatisfied(MINESWEEPER problem, int[][] assignment, int row, int col) {
+        int clue = problem.grid[row][col];
+        if (clue == -1)
+            return true;
+
+        int placedMines = 0;
+        int unassigned = 0;
+        for (int r = Math.Max(0, row - 1); r <= Math.Min(problem.Rows - 1, row + 1); r++) {
+            for (int c = Math.Max(0, col - 1); c <= Math.Min(problem.Columns - 1, col + 1); c++) {
+                if (r == row && c == col)
                     continue;
-
-                int placedMines = 0;
-                int unassigned = 0;
-
-                for (int dr = -1; dr <= 1; dr++) {
-                    for (int dc = -1; dc <= 1; dc++) {
-                        if (dr == 0 && dc == 0)
-                            continue;
-
-                        int nr = r + dr;
-                        int nc = c + dc;
-
-                        if (nr < 0 || nr >= problem.Rows ||
-                            nc < 0 || nc >= problem.Columns)
-                            continue;
-
-                        if (assignment[nr][nc] == 1)
-                            placedMines++;
-
-                        if (assignment[nr][nc] == -1)
-                            unassigned++;
-                    }
-                }
-
-                // Too many mines already placed.
-                if (placedMines > clue)
-                    return false;
-
-                // Even assigning all remaining cells as mines
-                // would not satisfy this clue.
-                if (placedMines + unassigned < clue)
-                    return false;
+                if (assignment[r][c] == 1)
+                    placedMines++;
+                else if (assignment[r][c] == -1)
+                    unassigned++;
             }
         }
-
-        return true;
+        return placedMines <= clue && placedMines + unassigned >= clue;
     }
 }

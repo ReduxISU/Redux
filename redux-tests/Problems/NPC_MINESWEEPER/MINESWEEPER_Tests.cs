@@ -74,11 +74,12 @@ public class MINESWEEPER_Tests {
     [InlineData("0,0,0;1,x,1;0,0,0")]
     [InlineData("0,0,0;1,2,1;0,0,0")]
     [InlineData("0,0,0;1,-1,1;0,0,0")]
+    [InlineData("1,0,0;1,x,1;0,0,0")]
     [InlineData("0,0,0;1,0,1;0,0,0;0,0,0")]
     public void Verifier_RejectsMalformedCertificates(
         string certificate) {
 
-        Assert.False(_verifier.verify(
+        Assert.Throws<CertificateParseException>(() => _verifier.verify(
             new MINESWEEPER(), certificate));
     }
 
@@ -106,6 +107,7 @@ public class MINESWEEPER_Tests {
     [InlineData("2,?")]
     [InlineData("0,1")]
     [InlineData("1,?;?,0")]
+    [InlineData("1,0,?")]
     public void Solver_ReturnsNoSolution(string input) {
         var problem = new MINESWEEPER(input);
 

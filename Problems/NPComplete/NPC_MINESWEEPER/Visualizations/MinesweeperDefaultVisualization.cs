@@ -27,8 +27,12 @@ class MinesweeperDefaultVisualization
 
     public API_JSON SolvedVisualization(MINESWEEPER problem, string solution) {
         // Only reveal a placement after checking it against the original clues.
-        if (!new Verifiers.MinesweeperVerifier().verify(problem, solution))
+        try {
+            if (!new Verifiers.MinesweeperVerifier().verify(problem, solution))
+                return visualize(problem);
+        } catch (CertificateParseException) {
             return visualize(problem);
+        }
 
         var mines = solution.ReplaceLineEndings(string.Empty).Split(';')
             .Select(row => row.Split(',').Select(cell => cell.Trim() == "1").ToArray())

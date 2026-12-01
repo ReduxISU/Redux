@@ -33,13 +33,13 @@ class MinesweeperVerifier : IVerifier<MINESWEEPER> {
 
     public bool verify(MINESWEEPER problem, string certificate) {
         if (string.IsNullOrWhiteSpace(certificate))
-            return false;
+            throw new CertificateParseException(problem, certificate, "certificate is empty");
 
         string[] rows = certificate.ReplaceLineEndings(string.Empty)
             .Split(';');
 
         if (rows.Length != problem.Rows)
-            return false;
+            throw new CertificateParseException(problem, certificate, $"expected {problem.Rows} rows, received {rows.Length}");
 
         int[][] mines = new int[problem.Rows][];
 
@@ -47,7 +47,7 @@ class MinesweeperVerifier : IVerifier<MINESWEEPER> {
             string[] cells = rows[r].Split(',');
 
             if (cells.Length != problem.Columns)
-                return false;
+                throw new CertificateParseException(problem, certificate, $"row {r + 1} must have {problem.Columns} cells");
 
             mines[r] = new int[problem.Columns];
 
@@ -55,13 +55,10 @@ class MinesweeperVerifier : IVerifier<MINESWEEPER> {
                 string value = cells[c].Trim();
 
                 if (value != "0" && value != "1")
-                    return false;
+                    throw new CertificateParseException(problem, certificate, $"row {r + 1}, column {c + 1} must be 0 or 1");
 
                 mines[r][c] = value == "1" ? 1 : 0;
 
-                // Revealed clue cells cannot contain mines.
-                if (problem.grid[r][c] != -1 && mines[r][c] == 1)
-                    return false;
             }
         }
 
@@ -69,6 +66,9 @@ class MinesweeperVerifier : IVerifier<MINESWEEPER> {
         for (int r = 0; r < problem.Rows; r++) {
             for (int c = 0; c < problem.Columns; c++) {
                 int clue = problem.grid[r][c];
+
+                if (clue != -1 && mines[r][c] == 1)
+                    return false;
 
                 if (clue == -1)
                     continue;
