@@ -34,7 +34,7 @@ class AkariAnnealing : ISolver<AKARI> {
     // The step budget is fixed: MAX_ROUNDS * max(MIN_STEPS_PER_ROUND, STEPS_PER_CELL * w) = O(w) steps. A step costs at
     // most O(n + m) (walking the two segments of a toggled cell), and each round's restart reloads the best state in
     // O(w * (n + m)), MAX_ROUNDS times.
-    public MathematicalFunction timeComplexity { get; } = new("w * (n + m)", ", w = white cells, n = rows, m = columns; fixed step budget, so the search is incomplete");
+    public MathematicalFunction timeComplexity { get; } = new("|w| * (|n| + |m|)", ", |w| = white cells, |n| = rows, |m| = columns; fixed step budget, so the search is incomplete");
     public MathematicalFunction spaceComplexity { get; } = new("n * m", ", n = rows, m = columns");
     public bool timerHasExpired { get; set; }
 

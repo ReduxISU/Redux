@@ -20,7 +20,7 @@ class AkariBacktracking : ISolver<AKARI> {
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
     // At most 2^(w+1) search nodes. Each does O((n + m)^2) pruning work (each cell in the decided cell's two segments
     // scans its own two segments), and a leaf adds an O(n * m) final check, which is also within O((n + m)^2).
-    public MathematicalFunction timeComplexity { get; } = new("2^w * (n + m)^2", ", worst case; w = white cells, n = rows, m = columns");
+    public MathematicalFunction timeComplexity { get; } = new("2^|w| * (|n| + |m|)^2", ", worst case; |w| = white cells, |n| = rows, |m| = columns");
     public MathematicalFunction spaceComplexity { get; } = new("n * m", ", board, counters, and recursion depth w <= n * m");
     public bool timerHasExpired { get; set; }
 

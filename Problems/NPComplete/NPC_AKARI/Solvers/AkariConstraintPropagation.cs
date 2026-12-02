@@ -22,7 +22,7 @@ class AkariConstraintPropagation : ISolver<AKARI> {
     // Every branch fixes at least one cell, so there are at most 2^(w+1) nodes. Each node propagates in at most w + 1
     // passes (every pass but the last fixes a cell), and a pass costs O(w * (n + m)) (each white cell scans its two
     // segments), so a node costs O(w^2 * (n + m)).
-    public MathematicalFunction timeComplexity { get; } = new("2^w * w^2 * (n + m)", ", worst case; w = white cells, n = rows, m = columns");
+    public MathematicalFunction timeComplexity { get; } = new("2^|w| * |w|^2 * (|n| + |m|)", ", worst case; |w| = white cells, |n| = rows, |m| = columns");
     // One copy of the cell states and segment counters per level of the search, at most w levels deep.
     public MathematicalFunction spaceComplexity { get; } = new("n * m + w^2", ", w = white cells, n = rows, m = columns");
     public bool timerHasExpired { get; set; }

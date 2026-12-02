@@ -90,6 +90,14 @@ class AKARI : IProblem<AkariConstraintPropagation, AkariVerifier, AkariVisualiza
     internal int Cols { get; private set; }
     internal int WhiteCount => CellRow.Length;
 
+    // The instance's sizes for the Big-O precheck (#843): |n| rows, |m| columns and |w| white cells, the names the
+    // solvers' Big-Os use.
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("n", Rows),
+        SizeMeasure.Count("m", Cols),
+        SizeMeasure.Count("w", WhiteCount)
+    ];
+
     /// <summary>White-cell index to its row and column in the grid.</summary>
     internal int[] CellRow { get; private set; } = Array.Empty<int>();
     internal int[] CellCol { get; private set; } = Array.Empty<int>();
