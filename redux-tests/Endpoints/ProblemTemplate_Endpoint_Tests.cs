@@ -238,7 +238,8 @@ public class ProblemTemplate_Endpoint_Tests : IClassFixture<AppFactory> {
         var solver = entries["NPC_TRAVELINGSALESPERSON/Solvers/TravelingSalesPersonSolver.cs"];
 
         Assert.True(Declares(solver, "SolverType solverType"), "solverType must be declared");
-        Assert.True(Declares(solver, "SolverComplexityBucket complexityBucket"), "complexityBucket must be declared");
+        // The solver's complexity group is worked out from timeComplexity (#1098), so the template declares none.
+        Assert.DoesNotContain("complexityBucket", solver);
         Assert.True(Declares(solver, "MathematicalFunction? timeComplexity"), "timeComplexity must be declared");
         Assert.Contains("throw new NotImplementedException", solver);
     }

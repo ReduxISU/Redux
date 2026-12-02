@@ -148,7 +148,9 @@ public class SolverTypesController : ControllerBase {
     }
 }
 
-// Get the closed vocabulary of SolverComplexityBucket wire values.
+// Get the closed vocabulary of SolverComplexityBucket wire values. SolverComplexityBucket is superseded by ComplexityGroup
+// (#1098), served with labels by /Navigation/TagVocabulary; this list stays for Redux_Frontend until it reads that
+// (TagVocabulary.Superseded), and its names are what a solver's complexityBucket field sends.
 [ApiController]
 [Route("Navigation/[controller]")]
 [Tags("- Navigation (Enums)")]
