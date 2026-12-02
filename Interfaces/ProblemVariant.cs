@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -7,17 +8,20 @@ namespace API.Interfaces;
 /// <see cref="ProblemType"/> (see <see cref="Tags"/>): a problem declares every variant its class supports.
 /// Declared, not derived: read the class, its verifier and its solver, then declare it. The API writes it
 /// only as the list <c>problemVariants</c>; there is no single <c>problemVariant</c> field.
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [Flags]
 [JsonConverter(typeof(TagJsonConverter<ProblemVariant>))]
 public enum ProblemVariant {
     /// <summary>No variant has been declared for this problem yet.</summary>
     Unclassified = 0,
-    /// <summary>
-    /// Asks a yes/no question, usually against a bound the instance carries ("is there a vertex cover of
-    /// size at most k?"), and the verifier checks a certificate against that bound.
-    /// </summary>
+    /// <summary>The verifier checks a certificate against the instance's bound.</summary>
+    [Display(Description = "Asks a yes-or-no question, usually against a bound in the instance (\"is there a vertex cover of size at most k?\").")]
     Decision = 1 << 0,
-    /// <summary>Asks for the best value or object ("find the smallest vertex cover"), with no bound in the instance.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "Asks for the best value or object (\"find the smallest vertex cover\"), with no bound in the instance.")]
     Optimization = 1 << 1,
 }

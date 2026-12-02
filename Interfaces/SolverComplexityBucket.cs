@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -14,15 +15,22 @@ namespace API.Interfaces;
 /// polynomial in the *value* of W but exponential in W's *bit-length*; the bucket still
 /// says <see cref="Polynomial"/>, the string carries the nuance).
 /// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SolverComplexityBucket>))]
 public enum SolverComplexityBucket {
     /// <summary>No complexity bucket has been declared for this solver yet.</summary>
     Unclassified = 0,
-    /// <summary>Worst-case running time is polynomial in instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, the running time grows at most like a fixed power of the input size, such as n^2 or n^3.")]
     Polynomial,
-    /// <summary>Worst-case running time is exponential in instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, the running time grows exponentially with the input size, such as 2^n.")]
     Exponential,
-    /// <summary>Worst-case running time is factorial in instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, the running time grows factorially with the input size (n!), as when trying every ordering.")]
     Factorial,
 }
