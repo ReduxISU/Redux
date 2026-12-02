@@ -81,6 +81,14 @@ class PDTSP : IGraphProblem {
 
     public int K { get; set; }
 
+    // The instance's sizes, named after its grammar's parts, for the Big-O precheck (#843). D is a single vertex.
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("N", nodes.Count),
+        SizeMeasure.Count("E", edges.Count),
+        SizeMeasure.Count("R", requests.Count),
+        SizeMeasure.Number("K", K)
+    ];
+
     // --- Constructors ---
     public PDTSP()
         : this(_defaultInstance) { }

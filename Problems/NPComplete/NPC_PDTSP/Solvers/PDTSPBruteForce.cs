@@ -23,6 +23,10 @@ class PDTSPBruteForce : ISolver<PDTSP> {
 
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Factorial;
 
+    // (|N| - 1)! orders of the stops; each is checked against R (|R| * |N|) and then verified
+    // (O(|N| * (|N| + |E| + |R|))), so (|N| - 1)! * |N| * (|N| + |E| + |R|) = |N|! * (|N| + |E| + |R|).
+    public MathematicalFunction timeComplexity { get; } = new("|N|! * (|N| + |E| + |R|)", ", |N| = vertices, |E| = edges, |R| = pickup and delivery requests");
+
     // Generate permutations one at a time, like TSPBruteForce.
     private static IEnumerable<List<int>> EnumerateCombinations(int count) {
         List<int> combination = Enumerable.Range(1, count).ToList();
