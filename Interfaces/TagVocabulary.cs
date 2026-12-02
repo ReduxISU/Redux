@@ -28,8 +28,9 @@ internal sealed record TagOption(string Name, string Label, string Description, 
 /// </summary>
 internal static partial class TagVocabulary {
     /// <summary>
-    /// Every tag enum: the single list that clients are served labels from. A new tag enum goes here, and
-    /// TagVocabulary_Tests fails until it does if it is a tag set (<see cref="Tags.Sets"/>) or a Navigation list.
+    /// Every tag enum: the single list that clients are served labels from (<c>GET /Navigation/TagVocabulary</c>). A new
+    /// tag enum goes here; TagVocabulary_Tests fails until it does if it is a tag set (<see cref="Tags.Sets"/>), and
+    /// TagVocabulary_Endpoint_Tests if a Navigation list serves its names.
     /// </summary>
     internal static readonly IReadOnlyList<Type> Enums = [
         typeof(ProblemType),
