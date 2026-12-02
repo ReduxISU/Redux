@@ -24,7 +24,16 @@ class KnapsackBruteForce : ISolver<KNAPSACK, Placement> {
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
 
 
-    public MathematicalFunction timeComplexity { get; } = new("2^n", "");
+    public MathematicalFunction timeComplexity { get; } = new("2^|i| * |i|", ", |i| = number of items; each of the 2^|i| subsets is built and checked");
+
+    private const int MaxItems = 62;
+
+    // The candidates below, refused up front past MaxItems items (#1028): 2^62 sets would never finish, so the endpoint
+    // reports the limit (ExactSearchLimitExceededException) instead of searching forever.
+    public IEnumerable<List<int>> possibleSolutions(int len, string problemName) {
+        if (len > MaxItems) throw new ExactSearchLimitExceededException(problemName, len, MaxItems);
+        return possibleSolutions(len);
+    }
 
     // Every subset of len items, as 0/1 per item, in mask order: 0, 1, 2, ... with bit k picking item k. Counted with one
     // digit per item, not an int mask, so there is no limit on the number of items.
@@ -59,8 +68,8 @@ class KnapsackBruteForce : ISolver<KNAPSACK, Placement> {
         List<UtilCollection> items = knapsack.items.ToList();
         var steps = NewSteps(rec);
         int tried = 0;
-        foreach (List<int> possibleSolution in possibleSolutions(items.Count())) {
-            if (timerHasExpired) return SolveRun.TimedOutAnswer; // stop at the time limit
+        foreach (List<int> possibleSolution in possibleSolutions(items.Count(), knapsack.problemName)) {
+            if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
             // Written out by position, not added to a SPADE set, so two identical items can both be taken.
             List<string> chosen = new List<string>();
             for (int i = 0; i < items.Count; i++) {

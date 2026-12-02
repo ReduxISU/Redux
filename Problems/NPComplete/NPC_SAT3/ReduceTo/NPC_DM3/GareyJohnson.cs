@@ -181,7 +181,7 @@ class GareyJohnson : IReversibleReduction<SAT3, DM3, Assignment>, IRecordedReduc
                 M.Add(new List<string> { X[X.Count - 1], Y[Y.Count - 1], Z[Z.Count - 1] });
                 Z.Add("z_" + "!" + literal + "_" + i.ToString());
                 // The next spoke's y (Garey and Johnson's a[j+1]): a shift of 1 makes the wheel one cycle, so every spoke
-                // takes the same value. A shift of 2 split a wheel of an even size into two halves that could disagree.
+                // takes the same value. A shift of 2 split a wheel of an even size into two halves that could disagree (#819).
                 M.Add(new List<string> { X[X.Count - 1], "y_" + literal + "_" + ((i + 1) % count).ToString(), Z[Z.Count - 1] });
             }
             var (elements, triples) = Added();
@@ -269,7 +269,7 @@ class GareyJohnson : IReversibleReduction<SAT3, DM3, Assignment>, IRecordedReduc
 
     /// <summary>
     /// Whether <paramref name="z"/> is one of <paramref name="literal"/>'s own Z elements, <c>z_&lt;literal&gt;_&lt;k&gt;</c>. A
-    /// substring test also matched every variable whose name starts with the literal (x1 took z_x10_0, a took z_a_1_0).
+    /// substring test also matched every variable whose name starts with the literal (x1 took z_x10_0, a took z_a_1_0, #820).
     /// </summary>
     private static bool IsElementOf(string z, string literal) {
         string prefix = "z_" + literal + "_";

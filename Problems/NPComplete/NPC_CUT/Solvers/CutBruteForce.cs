@@ -22,8 +22,9 @@ class CutBruteForce : ISolver<CUT, Groups> {
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
     // Declared, not derived. Enumerates the S sides of size 1..n/2 (every split of the
     // nodes, up to swapping the sides); each candidate costs O(n^2) to build
-    // (certificateToEdges) plus O(m) to verify.
-    public MathematicalFunction timeComplexity { get; } = new("2^n * n^2 * m", ", n = |nodes|, m = |edges|");
+    // (certificateToEdges) plus O(m) to verify. Named with the instance's parts for the Big-O precheck (#843); unlike
+    // CSharpAPI's 1..K enumeration this one does not stop at K, so K is not in the bound.
+    public MathematicalFunction timeComplexity { get; } = new("2^|N| * |N|^2 * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges");
 
     public CutBruteForce() {
 

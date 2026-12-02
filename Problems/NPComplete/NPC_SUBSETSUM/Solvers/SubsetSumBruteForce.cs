@@ -24,12 +24,14 @@ class SubsetSumBruteForce : ISolver<SUBSETSUM, Placement> {
     // Declared, not derived. Enumerates all 2^n subset bitmasks; each candidate does O(n)
     // certificate building and an O(n) dictionary-based verify() -- no per-candidate factor
     // beyond linear.
-    public MathematicalFunction timeComplexity { get; } = new("n * 2^n", ", n = |S|");
+    public MathematicalFunction timeComplexity { get; } = new("|S| * 2^|S|", ", |S| = number of integers");
 
     // --- Methods Including Constructors ---
     public SubsetSumBruteForce() {
 
     }
+
+    private const int MaxItems = 62;
 
     // Written out by position, not added to a SPADE set, so a number S has twice can be picked twice: {7,7}.
     private static string SubsetToCertificate(bool[] picked, List<string> S) {
@@ -64,6 +66,8 @@ class SubsetSumBruteForce : ISolver<SUBSETSUM, Placement> {
 
     public string Solve(SUBSETSUM subsetSum, StepRecorder<Placement> rec) {
         int n = subsetSum.S.Count;
+        // A long bit mask holds at most 62 items (1L << 63 is negative); an int mask stopped at 30 (#1028).
+        if (n > MaxItems) throw new ExactSearchLimitExceededException(subsetSum.problemName, n, MaxItems);
 
         // Enumerate every subset in bitmask order (mask 1, 2, 3, ...) so that all 2^n subsets -- including
         // the singleton {S[0]} -- are tested exactly once. Mask 0 (the empty subset)
@@ -73,7 +77,7 @@ class SubsetSumBruteForce : ISolver<SUBSETSUM, Placement> {
         int tried = 0;
         var steps = NewSteps(rec);
         while (NextSubset(picked)) {
-            if (timerHasExpired) return SolveRun.TimedOutAnswer; // stop at the time limit
+            if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
 
             string certificate = SubsetToCertificate(picked, subsetSum.S);
             tried++;

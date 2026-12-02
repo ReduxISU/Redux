@@ -26,22 +26,23 @@ class HittingSetBruteForce : ISolver<HITTINGSET, NodeSet> {
     // set (n = |universalSet|; there is no K to bound this one, unlike the other set-cover-
     // family brute forces in this batch). Each candidate costs O(s*n) to verify
     // (HittingSetVerifier intersects the candidate against every one of the s subsets).
-    public MathematicalFunction timeComplexity { get; } = new("2^n * s * n", ", n = |universalSet|, s = number of subsets in S");
+    public MathematicalFunction timeComplexity { get; } = new("2^|U| * |S| * |U|", ", |U| = size of the universe, |S| = number of subsets");
 
     // --- Methods Including Constructors ---
     public HittingSetBruteForce() {
 
     }
 
-    public IEnumerable<List<int>> possibleSolutions(int len) {
-        for (int i = 0; i < Math.Pow(2, len); i++) {
-            List<int> solution = new List<int>();
-            for (int solBin = i + (int)Math.Pow(2, len); solBin != 1; solBin >>= 1) {
-                if ((solBin & 1) == 0)
-                    solution.Add(0);
-                else
-                    solution.Add(1);
-            }
+    private const int MaxItems = 62;
+
+    // Every 0/1 choice of len items, item b taken when bit b of i is set. A long mask holds at most 62 items
+    // (1L << 63 is negative); the int mask this replaced went wrong past 30 (#1028).
+    public IEnumerable<List<int>> possibleSolutions(int len, string problemName) {
+        if (len > MaxItems) throw new ExactSearchLimitExceededException(problemName, len, MaxItems);
+        for (long i = 0; i < (1L << len); i++) {
+            List<int> solution = new List<int>(len);
+            for (int b = 0; b < len; b++)
+                solution.Add((int)((i >> b) & 1));
             yield return solution;
         }
     }
@@ -65,8 +66,8 @@ class HittingSetBruteForce : ISolver<HITTINGSET, NodeSet> {
         // The verifier only says no, so the sets a subset misses or hits twice are worked out for the steps alone.
         BipartiteSpec? spec = rec.Enabled ? HittingSetDefaultVisualization.Spec(hittingSet) : null;
         int tried = 0;
-        foreach (List<int> possibleSolution in possibleSolutions(items.Count())) {
-            if (timerHasExpired) return SolveRun.TimedOutAnswer;
+        foreach (List<int> possibleSolution in possibleSolutions(items.Count(), hittingSet.problemName)) {
+            if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
             UtilCollection certificate = new UtilCollection("{}");
             for (int i = 0; i < items.Count; i++) {
                 if (possibleSolution[i] == 1) certificate.Add(items[i]);
