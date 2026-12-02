@@ -294,6 +294,7 @@ public class ComputePrecheck_Tests {
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
+        "GraphColoringBacktracking", "ThreeDimensionalMatchingBacktracking", // from the visualization redesign
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
@@ -307,6 +308,7 @@ public class ComputePrecheck_Tests {
         "IntegerLinearProgrammingBruteForceSolver", // U = values per variable, from the constraints' bounds
         "LosslessDataCompressionSolver", // k = distinct characters in S (LOSSLESSDATACOMPRESSION reports no measures)
         "NFASolver", // d = largest out-degree of a state (NFA reports no measures)
+        "NFASubsetSolver", // NFA reports no measures
         "PumpSchedulingCMSolver", "PumpSchedulingEMSolver", // B = tank buckets, from the capacity inside T (no measures)
         // SUDOKU's grid is always 9 x 9, so its Big-O, n^(n^2) at n = 9, is one constant for every instance and would
         // refuse them all; SUDOKU reports no measures.

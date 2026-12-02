@@ -22,10 +22,13 @@
   "HamiltonianDefaultVisualization": "GraphD3",
   "HittingSetDefaultVisualization": "SetD3",
   "IndependentSetDefaultVisualization": "GraphD3",
+  "IntegerLinearProgrammingDefaultVisualization": "DynamicTable",
   "LosslessDataCompressionVisualization": "Unimplemented",
+  "MaxCutQAOAVisualization": "QuantumCircuitD3",
   "MaxCutVisualization": "GraphD3",
   "MinCutVisualization": "GraphD3",
   "MinSTCutVisualization": "GraphD3",
+  "MinesweeperDefaultVisualization": "DynamicTable",
   "MinimumSpanningTreeVisualization": "GraphD3",
   "MinimumVertexCoverDefaultVisualization": "GraphD3",
   "NFATableVisualization": "DynamicTable",
@@ -50,9 +53,9 @@
   "UnstructuredSearchVisualization": "QuantumCircuitQjs",
   "VertexCoverDefaultVisualization": "GraphD3",
   "WeightedCutDefaultVisualization": "GraphD3",
-  "WeightedMaxSatVisualization": "BooleanSatisfiability",
-  "IntegerLinearProgrammingDefaultVisualization": "DynamicTable",
-  "WeightedMax3SatVisualization": "BooleanSatisfiability"
+  "WeightedMax3SatVisualization": "BooleanSatisfiability",
+  "WeightedMaxCliqueVisualization": "GraphD3",
+  "WeightedMaxSatVisualization": "BooleanSatisfiability"
  },
  "allVisualizations": {
   "ARCSET": [
@@ -108,6 +111,9 @@
   "INDEPENDENTSET": [
    "IndependentSetDefaultVisualization"
   ],
+  "INTEGERLINEARPROGRAMMING": [
+   "IntegerLinearProgrammingDefaultVisualization"
+  ],
   "IProblem": [
    "DummyVisualization"
   ],
@@ -115,10 +121,14 @@
    "LosslessDataCompressionVisualization"
   ],
   "MAXCUT": [
+   "MaxCutQAOAVisualization",
    "MaxCutVisualization"
   ],
   "MINCUT": [
    "MinCutVisualization"
+  ],
+  "MINESWEEPER": [
+   "MinesweeperDefaultVisualization"
   ],
   "MINIMUMSPANNINGTREE": [
    "MinimumSpanningTreeVisualization"
@@ -187,14 +197,14 @@
   "WEIGHTEDCUT": [
    "WeightedCutDefaultVisualization"
   ],
-  "WEIGHTEDMAXSAT": [
-   "WeightedMaxSatVisualization"
-  ],
-  "INTEGERLINEARPROGRAMMING": [
-   "IntegerLinearProgrammingDefaultVisualization"
-  ],
   "WEIGHTEDMAX3SAT": [
    "WeightedMax3SatVisualization"
+  ],
+  "WEIGHTEDMAXCLIQUE": [
+   "WeightedMaxCliqueVisualization"
+  ],
+  "WEIGHTEDMAXSAT": [
+   "WeightedMaxSatVisualization"
   ]
  },
  "defaults": {
@@ -293,6 +303,11 @@
    "visualizationName": "Independent Set Visualization",
    "visualizationType": "GraphD3"
   },
+  "INTEGERLINEARPROGRAMMING": {
+   "sourceFile": "Problems/NPHard/NPH_ILP/Visualizations/IntegerLinearProgrammingDefaultVisualization.cs",
+   "visualizationName": "Integer Linear Programming Table",
+   "visualizationType": "DynamicTable"
+  },
   "INTPROGRAMMING01": {
    "sourceFile": "Interfaces/DummyClasses/DummyVisualization.cs",
    "visualizationName": "",
@@ -322,6 +337,11 @@
    "sourceFile": "Problems/P/P_MINCUT/Visualizations/MinCutVisualization.cs",
    "visualizationName": "Minimum Cut Visualization",
    "visualizationType": "GraphD3"
+  },
+  "MINESWEEPER": {
+   "sourceFile": "Problems/NPComplete/NPC_MINESWEEPER/Visualizations/MinesweeperDefaultVisualization.cs",
+   "visualizationName": "Minesweeper Board Visualization",
+   "visualizationType": "DynamicTable"
   },
   "MINIMUMSPANNINGTREE": {
    "sourceFile": "Problems/NPComplete/NPC_MINIMUMSPANNINGTREE/Visualizations/MinimumSpanningTreeVisualization.cs",
@@ -448,19 +468,19 @@
    "visualizationName": "Weighted Cut Visualization",
    "visualizationType": "GraphD3"
   },
-  "WEIGHTEDMAXSAT": {
-   "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAXSAT/Visualizations/WeightedMaxSatVisualization.cs",
-   "visualizationName": "Weighted Max-SAT Visualization",
-   "visualizationType": "BooleanSatisfiability"
-  },
-  "INTEGERLINEARPROGRAMMING": {
-   "sourceFile": "Problems/NPHard/NPH_ILP/Visualizations/IntegerLinearProgrammingDefaultVisualization.cs",
-   "visualizationName": "Integer Linear Programming Table",
-   "visualizationType": "DynamicTable"
-  },
   "WEIGHTEDMAX3SAT": {
    "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAX3SAT/Visualizations/WeightedMax3SatVisualization.cs",
    "visualizationName": "Weighted Max-3SAT Visualization",
+   "visualizationType": "BooleanSatisfiability"
+  },
+  "WEIGHTEDMAXCLIQUE": {
+   "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAXCLIQUE/Visualizations/WeightedMaxCliqueVisualization.cs",
+   "visualizationName": "Weighted Maximum Clique Visualization",
+   "visualizationType": "GraphD3"
+  },
+  "WEIGHTEDMAXSAT": {
+   "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAXSAT/Visualizations/WeightedMaxSatVisualization.cs",
+   "visualizationName": "Weighted Max-SAT Visualization",
    "visualizationType": "BooleanSatisfiability"
   }
  },
@@ -756,9 +776,17 @@
    "visualizationName": "Independent Set Visualization",
    "visualizationType": "GraphD3"
   },
+  "IntegerLinearProgrammingDefaultVisualization": {
+   "visualizationName": "Integer Linear Programming Table",
+   "visualizationType": "DynamicTable"
+  },
   "LosslessDataCompressionVisualization": {
    "visualizationName": "Lossless Data Compression Visualization",
    "visualizationType": "Unimplemented"
+  },
+  "MaxCutQAOAVisualization": {
+   "visualizationName": "Max Cut QAOA Quantum Circuit (D3)",
+   "visualizationType": "QuantumCircuitD3"
   },
   "MaxCutVisualization": {
    "visualizationName": "Max Cut Visualization",
@@ -771,6 +799,10 @@
   "MinSTCutVisualization": {
    "visualizationName": "Minimum S-T Cut Visualization",
    "visualizationType": "GraphD3"
+  },
+  "MinesweeperDefaultVisualization": {
+   "visualizationName": "Minesweeper Board Visualization",
+   "visualizationType": "DynamicTable"
   },
   "MinimumSpanningTreeVisualization": {
    "visualizationName": "Minimum Spanning Tree Visualization",
@@ -868,16 +900,16 @@
    "visualizationName": "Weighted Cut Visualization",
    "visualizationType": "GraphD3"
   },
-  "WeightedMaxSatVisualization": {
-   "visualizationName": "Weighted Max-SAT Visualization",
-   "visualizationType": "BooleanSatisfiability"
-  },
-  "IntegerLinearProgrammingDefaultVisualization": {
-   "visualizationName": "Integer Linear Programming Table",
-   "visualizationType": "DynamicTable"
-  },
   "WeightedMax3SatVisualization": {
    "visualizationName": "Weighted Max-3SAT Visualization",
+   "visualizationType": "BooleanSatisfiability"
+  },
+  "WeightedMaxCliqueVisualization": {
+   "visualizationName": "Weighted Maximum Clique Visualization",
+   "visualizationType": "GraphD3"
+  },
+  "WeightedMaxSatVisualization": {
+   "visualizationName": "Weighted Max-SAT Visualization",
    "visualizationType": "BooleanSatisfiability"
   }
  },
@@ -928,7 +960,8 @@
   "Collin%20M%20Kress": [],
   "Corbin%20Hay": [
    "Weighted Max-3SAT Visualization",
-   "Weighted Max-SAT Visualization"
+   "Weighted Max-SAT Visualization",
+   "Weighted Maximum Clique Visualization"
   ],
   "Courtney%20Bodily": [
    "Bernstein-Vazirani Quantum Circuit (D3)",
@@ -968,6 +1001,7 @@
   "Janita%20Aamir": [],
   "Jason%20L.%20Wright": [
    "Deutsch Quantum Circuit (Q)",
+   "Max Cut QAOA Quantum Circuit (D3)",
    "SAT Grover Quantum Circuit (Q)",
    "Shor's Algorithm Quantum Visualization",
    "Unstructured Search Quantum Circuit"
@@ -1017,7 +1051,8 @@
   "Pramesh%20Shah": [],
   "Prashant%20Aguragai": [],
   "Prashant%20Pant": [
-   "Integer Linear Programming Table"
+   "Integer Linear Programming Table",
+   "Minesweeper Board Visualization"
   ],
   "Pratham%20Khanal": [],
   "Pravesh%20Aryal": [

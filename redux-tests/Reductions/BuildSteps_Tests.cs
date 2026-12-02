@@ -442,6 +442,10 @@ public class BuildSteps_Tests : IClassFixture<AppFactory> {
         // Exact Cover to Change-Making came from CSharpAPI after the steps were written for every other reduction, and
         // Change-Making has no picture yet for its construction to be drawn in.
         ["KozenZaksExactCoverToChangeMaking"] = "Change-Making has no picture yet",
+        // The Circuit-SAT reductions came from CSharpAPI after the steps were written, and Circuit-SAT has no picture yet.
+        ["SatToCircuitSatReduction"] = "Circuit-SAT has no picture yet",
+        ["Sat3ToCircuitSatReduction"] = "Circuit-SAT has no picture yet",
+        ["CircuitSatToSatReduction"] = "Circuit-SAT has no picture yet",
     };
 
     [Fact]

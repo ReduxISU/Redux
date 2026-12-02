@@ -25,6 +25,8 @@ namespace redux_tests;
 //   sees it there too. Its entries were added to the snapshot by hand when CSharpAPI was merged in (Nov 2026).
 // - Integer Linear Programming (#985) and Weighted Max-3SAT (#995) are the same: they merged into CSharpAPI on Nov 9 2026 with
 //   their own visualizations, and their entries were added by hand then.
+// - Weighted Maximum Clique, Minesweeper and the Max Cut QAOA circuit merged into CSharpAPI by Dec 1 2026 with their own
+//   visualizations; their entries (and their contributors' visualizationsCreated) were added when CSharpAPI was merged in.
 public class GuiSnapshot_Endpoint_Tests : IClassFixture<AppFactory> {
     private readonly HttpClient _client;
 
