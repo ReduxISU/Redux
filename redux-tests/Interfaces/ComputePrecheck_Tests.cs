@@ -49,12 +49,26 @@ public class ComputePrecheck_Tests {
 
     // ── Size measures ───────────────────────────────────────────────────────────
 
-    // Every graph problem but the automata (DFA, NFA, a later slice) reports |N| and |E| from the instance it parsed.
+    // The graph problems that report |N| and |E| from the instance they parsed (#843): every graph problem but the
+    // automata (DFA, NFA, a later slice) as of the precheck. A problem added since that reports no measures is left to
+    // the time limit, so a new contribution needs no edit here; once it reports measures it is checked like these.
+    private static readonly string[] ReportingGraphProblems = {
+        "arcset", "clique", "cliquecover", "cut", "directedhamiltonian", "dominatingset", "graphcoloring", "hamiltonian",
+        "independentset", "maxcut", "mincut", "minimumspanningtree", "minimumvertexcover", "minstcut", "nodeset", "spsp",
+        "sssp", "steinertree", "stronglyconnectedcomponents", "topologicalsort", "tsp", "vertexcover", "weightedcut",
+        "weightedmaxclique",
+    };
+
+    private static bool ReportsMeasures(Type problem) =>
+        !problem.IsAbstract && Activator.CreateInstance(problem) is IProblem i && i.SizeMeasures().Count > 0;
+
+    // The graph problems above, and any other graph problem of Redux's own that reports measures.
     public static TheoryData<string> GraphProblems() {
         var data = new TheoryData<string>();
         // Only Redux's own problems: the test assembly's fixtures (DefaultFor_Fixtures) are scanned too.
         foreach (var (key, type) in ProblemProvider.GraphProblems.OrderBy(p => p.Key, StringComparer.Ordinal))
-            if (key is not ("dfa" or "nfa") && type.Namespace?.StartsWith("API.Problems.", StringComparison.Ordinal) == true)
+            if (key is not ("dfa" or "nfa") && type.Namespace?.StartsWith("API.Problems.", StringComparison.Ordinal) == true &&
+                (ReportingGraphProblems.Contains(key) || ReportsMeasures(type)))
                 data.Add(key);
         return data;
     }
@@ -82,14 +96,12 @@ public class ComputePrecheck_Tests {
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
+    // Every covered problem still reports its measures. A problem not listed may report measures too (no edit here
+    // needed), or none: the precheck then leaves its solvers to the time limit.
     [Fact]
-    public void TheProblemsThatReportMeasures_AreTheCoveredFamilies() {
-        var reporting = ProblemProvider.Problems
-            .Where(p => !p.Value.IsAbstract && Activator.CreateInstance(p.Value) is IProblem i && i.SizeMeasures().Count > 0)
-            .Select(p => p.Key).ToHashSet();
-        var covered = GraphProblems().Select(row => row.Data).Concat(OtherReportingProblems).ToHashSet();
-        Assert.Subset(reporting, covered); // every covered problem reports its measures
-        Assert.Subset(covered, reporting); // and no other problem does yet
+    public void TheCoveredFamilies_ReportTheirMeasures() {
+        var reporting = ProblemProvider.Problems.Where(p => ReportsMeasures(p.Value)).Select(p => p.Key).ToHashSet();
+        Assert.Subset(reporting, ReportingGraphProblems.Concat(OtherReportingProblems).ToHashSet());
     }
 
     [Fact]
@@ -325,15 +337,21 @@ public class ComputePrecheck_Tests {
             .Where(s => s.Reason != null)
             .ToDictionary(s => s.Name, s => s.Reason!, StringComparer.OrdinalIgnoreCase);
 
+    // A solver whose problem reports no size measures at all (a problem added since the precheck, say) is left to the
+    // time limit without an entry in Skipped, whatever else its Big-O lacks, so a new problem's solvers need no edit here.
+    private static readonly HashSet<string> SolversOfProblemsWithoutMeasures = ProblemProvider.Solvers.Values
+        .Where(t => ProblemProvider.ProblemTypeOf(t, typeof(ISolver<>)) is { } p && !ReportsMeasures(p))
+        .Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     [Fact]
     public void NoNewSkippedSolver() {
         var known = new HashSet<string>(Skipped, StringComparer.OrdinalIgnoreCase);
-        var unexpected = ActualSkipped().Where(s => !known.Contains(s.Key)).OrderBy(s => s.Key, StringComparer.Ordinal)
-            .Select(s => $"{s.Key}: {s.Value}").ToList();
+        var unexpected = ActualSkipped().Where(s => !known.Contains(s.Key) && !SolversOfProblemsWithoutMeasures.Contains(s.Key))
+            .OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => $"{s.Key}: {s.Value}").ToList();
         Assert.True(unexpected.Count == 0,
             "The Big-O precheck skips these solvers (it leaves them to the time limit):\n" + string.Join("\n", unexpected) +
             "\nWrite the solver's timeComplexity in the names its problem reports (IProblem.SizeMeasures, e.g. |N|, |E|, K " +
-            "for a graph problem), or, for a problem that reports none yet, add the solver to Skipped in ComputePrecheck_Tests.cs.");
+            "for a graph problem), or add the solver to Skipped in ComputePrecheck_Tests.cs with the reason.");
     }
 
     [Fact]
