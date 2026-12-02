@@ -4,8 +4,7 @@ using API.Problems.NPComplete.NPC_HAMILTONIAN;
 
 namespace API.Problems.NPComplete.NPC_PDTSP.ReduceTo.NPC_HAMILTONIAN;
 
-class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP>
-{
+class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP> {
     public string reductionName { get; } = "Hamiltonian Vertex Splitting Reduction";
     public string reductionDefinition { get; } =
         "Splits a vertex of an undirected Hamiltonian Cycle instance into a depot with a pickup and a delivery.";
@@ -22,8 +21,7 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP>
     public HAMILTONIAN reductionFrom { get; }
     public PDTSP reductionTo { get; private set; }
 
-    public HamiltonianToPDTSPReduction(HAMILTONIAN from)
-    {
+    public HamiltonianToPDTSPReduction(HAMILTONIAN from) {
         reductionFrom = from;
         reductionTo = reduce();
     }
@@ -34,11 +32,9 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP>
     public HamiltonianToPDTSPReduction()
         : this(new HAMILTONIAN()) { }
 
-    public PDTSP reduce()
-    {
+    public PDTSP reduce() {
         var nodes = new List<string>(reductionFrom.nodes);
-        if (nodes.Count == 0)
-        {
+        if (nodes.Count == 0) {
             nodes.Add("Depot");
         }
 
@@ -51,24 +47,17 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP>
 
         // The depot has degree two. The request forces the tour to leave via the pickup.
         var edges = new List<string> { UnitEdge(depot, pickup), UnitEdge(depot, delivery) };
-        foreach (var (u, v) in reductionFrom.edges)
-        {
-            if (u == v)
-            {
+        foreach (var (u, v) in reductionFrom.edges) {
+            if (u == v) {
                 // A loop can close a source tour only on a single-vertex graph.
-                if (reductionFrom.nodes.Count == 1)
-                {
+                if (reductionFrom.nodes.Count == 1) {
                     edges.Add(UnitEdge(pickup, delivery));
                 }
-            }
-            else if (u == depot || v == depot)
-            {
+            } else if (u == depot || v == depot) {
                 string neighbor = u == depot ? v : u;
                 edges.Add(UnitEdge(pickup, neighbor));
                 edges.Add(UnitEdge(delivery, neighbor));
-            }
-            else
-            {
+            } else {
                 edges.Add(UnitEdge(u, v));
             }
         }
@@ -82,14 +71,11 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP>
         return reductionTo;
     }
 
-    public string mapSolutions(string problemFromSolution)
-    {
-        if (ReductionBack.IsNoAnswer(problemFromSolution))
-        {
+    public string mapSolutions(string problemFromSolution) {
+        if (ReductionBack.IsNoAnswer(problemFromSolution)) {
             return ReductionBack.NoAnswer;
         }
-        if (!reductionFrom.defaultVerifier.verify(reductionFrom, problemFromSolution))
-        {
+        if (!reductionFrom.defaultVerifier.verify(reductionFrom, problemFromSolution)) {
             throw new FormatException("Expected a Hamiltonian cycle in the source graph.");
         }
 
@@ -109,11 +95,9 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP>
         return "{" + string.Join(",", tour) + "}";
     }
 
-    private static string FreshName(HashSet<string> usedNames, string prefix)
-    {
+    private static string FreshName(HashSet<string> usedNames, string prefix) {
         string name = prefix;
-        for (int suffix = 1; !usedNames.Add(name); suffix++)
-        {
+        for (int suffix = 1; !usedNames.Add(name); suffix++) {
             name = prefix + suffix.ToString(CultureInfo.InvariantCulture);
         }
         return name;
