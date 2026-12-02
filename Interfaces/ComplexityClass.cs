@@ -51,7 +51,7 @@ public enum ComplexityClass {
     /// should treat NPComplete as a match rather than testing this value for exact equality.
     /// </summary>
     [Display(GroupName = "Classical", Order = 2,
-        Description = "A proposed solution can be checked in polynomial time, but the problem is not known to be in P or to be NP-Complete (integer factorization, for example).")]
+        Description = "A proposed solution can be checked in polynomial time. This tag marks problems in NP that are not known to be in P or to be NP-Complete (integer factorization, for example).")]
     NP,
     /// <summary>
     /// The quantum analog of BPP; the error bound is typically amplified to at most 1/3 by repetition.
