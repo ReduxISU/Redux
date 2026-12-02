@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -21,67 +22,75 @@ namespace API.Interfaces;
 /// see <c>ReductionValidity_Tests.Rank</c> (redux-tests/Metadata), which omits them
 /// for exactly this reason.
 /// </para>
+/// <para>
+/// Each member's label, meaning and group (Classical or Quantum) are in its <c>[Display]</c> attribute (see
+/// <see cref="TagVocabulary"/>); a member's summary adds only what a developer needs beyond that. Display order is
+/// <c>Display.Order</c>, not value order: P, NP, NP-Complete, NP-Hard, then the quantum classes from EQP up to MIP*
+/// (Redux_Frontend#288). The values themselves are left as they are, since a value may already be stored or
+/// compared, so <c>Order</c> gives the display order without a second list.
+/// </para>
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ComplexityClass>))]
 public enum ComplexityClass {
     /// <summary>No complexity class has been declared for this problem yet.</summary>
     Unclassified = 0,
-    /// <summary>Solvable in polynomial time.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(GroupName = "Classical", Order = 1,
+        Description = "Can be solved in polynomial time: the work grows at most like a fixed power of the input size.")]
     P,
-    /// <summary>In NP, and every problem in NP polynomial-time reduces to it.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Name = "NP-Complete", GroupName = "Classical", Order = 3,
+        Description = "In NP, and every problem in NP reduces to it in polynomial time, which makes it one of the hardest problems in NP.")]
     NPComplete,
-    /// <summary>At least as hard as every problem in NP, but not (known to be) in NP itself.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Name = "NP-Hard", GroupName = "Classical", Order = 4,
+        Description = "At least as hard as every problem in NP: every NP problem reduces to it in polynomial time. Unlike NP-Complete, it need not be in NP itself (an optimization problem, for example).")]
     NPHard,
     /// <summary>
-    /// In NP. Also implicitly includes every <see cref="NPComplete"/> problem — NP-Complete
-    /// is a subset of NP by definition — so consumers filtering "is this in NP?" should treat
-    /// NPComplete as a match too rather than testing this value for exact equality. Problems
-    /// declaring this value directly are ones known to be in NP but not known to be
-    /// NP-complete or in P (e.g. integer factorization).
+    /// Every <see cref="NPComplete"/> problem is in NP too, by definition, so consumers filtering "is this in NP?"
+    /// should treat NPComplete as a match rather than testing this value for exact equality.
     /// </summary>
+    [Display(GroupName = "Classical", Order = 2,
+        Description = "A proposed solution can be checked in polynomial time, but the problem is not known to be in P or to be NP-Complete (integer factorization, for example).")]
     NP,
     /// <summary>
-    /// Bounded-error Quantum Polynomial time: decidable by a quantum computer in
-    /// polynomial time with error probability bounded away from 1/2 on every instance
-    /// (typically amplified to at most 1/3 by repetition). The quantum analog of BPP.
+    /// The quantum analog of BPP; the error bound is typically amplified to at most 1/3 by repetition.
     /// Simon's problem and Grover/UNSTRUCTUREDSEARCH belong here — both need repeated
     /// sampling or tuned iteration counts to drive their error probability down, so
     /// neither succeeds with certainty on a single run.
     /// </summary>
+    [Display(GroupName = "Quantum", Order = 6,
+        Description = "Bounded-error Quantum Polynomial time: solvable by a quantum computer in polynomial time, with a small chance of error on every input.")]
     BQP,
     /// <summary>
-    /// Exact Quantum Polynomial time: decidable by a quantum computer in polynomial
-    /// time with zero error — certainty, not merely bounded error, on every run. The
-    /// quantum analog of P. Deutsch, Deutsch-Jozsa, and Bernstein-Vazirani belong here:
+    /// Deutsch, Deutsch-Jozsa, and Bernstein-Vazirani belong here:
     /// each solves its promise problem with a single oracle query and no failure
     /// probability, the textbook examples of EQP separating from classical P in the
     /// query-complexity model.
     /// </summary>
+    [Display(GroupName = "Quantum", Order = 5,
+        Description = "Exact Quantum Polynomial time: solvable by a quantum computer in polynomial time with no chance of error. The quantum analog of P.")]
     EQP,
     /// <summary>
-    /// Quantum Merlin-Arthur: the quantum analog of NP (and of MA). A "yes" instance
-    /// has a polynomial-size quantum witness that a polynomial-time quantum verifier
-    /// accepts with high probability; a "no" instance has no witness the verifier
-    /// accepts with more than small probability.
+    /// The quantum analog of MA as well. A "no" instance has no witness the verifier accepts with more than small
+    /// probability.
     /// </summary>
+    [Display(GroupName = "Quantum", Order = 8,
+        Description = "Quantum Merlin-Arthur, the quantum analog of NP: a \"yes\" answer has a short quantum proof that a quantum computer can check in polynomial time with high probability.")]
     QMA,
-    /// <summary>
-    /// Quantum Classical Merlin-Arthur: like <see cref="QMA"/>, but the witness Merlin
-    /// sends is restricted to classical bits rather than a quantum state — only the
-    /// verifier is quantum.
-    /// </summary>
+    /// <summary>Like <see cref="QMA"/>, but Merlin's witness is classical bits rather than a quantum state.</summary>
+    [Display(GroupName = "Quantum", Order = 7,
+        Description = "Quantum Classical Merlin-Arthur: a \"yes\" answer has a short proof, made of ordinary bits, that a quantum computer can check in polynomial time with high probability.")]
     QCMA,
-    /// <summary>
-    /// Quantum Interactive Polynomial time: the quantum analog of IP — decidable via a
-    /// polynomial number of message rounds between a quantum verifier and a single
-    /// computationally-unbounded quantum prover.
-    /// </summary>
+    /// <summary>The quantum analog of IP.</summary>
+    [Display(GroupName = "Quantum", Order = 9,
+        Description = "Quantum Interactive Polynomial time: a polynomial-time quantum checker is convinced of a \"yes\" answer by exchanging a polynomial number of messages with one all-powerful quantum prover.")]
     QIP,
     /// <summary>
-    /// MIP*: the quantum analog of MIP — a multi-prover interactive proof system whose
-    /// provers may not communicate but may share prior quantum entanglement. Named
-    /// with a trailing <c>Star</c> rather than <c>*</c> because C# enum members must be
-    /// valid identifiers.
+    /// The quantum analog of MIP. Named with a trailing <c>Star</c> rather than <c>*</c> because C# enum members must
+    /// be valid identifiers.
     /// </summary>
+    [Display(Name = "MIP*", GroupName = "Quantum", Order = 10,
+        Description = "Multi-prover Interactive Proofs with entanglement: several all-powerful provers, who cannot talk to each other but share quantum entanglement, convince a polynomial-time checker of a \"yes\" answer by exchanging messages with it.")]
     MIPStar,
 }
