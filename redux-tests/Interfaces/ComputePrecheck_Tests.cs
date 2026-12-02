@@ -76,9 +76,9 @@ public class ComputePrecheck_Tests {
     // The problems outside the graph problems that report their size measures (#843): the SAT family's formulas and
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
-        "binpacking", "changemaking", "circuitsat", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
-        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "nqueens", "partition",
-        "primefactor",
+        "binpacking", "changemaking", "circuitsat", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance",
+        "exactcover", "hittingset", "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack",
+        "minesweeper", "nqueens", "partition", "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
@@ -191,6 +191,14 @@ public class ComputePrecheck_Tests {
     }
 
     [Fact]
+    public void ConstraintSatisfactionBruteForce_UsesTheProductOfDomainSizes() {
+        var estimate = ComputePrecheck.Evaluate(ProblemProvider.Solvers["constraintsatisfactionbruteforce"],
+            "((x,y,z),({1},{1,2},{1,2,3}),{\"x!=y\"})", ThirtySeconds, null);
+        Assert.NotNull(estimate);
+        Assert.Equal(6 * (3 + 4 + 1), estimate.Steps);
+    }
+
+    [Fact]
     public void SubsetSumBruteForce_HopelessSet_IsRefused_AndTheDpOfKnapsackIsNot() {
         // 60 integers: 60 * 2^60, about 6.9e19 steps.
         string set = "({" + string.Join(",", Enumerable.Range(1, 60)) + "},100000)";
@@ -294,6 +302,7 @@ public class ComputePrecheck_Tests {
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
+        "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
