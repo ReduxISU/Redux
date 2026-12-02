@@ -10,7 +10,7 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP> {
         "Splits a vertex of an undirected Hamiltonian Cycle instance into a depot with a pickup and a delivery.";
     public string source { get; } = "Construction and proof in PROOF.md alongside this reduction.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors { get; } = { "OpenAI Codex" };
+    public string[] contributors { get; } = { "Quinton Smith" };
     public ReductionCost cost { get; } = ReductionCost.Linear;
     public ReductionType reductionType { get; } = ReductionType.LocalReplacement;
     public ReductionComplexityBucket complexityBucket { get; } =
