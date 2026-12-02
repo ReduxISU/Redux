@@ -109,13 +109,11 @@ public class MaximumValueKnapsackModifiedGreedy_Tests(ITestOutputHelper output) 
         var problem = new MAXIMUMVALUEKNAPSACK(MaximumValueKnapsackBruteForce_Tests.UnitItems(20000));
         var solver = new MaximumValueKnapsackModifiedGreedySolver();
         using var timer = SolverTimer.Start(solver, TimeSpan.FromMilliseconds(1));
-        // A timer callback can be delayed under load, and this polynomial solver
-        // may finish before it arrives. Keep the SAME timer active across calls,
-        // without resetting it, rather than assuming a particular dispatch time.
-        string answer = "";
-        for (int attempt = 0; attempt < 100 && answer != SolveRun.TimedOutAnswer; attempt++)
-            answer = solver.solve(problem);
-        Assert.Equal(SolveRun.TimedOutAnswer, answer);
+        // The timer's callback runs on the thread pool, so with the suite running in parallel it can arrive seconds late
+        // (in CI it once missed 100 back-to-back solves), and this polynomial solver may finish before it. So wait until
+        // the timer has really fired, then check that the solver honours it on the already-parsed instance.
+        Assert.True(SpinWait.SpinUntil(() => solver.timerHasExpired, TimeSpan.FromSeconds(30)), "the 1 ms solver timer never fired");
+        Assert.Equal(SolveRun.TimedOutAnswer, solver.solve(problem));
         Assert.True(solver.timerHasExpired);
     }
 
@@ -130,8 +128,8 @@ public class MaximumValueKnapsackModifiedGreedy_Tests(ITestOutputHelper output) 
         Assert.Empty(solver.GetType().GetCustomAttributes(typeof(DefaultForAttribute), false));
         Assert.Equal(SolverType.Greedy | SolverType.Approximation, solver.solverType);
         Assert.Equal(SolverComplexityBucket.Polynomial, solver.complexityBucket);
-        Assert.Equal(10 * Math.Log(10), solver.timeComplexity.Evaluate(("n", 10)), 8);
-        Assert.Equal(10, solver.spaceComplexity.Evaluate(("n", 10)));
+        Assert.Equal(10 * Math.Log(10), solver.timeComplexity.Evaluate(("i", 10)), 8);
+        Assert.Equal(10, solver.spaceComplexity.Evaluate(("i", 10)));
         Assert.Contains("ALG >= OPT / 2", solver.solverDefinition);
         Assert.Contains("not necessarily optimal", solver.solverDefinition);
         Assert.NotEmpty(solver.source);
