@@ -18,6 +18,9 @@ using API.Interfaces;
 // static class here either: unlike VisualizationTypeCatalog, there is no per-class-name
 // lookup to share the class with, so a bare `Enum.GetNames` call inline in each controller
 // action is the whole implementation.
+//
+// These lists carry names only. Each value's label, description and group are served for every tag enum at once by
+// /Navigation/TagVocabulary (Nav_TagVocabulary.cs).
 
 // Get the closed vocabulary of ComplexityClass wire values.
 [ApiController]

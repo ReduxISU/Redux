@@ -30,23 +30,8 @@ public class TagVocabulary_Tests {
             "(Interfaces/TagVocabulary.cs) and give its members [Display] descriptions.");
     }
 
-    // The enums the Navigation list endpoints serve (Nav_Enums.cs, and VisualizationTypes in Nav_Visualizations.cs).
-    // Those endpoints call Enum.GetNames on each type directly, so this list repeats them; once #931 makes the
-    // endpoints read TagVocabulary.Enums, a served enum is in the registry by construction and this test can go.
-    [Theory]
-    [InlineData(typeof(ComplexityClass))]
-    [InlineData(typeof(ProblemType))]
-    [InlineData(typeof(ProblemVariant))]
-    [InlineData(typeof(ReductionType))]
-    [InlineData(typeof(ReductionCost))]
-    [InlineData(typeof(SolverType))]
-    [InlineData(typeof(SolverComplexityBucket))]
-    [InlineData(typeof(VisualizationType))]
-    public void EveryEnumTheNavigationEndpointsServe_IsRegistered(Type served) {
-        Assert.True(TagVocabulary.Enums.Contains(served),
-            $"{served.Name} is served by a Navigation endpoint but is missing from TagVocabulary.Enums " +
-            "(Interfaces/TagVocabulary.cs). Add it there and give its members [Display] descriptions.");
-    }
+    // Every enum a Navigation list endpoint serves is checked against this list by
+    // TagVocabulary_Endpoint_Tests.EveryEnumANavigationListServes_IsRegistered, which finds those endpoints from the app's routes.
 
     // ── Every member ──────────────────────────────────────────────────────────
 
