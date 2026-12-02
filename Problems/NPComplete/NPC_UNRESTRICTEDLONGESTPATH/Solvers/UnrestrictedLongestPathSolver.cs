@@ -21,8 +21,8 @@ class UnrestrictedLongestPathSolver : ISolver<UNRESTRICTEDLONGESTPATH> {
     public SolverType solverType { get; } = SolverType.Stochastic;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
     public MathematicalFunction timeComplexity { get; } = new(
-        "2^(K+1) * (n + m) * (K+1)^(K+1) / (K+1)!",
-        ", n = |nodes|, m = |edges|, K = required number of edges"
+        "2^(K+1) * (|N| + |E|) * (K+1)^(K+1) / (K+1)!",
+        ", |N| = number of nodes, |E| = number of edges, K = required number of edges"
     );
     // Redux sets this flag when the compute time limit runs out; the solver must notice it and stop.
     // volatile: the flag is written by the timer thread while solve() is running on another thread.

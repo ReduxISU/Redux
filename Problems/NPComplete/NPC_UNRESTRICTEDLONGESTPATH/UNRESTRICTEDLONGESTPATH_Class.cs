@@ -59,6 +59,9 @@ class UNRESTRICTEDLONGESTPATH : IGraphProblem<UnrestrictedLongestPathSolver, Unr
     public IReadOnlyList<KeyValuePair<string, string>> edges { get; }
     public int K { get; }
 
+    // The instance's sizes, named after its grammar's parts, for the Big-O precheck (#843).
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [SizeMeasure.Count("N", nodes.Count), SizeMeasure.Count("E", edges.Count), SizeMeasure.Number("K", K)];
+
     public string sourceFile { get; } = SourceFile.Path();
 
     // --- Methods and Constructors ---

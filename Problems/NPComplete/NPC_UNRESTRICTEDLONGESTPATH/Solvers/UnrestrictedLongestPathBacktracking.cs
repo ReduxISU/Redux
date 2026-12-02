@@ -15,7 +15,7 @@ class UnrestrictedLongestPathBacktracking : ISolver<UNRESTRICTEDLONGESTPATH> {
     public bool timerHasExpired { get => expired; set => expired = value; }
     public SolverType solverType { get; } = SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Factorial;
-    public MathematicalFunction timeComplexity { get; } = new("(n + m) * n!", ", n = |V|, m = |E|; conservative worst-case bound, excluding parsing");
+    public MathematicalFunction timeComplexity { get; } = new("(|N| + |E|) * |N|!", ", |N| = number of vertices, |E| = number of edges; conservative worst-case bound, excluding parsing");
     public MathematicalFunction spaceComplexity { get; } = new("n + m", ", n = |V|, m = |E|; excluding parsing");
 
     public UnrestrictedLongestPathBacktracking() { }
