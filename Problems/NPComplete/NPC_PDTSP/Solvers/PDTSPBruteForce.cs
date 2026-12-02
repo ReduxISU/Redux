@@ -2,8 +2,7 @@ using API.Interfaces;
 
 namespace API.Problems.NPComplete.NPC_PDTSP.Solvers;
 
-class PDTSPBruteForce : ISolver<PDTSP>
-{
+class PDTSPBruteForce : ISolver<PDTSP> {
     // --- Fields ---
     public string solverName { get; } = "Pickup and Delivery Traveling Salesperson Brute Force";
 
@@ -25,34 +24,28 @@ class PDTSPBruteForce : ISolver<PDTSP>
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Factorial;
 
     // Generate permutations one at a time, like TSPBruteForce.
-    private static IEnumerable<List<int>> EnumerateCombinations(int count)
-    {
+    private static IEnumerable<List<int>> EnumerateCombinations(int count) {
         List<int> combination = Enumerable.Range(1, count).ToList();
 
-        do
-        {
+        do {
             yield return new List<int>(combination);
         } while (GetNextCombination(combination));
     }
 
-    private static bool GetNextCombination(List<int> combination)
-    {
+    private static bool GetNextCombination(List<int> combination) {
         int i = combination.Count - 2;
 
-        while (i >= 0 && combination[i] >= combination[i + 1])
-        {
+        while (i >= 0 && combination[i] >= combination[i + 1]) {
             i--;
         }
 
-        if (i < 0)
-        {
+        if (i < 0) {
             return false;
         }
 
         int j = combination.Count - 1;
 
-        while (combination[j] <= combination[i])
-        {
+        while (combination[j] <= combination[i]) {
             j--;
         }
 
@@ -65,15 +58,12 @@ class PDTSPBruteForce : ISolver<PDTSP>
         return true;
     }
 
-    public string solve(PDTSP problem)
-    {
+    public string solve(PDTSP problem) {
         // Keep the depot fixed; permute only pickup/delivery vertices.
         List<string> stops = problem.nodes.Where(node => node != problem.depot).ToList();
 
-        foreach (List<int> combination in EnumerateCombinations(stops.Count))
-        {
-            if (timerHasExpired)
-            {
+        foreach (List<int> combination in EnumerateCombinations(stops.Count)) {
+            if (timerHasExpired) {
                 return SolveRun.TimedOutAnswer;
             }
 
@@ -82,20 +72,17 @@ class PDTSPBruteForce : ISolver<PDTSP>
             // A pickup must appear before its corresponding delivery.
             bool validOrder = true;
 
-            foreach (var (pickup, delivery) in problem.requests)
-            {
+            foreach (var (pickup, delivery) in problem.requests) {
                 int pickupIndex = order.IndexOf(pickup);
                 int deliveryIndex = order.IndexOf(delivery);
 
-                if (pickupIndex < 0 || deliveryIndex < 0 || pickupIndex >= deliveryIndex)
-                {
+                if (pickupIndex < 0 || deliveryIndex < 0 || pickupIndex >= deliveryIndex) {
                     validOrder = false;
                     break;
                 }
             }
 
-            if (!validOrder)
-            {
+            if (!validOrder) {
                 continue;
             }
 
@@ -106,8 +93,7 @@ class PDTSPBruteForce : ISolver<PDTSP>
             string certificate = "{" + string.Join(",", tour) + "}";
 
             // The PDTSP verifier checks the complete tour, edges and K.
-            if (problem.defaultVerifier.verify(problem, certificate))
-            {
+            if (problem.defaultVerifier.verify(problem, certificate)) {
                 return certificate;
             }
         }

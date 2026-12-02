@@ -5,8 +5,7 @@ using SPADE;
 
 namespace API.Problems.NPComplete.NPC_PDTSP;
 
-class PDTSP : IGraphProblem
-{
+class PDTSP : IGraphProblem {
     // --- Fields ---
     public string problemName { get; } = "Pickup and Delivery Traveling Salesperson";
     public string problemLink { get; } =
@@ -86,8 +85,7 @@ class PDTSP : IGraphProblem
     public PDTSP()
         : this(_defaultInstance) { }
 
-    public PDTSP(string GInput)
-    {
+    public PDTSP(string GInput) {
         instance = GInput;
 
         StringParser pdtsp = new(InstanceGrammar);
@@ -97,8 +95,7 @@ class PDTSP : IGraphProblem
 
         edges = pdtsp["E"]
             .ToList()
-            .Select(edge =>
-            {
+            .Select(edge => {
                 List<UtilCollection> endpoints = edge[0].ToList();
 
                 return (
@@ -113,8 +110,7 @@ class PDTSP : IGraphProblem
 
         requests = pdtsp["R"]
             .ToList()
-            .Select(request =>
-            {
+            .Select(request => {
                 List<UtilCollection> pair = request.ToList();
 
                 return (pair[0].ToString(), pair[1].ToString());

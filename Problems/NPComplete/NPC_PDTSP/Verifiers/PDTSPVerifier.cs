@@ -2,8 +2,7 @@ using API.Interfaces;
 
 namespace API.Problems.NPComplete.NPC_PDTSP.Verifiers;
 
-class PDTSPVerifier : IVerifier<PDTSP>
-{
+class PDTSPVerifier : IVerifier<PDTSP> {
     public const string CertificateGrammar =
         "{Depot,...,Depot} | visit every non-depot vertex exactly once, "
         + "each pickup before its delivery, total edge weight <= K";
@@ -21,8 +20,7 @@ class PDTSPVerifier : IVerifier<PDTSP>
     public string[] contributors { get; } = { "Quinton Smith" };
     public string certificate { get; private set; } = "";
 
-    public bool verify(PDTSP problem, string certificate)
-    {
+    public bool verify(PDTSP problem, string certificate) {
         this.certificate = certificate;
 
         List<string> order = certificate
@@ -36,8 +34,7 @@ class PDTSPVerifier : IVerifier<PDTSP>
             order.Count != problem.nodes.Count + 1
             || order[0] != problem.depot
             || order[^1] != problem.depot
-        )
-        {
+        ) {
             return false;
         }
 
@@ -47,19 +44,16 @@ class PDTSPVerifier : IVerifier<PDTSP>
         if (
             visited.Distinct().Count() != problem.nodes.Count
             || visited.Any(node => !problem.nodes.Contains(node))
-        )
-        {
+        ) {
             return false;
         }
 
         // Each pickup must occur before its corresponding delivery.
-        foreach (var (pickup, delivery) in problem.requests)
-        {
+        foreach (var (pickup, delivery) in problem.requests) {
             int pickupIndex = visited.IndexOf(pickup);
             int deliveryIndex = visited.IndexOf(delivery);
 
-            if (pickupIndex < 0 || deliveryIndex < 0 || pickupIndex >= deliveryIndex)
-            {
+            if (pickupIndex < 0 || deliveryIndex < 0 || pickupIndex >= deliveryIndex) {
                 return false;
             }
         }
@@ -67,8 +61,7 @@ class PDTSPVerifier : IVerifier<PDTSP>
         long sum = 0;
 
         // Check each edge, including the return to the depot.
-        for (int i = 0; i < order.Count - 1; i++)
-        {
+        for (int i = 0; i < order.Count - 1; i++) {
             string from = order[i];
             string to = order[i + 1];
 
@@ -78,8 +71,7 @@ class PDTSPVerifier : IVerifier<PDTSP>
                 || (edge.source == to && edge.target == from)
             );
 
-            if (edgeIndex < 0)
-            {
+            if (edgeIndex < 0) {
                 return false;
             }
 
