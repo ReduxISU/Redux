@@ -143,12 +143,18 @@ public class ReductionEdge {
     /// <summary>The output problem type this reduction produces.</summary>
     /// <example>SETCOVER</example>
     public string outputType { get; set; } = "";
-    /// <summary>The declared <see cref="ComplexityClass"/> wire value of <see cref="inputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
+    /// <summary>Deprecated: the first of <see cref="fromComplexities"/>, kept until Redux_GUI and Redux_Frontend read the list (Redux#1109). The declared <see cref="ComplexityClass"/> wire value of <see cref="inputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
     /// <example>NPComplete</example>
     public string fromComplexity { get; set; } = "";
-    /// <summary>The declared <see cref="ComplexityClass"/> wire value of <see cref="outputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
+    /// <summary>Every declared <see cref="ComplexityClass"/> wire value of <see cref="inputType"/>, in the enum's declared order (Redux#1109).</summary>
+    /// <example>["NPComplete"]</example>
+    public List<string> fromComplexities { get; set; } = new();
+    /// <summary>Deprecated: the first of <see cref="toComplexities"/>, kept until Redux_GUI and Redux_Frontend read the list (Redux#1109). The declared <see cref="ComplexityClass"/> wire value of <see cref="outputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
     /// <example>NPComplete</example>
     public string toComplexity { get; set; } = "";
+    /// <summary>Every declared <see cref="ComplexityClass"/> wire value of <see cref="outputType"/>, in the enum's declared order (Redux#1109).</summary>
+    /// <example>["NPComplete"]</example>
+    public List<string> toComplexities { get; set; } = new();
     /// <summary>The declared <see cref="ReductionCost"/> wire value: how much this reduction blows up instance size (output vs input). Already-stringified, same enum-as-int mitigation as <see cref="fromComplexity"/>/<see cref="toComplexity"/>.</summary>
     /// <example>Linear</example>
     public string cost { get; set; } = "";
@@ -210,14 +216,15 @@ public static class ReductionGraphData {
     /// </summary>
     public static readonly Dictionary<string, Dictionary<string, List<ReductionEdge>>> Graph = Build();
 
-    // Reads the declared ComplexityClass off a problem type, per-type try/catch so a
+    // Reads the declared ComplexityClass set off a problem type, per-type try/catch so a
     // throwing/missing default constructor degrades to Unclassified instead of
     // failing the whole graph. Backed by ComplexityClassCatalog (Nav_Problems.cs) so
-    // this can never disagree with the Navigation/*Problems* endpoints.
-    private static string DeclaredComplexity(Type problemType) =>
-        ComplexityClassCatalog.ByClassName.Value.TryGetValue(problemType.Name, out var cc)
-            ? cc
-            : nameof(API.Interfaces.ComplexityClass.Unclassified);
+    // this can never disagree with the Navigation/*Problems* endpoints. The single
+    // value is the first of the list (Tags.First).
+    private static List<string> DeclaredComplexities(Type problemType) =>
+        ComplexityClassCatalog.AllByClassName.Value.TryGetValue(problemType.Name, out var classes)
+            ? classes
+            : new List<string> { nameof(API.Interfaces.ComplexityClass.Unclassified) };
 
     private static string DeclaredCost(string className) =>
         ReductionCostCatalog.ByClassName.Value.TryGetValue(className, out var cost)
@@ -295,14 +302,18 @@ public static class ReductionGraphData {
             string from = args[0].Name;
             string to = args[1].Name;
             string className = type.Name;
+            var fromClasses = DeclaredComplexities(args[0]);
+            var toClasses = DeclaredComplexities(args[1]);
             var edge = new ReductionEdge {
                 className = className,
                 reductionName = DeclaredReductionName(className),
                 endpoint = $"POST /ProblemProvider/reduce?reduction={className}",
                 inputType = from,
                 outputType = to,
-                fromComplexity = DeclaredComplexity(args[0]),
-                toComplexity = DeclaredComplexity(args[1]),
+                fromComplexity = fromClasses[0],
+                fromComplexities = fromClasses,
+                toComplexity = toClasses[0],
+                toComplexities = toClasses,
                 cost = DeclaredCost(className),
                 reductionType = DeclaredReductionType(className),
                 reductionTypes = DeclaredReductionTypes(className),
