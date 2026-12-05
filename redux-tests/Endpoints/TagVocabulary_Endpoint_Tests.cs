@@ -84,9 +84,10 @@ public class TagVocabulary_Endpoint_Tests : IClassFixture<AppFactory> {
     public async Task SpotChecks_WhatAReaderSees() {
         var vocabulary = await Vocabulary();
         Assert.Equal(
-            new (string, string, string?)[] { ("P", "P", "Classical"), ("NP", "NP", "Classical"),
-                ("NPComplete", "NP-Complete", "Classical"), ("NPHard", "NP-Hard", "Classical") },
-            vocabulary["complexityClass"].Take(4).Select(o => (o.Name, o.Label, o.Group)));
+            new (string, string, string?)[] { ("P", "P", "Classical"), ("PComplete", "P-Complete", "Classical"),
+                ("NP", "NP", "Classical"), ("NPComplete", "NP-Complete", "Classical"), ("NPHard", "NP-Hard", "Classical") },
+            vocabulary["complexityClass"].Take(5).Select(o => (o.Name, o.Label, o.Group)));
+        Assert.Contains(vocabulary["complexityClass"], o => o.Name == "SharpP" && o.Label == "#P");
         Assert.Contains(vocabulary["solverType"], o => o.Name == "BruteForce" && o.Label == "Brute Force");
         Assert.DoesNotContain(vocabulary["solverType"], o => o.Name == nameof(SolverType.Unclassified));
     }
