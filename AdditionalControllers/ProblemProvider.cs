@@ -297,11 +297,11 @@ public class ProblemProvider : ControllerBase {
     /// arbitrary problem/interface object. <see cref="JsonSerializerOptions.IncludeFields"/> is enabled so that
     /// public fields (e.g. <c>ARCSET.K</c>, the <c>UtilCollectionGraph.Nodes</c>/<c>Edges</c> fields) are emitted,
     /// matching the previous Newtonsoft.Json output which serialized public fields by default. Also writes the
-    /// defaults a plain-IProblem problem inherits (<see cref="ProblemDefaultsJson"/>) and the tag lists
-    /// (<see cref="TagListJson"/>).
+    /// defaults a plain-IProblem problem inherits (<see cref="ProblemDefaultsJson"/>), the tag lists
+    /// (<see cref="TagListJson"/>) and every solver's and reduction's complexity group (<see cref="ComplexityGroupJson"/>).
     /// </summary>
     private static readonly JsonSerializerOptions ReflectedObjectJsonOptions =
-        TagListJson.Apply(ProblemDefaultsJson.Apply(new() { IncludeFields = true }));
+        ComplexityGroupJson.Apply(TagListJson.Apply(ProblemDefaultsJson.Apply(new() { IncludeFields = true })));
 
     // The reduce endpoint's options, one object so GuiView.Options makes its copy once. No IncludeFields and no
     // ProblemDefaultsJson (the reduction is written through IReduction, as it always was), but the tag lists, as
