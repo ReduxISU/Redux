@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -22,21 +23,31 @@ namespace API.Interfaces;
 /// excluded from ranking rather than treated as fastest — see
 /// <c>ReductionEfficiency.IsFasterThan</c>.
 /// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ReductionComplexityBucket>))]
 public enum ReductionComplexityBucket {
     /// <summary>No complexity bucket has been declared for this reduction yet.</summary>
     Unclassified = 0,
-    /// <summary>Worst-case running time is O(1) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, building the new instance takes the same time whatever the input size: O(1).")]
     Constant,
-    /// <summary>Worst-case running time is O(log n) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, building the new instance takes time that grows with the logarithm of the input size: O(log n).")]
     Logarithmic,
-    /// <summary>Worst-case running time is O(n) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, building the new instance takes time in proportion to the input size: O(n).")]
     Linear,
-    /// <summary>Worst-case running time is O(n log n) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, building the new instance takes time proportional to n log n for an input of size n: O(n log n).")]
     Linearithmic,
-    /// <summary>Worst-case running time is O(n^k) in input instance size, for some k &gt; 1.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, building the new instance takes time that grows like a fixed power of the input size above 1: O(n^k) for some k > 1.")]
     Polynomial,
-    /// <summary>Worst-case running time is exponential in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "In the worst case, building the new instance takes time that grows exponentially with the input size.")]
     Exponential,
 }
