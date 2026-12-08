@@ -132,9 +132,17 @@ public class TagVocabulary_Tests {
     public void ComplexityClass_DisplayOrderAndGroups() {
         Assert.Equal(new (string, string, string?)[] {
             ("P", "P", "Classical"),
+            ("PComplete", "P-Complete", "Classical"),
             ("NP", "NP", "Classical"),
             ("NPComplete", "NP-Complete", "Classical"),
             ("NPHard", "NP-Hard", "Classical"),
+            ("CoNP", "co-NP", "Classical"),
+            ("CoNPComplete", "co-NP-Complete", "Classical"),
+            ("BPP", "BPP", "Classical"),
+            ("SharpP", "#P", "Classical"),
+            ("SharpPComplete", "#P-Complete", "Classical"),
+            ("APX", "APX", "Classical"),
+            ("APXComplete", "APX-Complete", "Classical"),
             ("EQP", "EQP", "Quantum"),
             ("BQP", "BQP", "Quantum"),
             ("QCMA", "QCMA", "Quantum"),
