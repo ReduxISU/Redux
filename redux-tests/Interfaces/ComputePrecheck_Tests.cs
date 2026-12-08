@@ -595,7 +595,7 @@ public class ComputePrecheck_Tests {
         foreach (var (name, type) in ProblemProvider.Solvers) {
             if (ComputePrecheck.SkipReason(type) != null) continue;
             var solver = (ISolver)Activator.CreateInstance(type)!;
-            if (solver.complexityBucket != SolverComplexityBucket.Exponential) continue; // a fast solver on no edges is ~0
+            if (ComplexityGroups.Of(solver) != ComplexityGroup.Exponential) continue; // a fast solver on no edges is ~0
             var function = solver.timeComplexity!;
             if (!function.VariableNames.Contains("E") || function.VariableNames.Any(v => !values.ContainsKey(v))) continue;
             double steps = function.Evaluate(function.VariableNames.Select(v => (v, values[v])).ToArray());
