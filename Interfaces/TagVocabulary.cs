@@ -37,12 +37,22 @@ internal static partial class TagVocabulary {
         typeof(ProblemVariant),
         typeof(ComplexityClass),
         typeof(SolverType),
-        typeof(SolverComplexityBucket),
+        typeof(ComplexityGroup),
         typeof(ReductionType),
         typeof(ReductionCost),
-        typeof(ReductionComplexityBucket),
         typeof(VisualizationType),
     ];
+
+    /// <summary>
+    /// Tag enums replaced by a registered one, each with its replacement. Each stays only because an older client
+    /// still reads its names: <see cref="SolverComplexityBucket"/>'s bare list (<c>/Navigation/SolverComplexityBuckets</c>)
+    /// is read by Redux_Frontend until it reads <see cref="ComplexityGroup"/> from <c>/Navigation/TagVocabulary</c>
+    /// (Redux_Frontend#354). Every name of a superseded enum is a name in its replacement, so its labels are found
+    /// there (TagVocabulary_Endpoint_Tests checks it). Delete an entry, and its list endpoint, once nothing reads them.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<Type, Type> Superseded = new Dictionary<Type, Type> {
+        [typeof(SolverComplexityBucket)] = typeof(ComplexityGroup),
+    };
 
     private static readonly ConcurrentDictionary<(Type, bool), IReadOnlyList<TagOption>> _options = new();
 
