@@ -5,8 +5,13 @@ namespace API.Interfaces;
 
 /// <summary>
 /// A coarse classification of how long a reduction's <c>reduce()</c> takes to RUN, in
-/// worst-case Big-O of input instance size. Declared, not derived — same convention as
-/// <see cref="SolverComplexityBucket"/>.
+/// worst-case Big-O of input instance size. Declared, not derived: reductions have no evaluable Big-O yet (#1099).
+/// <para>
+/// The reduction's group on the scale shared with solvers, <see cref="ComplexityGroup"/>, is this value under the same
+/// name, except <see cref="Linearithmic"/>, which is <see cref="ComplexityGroup.LogLinear"/> there
+/// (<see cref="ComplexityGroups.From(ReductionComplexityBucket)"/>). Ranking and the API's <c>complexityGroup</c> field
+/// use that group; the <c>complexityBucket</c> field still sends this value for Redux_GUI and Redux_Frontend.
+/// </para>
 /// <para>
 /// Deliberately distinct from <see cref="ReductionCost"/>, which classifies how much
 /// bigger the produced instance is rather than how long producing it takes. The two
@@ -18,10 +23,13 @@ namespace API.Interfaces;
 /// so it cannot be compared or ranked. This enum can.
 /// </para>
 /// <para>
-/// Members are ordered fastest-to-slowest so that ranking "most efficient" is a plain
-/// comparison: a smaller value is faster. <see cref="Unclassified"/> is 0 and must be
-/// excluded from ranking rather than treated as fastest — see
-/// <c>ReductionEfficiency.IsFasterThan</c>.
+/// Members are ordered fastest-to-slowest, as <see cref="ComplexityGroup"/>'s are, which ranking "most efficient"
+/// compares. <see cref="Unclassified"/> is 0 and must be excluded from ranking rather than treated as fastest — see
+/// <c>ReductionEfficiency.IsMoreEfficient</c>.
+/// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
 /// </para>
 /// <para>
 /// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);

@@ -95,25 +95,46 @@ public class TagVocabulary_Endpoint_Tests : IClassFixture<AppFactory> {
     // ── The bare name lists ───────────────────────────────────────────────────
 
     // Replaces a hand list of the served enums: any Navigation list that serves an enum's names serves a registered one,
-    // so its values have labels, descriptions and a place in /Navigation/TagVocabulary.
+    // so its values have labels, descriptions and a place in /Navigation/TagVocabulary, or a superseded one kept for an
+    // older client (TagVocabulary.Superseded), whose names are checked against its replacement below.
     [Fact]
     public async Task EveryEnumANavigationListServes_IsRegistered() {
         var served = (await NameLists()).Where(l => l.Enum != null).ToList();
         Assert.NotEmpty(served);
-        var missing = served.Where(l => !TagVocabulary.Enums.Contains(l.Enum!)).Select(l => $"{l.Enum!.Name} ({l.Url})").ToList();
+        var missing = served.Where(l => !TagVocabulary.Enums.Contains(l.Enum!) && !TagVocabulary.Superseded.ContainsKey(l.Enum!))
+            .Select(l => $"{l.Enum!.Name} ({l.Url})").ToList();
         Assert.True(missing.Count == 0,
             $"Served by a Navigation list but missing from TagVocabulary.Enums: {string.Join(", ", missing)}. " +
             "Add each to that list (Interfaces/TagVocabulary.cs) and give its members [Display] descriptions.");
     }
 
     // The labelled list and a bare list of the same enum name the same values, apart from the bare list's zero member.
+    // A superseded enum's bare list names only values of its replacement, so a client finds each one's label there.
     [Fact]
     public async Task TheLabelledListAndEachBareList_NameTheSameValues() {
         var vocabulary = await Vocabulary();
         foreach (var (url, names, tagEnum) in (await NameLists()).Where(l => l.Enum != null)) {
+            if (TagVocabulary.Superseded.TryGetValue(tagEnum!, out var replacement)) {
+                var replacementNames = vocabulary[Key(replacement)].Select(o => o.Name).Append(Enum.GetName(replacement, 0)!).ToList();
+                Assert.All(names, n => Assert.Contains(n, replacementNames));
+                continue;
+            }
             var labelled = vocabulary[Key(tagEnum!)].Select(o => o.Name).ToList();
             Assert.All(labelled, n => Assert.Contains(n, names));
             Assert.Equal([Enum.GetName(tagEnum!, 0)!], names.Except(labelled));
         }
+    }
+
+    // Every superseded enum is still served by a bare list (else its entry and the enum can go), is no longer
+    // registered, and is replaced by a registered enum.
+    [Fact]
+    public async Task EverySupersededEnum_IsStillServedAndReplacedByARegisteredOne() {
+        var served = (await NameLists()).Where(l => l.Enum != null).Select(l => l.Enum!).ToHashSet();
+        Assert.All(TagVocabulary.Superseded, entry => {
+            Assert.True(served.Contains(entry.Key),
+                $"{entry.Key.Name} is in TagVocabulary.Superseded but no Navigation list serves it any more: remove the entry.");
+            Assert.DoesNotContain(entry.Key, TagVocabulary.Enums);
+            Assert.Contains(entry.Value, TagVocabulary.Enums);
+        });
     }
 }
