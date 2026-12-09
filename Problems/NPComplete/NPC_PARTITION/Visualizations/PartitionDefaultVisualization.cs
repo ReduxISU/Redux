@@ -31,6 +31,8 @@ class PartitionDefaultVisualization : IVisualization<PARTITION, API_SET> {
         foreach (UtilCollection e in sol) {
             groups.Add(e);
         }
+        // "{}" (no split exists) or anything else that is not two sides: there is no answer to draw (#817).
+        if (groups.Count != 2) return ec;
 
         foreach (var e in ec.data.list ?? []) {
             if (e.value is null) continue;

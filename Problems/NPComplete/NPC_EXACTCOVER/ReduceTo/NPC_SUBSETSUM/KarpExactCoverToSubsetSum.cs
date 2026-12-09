@@ -85,21 +85,30 @@ class KarpExactCoverToSubsetSum : IReduction<EXACTCOVER, SUBSETSUM> {
             }
         }
 
+        // The target is the number whose |X| base-d digits are all 1, and every set's number is at most that, so when the
+        // target fits Subset Sum's numbers (int) they all do. It grows as (|S|+1)^|X|, so a modest instance can pass it;
+        // that is refused with reduction_too_large rather than written out in floating point (#927).
+        System.Numerics.BigInteger target = (System.Numerics.BigInteger.Pow(d, reductionFrom.X.Count) - 1) / (d - 1);
+        if (target > int.MaxValue)
+            throw new ReductionTooLargeException(this, reducedSUBSETSUM.problemName,
+                $"Karp's encoding writes each set as a {reductionFrom.X.Count}-digit number in base {d} (|X| = {reductionFrom.X.Count}, |S| + 1 = {d}), "
+                + $"so the target would be {target:N0}, more than Subset Sum's largest number, {int.MaxValue:N0}.");
+
         List<string> subsetSumS = new List<string>();
-        double sum = 0;
         for (int j = 0; j < reductionFrom.S.Count; j++) {
+            long sum = 0, place = 1;
             for (int i = 0; i < reductionFrom.X.Count; i++) {
-                sum += e[j, i] * Math.Pow(d, i);
+                sum += e[j, i] * place;
+                place *= d;
             }
-            subsetSumS.Add(sum.ToString());
-            sum = 0;
+            subsetSumS.Add(sum.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        string K = ((Math.Pow(d, reductionFrom.X.Count) - 1) / (d - 1)).ToString();
+        string K = target.ToString(System.Globalization.CultureInfo.InvariantCulture);
         string instance = "({" + string.Join(",", subsetSumS) + "}," + K + ")";
 
         reducedSUBSETSUM.S = subsetSumS;
-        reducedSUBSETSUM.T = Int32.Parse(K);
+        reducedSUBSETSUM.T = (int)target;
         reducedSUBSETSUM.instance = instance;
 
         reductionTo = reducedSUBSETSUM;

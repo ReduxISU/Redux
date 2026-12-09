@@ -180,6 +180,55 @@ public class SUBSETSUM_Tests {
         Assert.Equal(reduction.reductionTo.T, roundTrip.T);
     }
 
+    // #817: a Subset Sum answer maps to the Partition split it stands for, which Partition's own verifier accepts.
+    [Theory]
+    [InlineData("({1,7,12,15},28)")]   // the default instance
+    [InlineData("({3,5,7},8)")]
+    public void SUBSETSUM_PartitionReduction_Maps_A_Solution_To_A_Split_Partition_Accepts(string instance) {
+        var reduction = new SubsetSumToPartitionReduction(instance);
+        string answer = new SubsetSumBruteForce().solve(reduction.reductionFrom);
+        Assert.NotEqual("{}", answer);
+        string split = reduction.mapSolutions(answer);
+        Assert.True(reduction.reductionTo.defaultVerifier.verify(reduction.reductionTo, split), $"{answer} -> {split}");
+    }
+
+    [Fact]
+    public void SUBSETSUM_PartitionReduction_Maps_The_Default_Answer_To_Its_Split() {
+        // S = {1,7,12,15}, T = 28, sum 35: Partition adds T+1 = 29 and sum-T+1 = 8; each side totals 36.
+        var reduction = new SubsetSumToPartitionReduction("({1,7,12,15},28)");
+        Assert.Equal("{(1,12,15,8),(7,29)}", reduction.mapSolutions("{1,12,15}"));
+    }
+
+    [Theory]
+    [InlineData("{}")]          // no subset found
+    [InlineData("{1,99}")]      // 99 is not in S
+    [InlineData("not a set")]
+    public void SUBSETSUM_PartitionReduction_Maps_A_Non_Answer_To_No_Split(string answer) {
+        var reduction = new SubsetSumToPartitionReduction("({1,7,12,15},28)");
+        Assert.Equal("{}", reduction.mapSolutions(answer));
+    }
+
+    // #927: Karp's encoding grows as (|S|+1)^|X|; past Subset Sum's int it is refused, not written in floating point.
+    [Fact]
+    public void SUBSETSUM_KarpExactCoverReduction_Refuses_A_Target_Past_Int() {
+        // |X| = 12, |S| + 1 = 7: the target (7^12 - 1) / 6 = 2,306,881,200 is past 2,147,483,647.
+        string tooLarge = "({1,2,3,4,5,6,7,8,9,10,11,12},{{1,2},{3,4},{5,6},{7,8},{9,10},{11,12}})";
+        var ex = Assert.Throws<ReductionTooLargeException>(() => new KarpExactCoverToSubsetSum(tooLarge));
+        Assert.Contains("2,306,881,200", ex.Message);
+        Assert.Equal("Subset Sum", ex.ProblemName);
+    }
+
+    [Fact]
+    public void SUBSETSUM_KarpExactCoverReduction_Writes_Exact_Integers_Just_Under_The_Limit() {
+        // |X| = 11: the target (7^11 - 1) / 6 = 329,554,457 fits, and every number is written as a plain integer.
+        string fits = "({1,2,3,4,5,6,7,8,9,10,11},{{1,2},{3,4},{5,6},{7,8},{9,10},{11}})";
+        var reduction = new KarpExactCoverToSubsetSum(fits);
+        Assert.Equal(329_554_457, reduction.reductionTo.T);
+        Assert.Equal("282475249", reduction.reductionTo.S[5]); // 7^10, the set {11}
+        Assert.DoesNotContain("E", reduction.reductionTo.instance);
+        Assert.Equal(reduction.reductionTo.T, new SUBSETSUM(reduction.reductionTo.instance).T);
+    }
+
     // -------------------------------------------------------------------------
     // FastApproximation — must never return a certificate that fails verification
     // -------------------------------------------------------------------------
