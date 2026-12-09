@@ -50,6 +50,17 @@ public class NoPlaceholder_Tests {
             "the problem uses a placeholder until one is added.");
     }
 
+    // #717: Traveling Salesperson shipped with an empty definition, which the frontends showed as a blank.
+    [Fact]
+    public void EveryProblemHasADefinition() {
+        var found = MetadataReflection.Instances
+            .Where(p => string.IsNullOrWhiteSpace(p.Value.problemDefinition) || string.IsNullOrWhiteSpace(p.Value.formalDefinition))
+            .Select(p => p.Key)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+        Assert.True(found.Count == 0, $"No problemDefinition or formalDefinition: {string.Join(", ", found)}.");
+    }
+
     [Fact]
     public void EveryProblemRefusesGarbage() {
         var found = ProblemProvider.Problems.Values
