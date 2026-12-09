@@ -69,7 +69,8 @@ public class RequestLimits_Endpoint_Tests : IClassFixture<SmallBodyLimitAppFacto
     [InlineData(1000, false)]
     public async Task ABodyWithNoSizeStated_IsRefusedOnceReadingPassesTheCap(int length, bool refused) {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
-            [RequestBodyLimit.MaxBytesKey] = SmallBodyLimitAppFactory.MaxBytes.ToString() }).Build();
+            [RequestBodyLimit.MaxBytesKey] = SmallBodyLimitAppFactory.MaxBytes.ToString()
+        }).Build();
         int readBytes = -1;
         var limit = new RequestBodyLimit(async ctx => {
             using var reader = new StreamReader(ctx.Request.Body);
