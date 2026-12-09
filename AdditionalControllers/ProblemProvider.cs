@@ -298,15 +298,16 @@ public class ProblemProvider : ControllerBase {
     /// public fields (e.g. <c>ARCSET.K</c>, the <c>UtilCollectionGraph.Nodes</c>/<c>Edges</c> fields) are emitted,
     /// matching the previous Newtonsoft.Json output which serialized public fields by default. Also writes the
     /// defaults a plain-IProblem problem inherits (<see cref="ProblemDefaultsJson"/>), the tag lists
-    /// (<see cref="TagListJson"/>) and every solver's and reduction's complexity group (<see cref="ComplexityGroupJson"/>).
+    /// (<see cref="TagListJson"/>), every solver's and reduction's complexity group (<see cref="ComplexityGroupJson"/>), and
+    /// every 64-bit integer as a string (<see cref="LongAsStringJson"/>).
     /// </summary>
     private static readonly JsonSerializerOptions ReflectedObjectJsonOptions =
-        ComplexityGroupJson.Apply(TagListJson.Apply(ProblemDefaultsJson.Apply(new() { IncludeFields = true })));
+        LongAsStringJson.Apply(ComplexityGroupJson.Apply(TagListJson.Apply(ProblemDefaultsJson.Apply(new() { IncludeFields = true }))));
 
     // The reduce endpoint's options, one object so GuiView.Options makes its copy once. No IncludeFields and no
     // ProblemDefaultsJson (the reduction is written through IReduction, as it always was), but the tag lists, as
     // every response that carries a tag has them beside its single field.
-    private static readonly JsonSerializerOptions ReduceJsonOptions = TagListJson.Apply(new() { WriteIndented = true });
+    private static readonly JsonSerializerOptions ReduceJsonOptions = LongAsStringJson.Apply(TagListJson.Apply(new() { WriteIndented = true }));
 
 #pragma warning disable CS8603 // Possible null reference return.
     static IProblem Problem(string name) {
