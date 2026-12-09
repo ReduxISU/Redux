@@ -126,6 +126,9 @@ public class WeightedMaxCliqueIndependent_Endpoint_Tests(AppFactory factory) : I
         }
     }
 
+    // A 1 ms limit races a search that takes tens of milliseconds, so either outcome may happen on a given machine
+    // (#1035): stopped, with a time_limit error, or finished, with the true optimum. What must never happen is the best
+    // clique found so far answered as the result. The clock-free unit tests cover the stopped path.
     [Fact]
     public async Task ExhaustiveSolveDeadline_ReturnsTimeLimitRatherThanCertificate() {
         using var timed = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
@@ -134,8 +137,13 @@ public class WeightedMaxCliqueIndependent_Endpoint_Tests(AppFactory factory) : I
                 [ComputeLimits.TimeLimitKey] = "0.001", [ComputePrecheck.MarginKey] = "0"
             })));
         using var client = timed.CreateClient();
-        string input = IndependentCliqueGraph.Generate(new Random(860), 20, 1, 1).Input();
-        using var response = await client.PostAsJsonAsync($"/ProblemProvider/solve?solver={SolverNames[0]}", input, TestContext.Current.CancellationToken);
+        var graph = IndependentCliqueGraph.Generate(new Random(860), 20, 1, 1);
+        using var response = await client.PostAsJsonAsync($"/ProblemProvider/solve?solver={SolverNames[0]}", graph.Input(), TestContext.Current.CancellationToken);
+        if (response.StatusCode == HttpStatusCode.OK) {
+            string certificate = (await response.Content.ReadFromJsonAsync<string>(TestContext.Current.CancellationToken))!;
+            Assert.Equal(graph.Optimum(), graph.CheckCertificate(certificate));
+            return;
+        }
         await Error(response, HttpStatusCode.UnprocessableEntity, "time_limit");
     }
 

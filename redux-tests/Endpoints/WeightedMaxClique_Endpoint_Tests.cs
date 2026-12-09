@@ -84,6 +84,9 @@ public class WeightedMaxClique_Endpoint_Tests : IClassFixture<AppFactory> {
         Assert.Equal("Weighted Maximum Clique Solution Verifier", body.GetProperty("defaultVerifier").GetProperty("verifierName").GetString());
     }
 
+    // A 1 ms limit races a search that takes tens of milliseconds, so either outcome may happen on a given machine
+    // (#1035): stopped, with a time_limit error, or finished, with the true verdict. What must never happen is a verdict
+    // from an unfinished search. ReduxTimer_NeverReturnsAnIncumbentCertificate covers the stopped path without a clock.
     [Fact]
     public async Task Verify_TimeLimitReturnsErrorRatherThanOptimalityProof() {
         using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
@@ -92,6 +95,11 @@ public class WeightedMaxClique_Endpoint_Tests : IClassFixture<AppFactory> {
         var body = new { ProblemInstance = WeightedMaxCliqueVerifier_Tests.IsolatedInstance(20), Certificate = "({v0},1)" };
         var response = await client.PostAsJsonAsync("/ProblemProvider/verify?verifier=weightedmaxcliqueoptimalityverifier", body,
             TestContext.Current.CancellationToken);
+        if (response.StatusCode == HttpStatusCode.OK) {
+            // Every vertex weighs 1 and none are joined, so {v0} at weight 1 is optimal.
+            Assert.Equal("True", await response.Content.ReadFromJsonAsync<string>(TestContext.Current.CancellationToken));
+            return;
+        }
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         JsonElement error = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         Assert.Equal("time_limit", error.GetProperty("error").GetString());
