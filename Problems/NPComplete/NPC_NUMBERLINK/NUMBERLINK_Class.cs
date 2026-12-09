@@ -29,7 +29,9 @@ class NUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifier, Dum
 
     public const string InstanceGrammar = "N semicolon (or newline) separated rows of M comma separated non-negative numbers, 0 representing an empty space. Each non-zero number must appear exactly twice.";
 
-    private static readonly string _defaultInstance = "1,0,0,2,3;\n0,0,0,4,0;\n0,0,4,0,0;\n0,2,3,0,5;\n0,1,5,0,0;";
+    // 7x7, 5 pairs, unique solution. Propagation alone cannot finish it (the constraint solver must branch),
+    // while plain backtracking visits ~2.2 million nodes and brute force is hopeless (~10^23 candidates).
+    private static readonly string _defaultInstance = "0,0,0,0,0,0,0;\n0,0,0,0,0,1,0;\n0,0,2,0,0,0,0;\n0,0,0,0,0,0,0;\n2,0,3,0,0,0,0;\n4,0,1,0,5,4,3;\n0,0,0,0,0,0,5;";
 
     private static readonly char[] RowSeparators = { ';', '\n', '\r' };
 

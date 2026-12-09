@@ -8,7 +8,7 @@ class NumberlinkVerifier : IVerifier<NUMBERLINK> {
 
     public const string CertificateGrammar = "Same layout as the instance (rows separated by semicolons or newlines, cells by commas). Every cell is its path number followed by one letter: R, L, U or D (the direction of the next cell on that path) or F (this cell is the finishing endpoint of the path). Every cell must be filled.";
 
-    public const string CertificateExample = "1D,2D,2L,2L,3D;\n1D,2D,4D,4L,3D;\n1D,2D,4F,3D,3L;\n1D,2F,3F,3L,5D;\n1R,1F,5F,5L,5L;";
+    public const string CertificateExample = "2D,2L,2L,2L,2L,2L,2L;\n2D,1D,1L,1L,1L,1L,2U;\n2D,1D,2R,2R,2R,2R,2U;\n2D,1D,3R,3R,3R,3R,3D;\n2F,1D,3U,4R,4R,4D,3D;\n4D,1R,1F,4U,5D,4F,3F;\n4R,4R,4R,4U,5R,5R,5F;";
 
     // --- Fields ---
     public string verifierName { get; } = "Numberlink Path Verifier";
