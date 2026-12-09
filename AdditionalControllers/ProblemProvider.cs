@@ -447,9 +447,9 @@ public class ProblemProvider : ControllerBase {
     private static Exception Unwrap(Exception ex) =>
         ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
 
-    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error we translate to HTTP 400.</summary>
+    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error, or other input refused as it is, that we translate to HTTP 400.</summary>
     private static bool IsParseError(Exception ex) =>
-        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException;
+        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException or ReductionTooLargeException;
 
     private static bool IsExactSearchLimitError(Exception ex) =>
         Unwrap(ex) is ExactSearchLimitExceededException;
@@ -484,6 +484,13 @@ public class ProblemProvider : ControllerBase {
                                            r.Reduction, r.ExpectedFormat, r.Received, r.Message, r.ProblemName),
         CertificateParseException c => ParseErrorBody("certificate_parse_error",
                                            c.Problem.problemName, c.Problem.certificateFormat, c.Received, c.Message),
+        ReductionTooLargeException t => new {
+            error = "reduction_too_large",
+            reduction = t.Reduction.GetType().Name,
+            problem = t.ProblemName,
+            detail = t.Message,
+            hint = "Try a smaller instance, or a different reduction path.",
+        },
         _ => throw ex,
     };
 

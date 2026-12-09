@@ -93,7 +93,24 @@ class SubsetSumToPartitionReduction : IReduction<SUBSETSUM, PARTITION> {
         return reducedPARTITION;
     }
 
+    // S became S + {T+1, sum-T+1}, so each side of a split must total sum+1. A subset A of S that sums to T maps to the
+    // split A + {sum-T+1} | (S - A) + {T+1}, in PartitionBruteForce's form "{(..),(..)}" (#817). An answer that isn't
+    // drawn from S, such as "{}" (none found), maps to Partition's "{}".
     public string mapSolutions(string problemFromSolution) {
-        return reductionTo.S[0];
+        List<string> chosen;
+        try {
+            chosen = new SPADE.UtilCollection(problemFromSolution).ToList().Select(x => x.ToString()).ToList();
+        } catch {
+            return "{}";
+        }
+        var rest = new List<string>(reductionFrom.S);
+        foreach (string number in chosen)
+            if (!rest.Remove(number))
+                return "{}";
+        if (chosen.Count == 0)
+            return "{}";
+        int n = reductionTo.S.Count;
+        string forChosen = reductionTo.S[n - 1], forRest = reductionTo.S[n - 2];
+        return "{(" + string.Join(",", chosen.Append(forChosen)) + "),(" + string.Join(",", rest.Append(forRest)) + ")}";
     }
 }
