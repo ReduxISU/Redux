@@ -134,6 +134,15 @@ public class DFA_Tests {
     // Solver
     // -------------------------------------------------------------------------
 
+    // #896: an empty input accepted by an accepting start state answers the one-state run, which the verifier takes.
+    [Fact]
+    public void DFA_Solver_Empty_Input_Answer_Is_A_Certificate() {
+        DFA dfa = new DFA("(({1,2},{a},{(1,a,2)},1,{1}),ε)");
+        string result = new DFASolver().solve(dfa);
+        Assert.Equal("1", result);
+        Assert.True(new DFAVerifier().verify(dfa, result), result);
+    }
+
     [Fact]
     public void DFA_Solver_Accepts_Valid_Input() {
         // Input "a" → 1 →a→ 2 (accept state)
