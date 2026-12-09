@@ -1,4 +1,4 @@
-﻿using API.Interfaces;
+using API.Interfaces;
 
 using API.Problems.NPComplete.NPC_SAT3;
 
@@ -9,7 +9,7 @@ class Sat3BacktrackingSolver : ISolver<SAT3> {
 
     // --- Fields ---
     public string solverName { get; } = "3SAT Backtracking";
-    public string solverDefinition { get; } = "This is a O(2^n) solution algorithm for the 3SAT problem which implements a back tracking algorithm to find an exact assignment boolean assignment of variables to satisfy the problem instance.";
+    public string solverDefinition { get; } = "Depth-first backtracking: assigns the variables one at a time, in the order they first appear, trying True before False, and backs up as soon as a clause has all its literals false. It finds a satisfying assignment whenever one exists, in O(2^n) time in the worst case.";
     public string source { get; } = "";
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "David Lindeman", "Kaden Marchetti" };
@@ -27,147 +27,72 @@ class Sat3BacktrackingSolver : ISolver<SAT3> {
     public Sat3BacktrackingSolver() {
     }
 
-
-
+    // #716: this replaces a best-first search that counted variables by their last character (so x1 and y1 were one)
+    // and kept weights keyed inconsistently. It reads the clause strings, which stay right even when a reduction sets
+    // them directly.
     public string solve(SAT3 sat3) {
-        Dictionary<string, bool>? solution = findSolution(sat3);
-
-        if (timerHasExpired) return SolveRun.TimedOutAnswer;
-        if (solution == null) {
+        // Variables in order of first appearance; each clause as (variable index, negated) pairs.
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        var names = new List<string>();
+        var clauses = new List<(int Var, bool Negated)[]>();
+        foreach (List<string> clause in sat3.clauses) {
+            var literals = new List<(int, bool)>();
+            foreach (string literal in clause) {
+                string text = literal.Trim();
+                bool negated = text.StartsWith('!');
+                string name = negated ? text[1..].Trim() : text;
+                if (name.Length == 0) continue;
+                if (!index.TryGetValue(name, out int v)) {
+                    v = names.Count;
+                    index[name] = v;
+                    names.Add(name);
+                }
+                literals.Add((v, negated));
+            }
+            clauses.Add(literals.ToArray());
+        }
+        if (names.Count == 0 || clauses.Any(c => c.Length == 0)) {
             return "No Solution";
         }
 
-        // fill in any variables the backtracker left unassigned
-        foreach (string literal in sat3.literals) {
-            string varName = literal.TrimStart('!');
-            if (!solution.ContainsKey(varName)) {
-                // value doesn't matter, choose false
-                solution[varName] = false;
-            }
-        }
+        // The clauses each variable appears in, so an assignment checks only those.
+        var occurs = new List<int>[names.Count];
+        for (int v = 0; v < names.Count; v++) occurs[v] = new List<int>();
+        for (int c = 0; c < clauses.Count; c++)
+            foreach (int v in clauses[c].Select(l => l.Var).Distinct())
+                occurs[v].Add(c);
 
-        string solutionString = "(";
-        foreach (KeyValuePair<string, bool> kvp in solution) {
-            solutionString = solutionString + kvp.Key + ":" + kvp.Value.ToString() + ",";
+        // -1 unassigned, 0 False, 1 True. tried[k] counts the values variable k has tried at this point in the search.
+        var value = new int[names.Count];
+        Array.Fill(value, -1);
+        var tried = new int[names.Count];
+        int k = 0;
+        while (k >= 0) {
+            if (timerHasExpired) return SolveRun.TimedOutAnswer;
+            if (k == names.Count) {
+                return "(" + string.Join(",", names.Select((name, v) => $"{name}:{value[v] == 1}")) + ")";
+            }
+            if (tried[k] == 2) {
+                // Both values fail under the assignments before k: back up.
+                tried[k] = 0;
+                value[k] = -1;
+                k--;
+                continue;
+            }
+            value[k] = tried[k] == 0 ? 1 : 0;   // True first, then False
+            tried[k]++;
+            if (!occurs[k].Any(c => Falsified(clauses[c], value)))
+                k++;
         }
-        solutionString = solutionString.TrimEnd(',');
-        solutionString += ")";
-        return solutionString;
+        return "No Solution";
     }
 
-    // Return type varies
-    public Dictionary<string, bool>? findSolution(SAT3 sat3) {
-        ////O(n!)
-        // while(!solutionFound && !satQueue.isEmpty()):
-        // 	var = varQueue.pop() //O(1)
-        // 	if(var != null):
-        // 		//O(1+n*2)
-        // 		//create new satNode with var.truthVal = true, evaluate the statement and update the neccisary variables then if the solution is still valid push it to satQueue
-        // 		//create new satNode with var.truthVal = false, evaluate the statement and update the neccisary variables then if the solution is still valid push it to satQueue
-        // 		//prioritize evaluating depth over breadth
-        // 		//when evaluating statements if any evaluate to true set solution equal to the satNode and set solutionFound to True (exiting the loop)
-        // 		//a potential pruning function would be to prioritize any variable that is alone in a statement and evaluating that to its required value (ex (y) must evaluate to true)
-        // 		//to resolve cases where there are two contradicting statements ex (y), (!y) always choose the first statment to satisfy before evaluating the whole expression
-        // 		//this pruning function would attempt to imediatly evaluate the first standalone expression as the next node (after current processing is done)
-
-        //CATCHES INVALID INPUTS
-        // A single literal such as (x1) is still a satisfiable formula (#623), so only an
-        // empty formula is rejected here.
-        if (sat3.literals.Count < 1) {
-            // Console.WriteLine("No literals provided");
-            return null;
+    // True when every literal of the clause is assigned and false.
+    private static bool Falsified((int Var, bool Negated)[] clause, int[] value) {
+        foreach (var (v, negated) in clause) {
+            if (value[v] == -1) return false;
+            if ((value[v] == 1) != negated) return false;
         }
-
-        bool solutionFound = false;
-        PriorityQueue<SAT3PQObject, int> satPQ = new PriorityQueue<SAT3PQObject, int>();
-        Dictionary<string, bool>? solution = null;
-
-        int totalNumberOfVariables = findVariables(sat3.literals);
-
-
-        // string var;
-        SAT3PQObject curSat;
-        int eval;
-
-        //add initial SAT3 to PQ
-        curSat = new SAT3PQObject(sat3, 0, totalNumberOfVariables);
-        // Console.WriteLine("curSat's nextVar after init : " + curSat.nextVar);
-        curSat.initVarWeights();
-        curSat.removeDuplicatesFromClauses();
-        satPQ.Enqueue(curSat, curSat.getPQWeight());
-
-        //O(n!)
-        while (!solutionFound && satPQ.Count > 0) {
-            if (timerHasExpired) return null; // #935: stop at the time limit; solve() reports the stop
-            curSat = satPQ.Dequeue();
-            // Console.WriteLine("curSat's nextVar is : " + curSat.nextVar);
-            List<SAT3PQObject> childSATs = curSat.createSATChildren(curSat.depth, totalNumberOfVariables); //ADD VARIABLE TO INPUT
-            foreach (SAT3PQObject childSAT in childSATs) {
-                //Invalid statements are evaluated upon creation and returned as null
-                if (childSAT != null) {
-                    eval = evaluateBooleanExpression(childSAT.SATState.clauses);
-                    if (eval == 0) {
-                        //undecided
-                        satPQ.Enqueue(childSAT, childSAT.getPQWeight());
-                    } else if (eval == 1) {
-                        //satisfiable
-                        //WRITE ASSIGNMENTS OF VARIABLES
-                        solutionFound = true;
-                        solution = childSAT.varStates;
-                        break; //SOLUTION FOUND EXIT FOR EACH
-                    }
-                }
-                //else unsolvable therefore dont add
-            }
-        }
-        return solution;
-    }
-
-    //Takes in a new SATState with boolean values written to the states and evaluates them
-    //Invalid expressions are filtered at the creation of the expressions and do not make it to this point of the process
-    //Returns 0 if undecided
-    //Returns 1 if satisfiable
-    private int evaluateBooleanExpression(List<List<string>> boolExp) {
-        //Check for satisfiablility
-        int retVal = 0;
-        if (boolExp.Count == 1 && string.IsNullOrEmpty(boolExp[0][0])) {
-            retVal = 1;
-        }
-
-        //variables for looping through boolExp
-        int index = 0;
-        string exp;
-        //evaluates the string representation of each clause, if the expression is empty then it is unsatisfiable
-        while (retVal == 0 && index < boolExp.Count) {
-            exp = "";
-            foreach (string clause in boolExp[index]) {
-                exp += clause;
-            }
-
-            // Console.WriteLine(exp);
-            if (exp.Equals("()")) {
-                retVal = -1;
-            }
-            index++;
-        }
-
-        //If it is not satisfiable or unsolvable it must be undecided
-        return retVal;
-    }
-
-
-    //code that generates the variable priority queue
-    //modifies the priority value so it sorts high to low
-    private int findVariables(List<string> literals) {
-        Dictionary<string, int> numbVars = new Dictionary<string, int>();
-        int count = 0;
-        foreach (string literal in literals) {
-            if (!numbVars.ContainsKey(literal[literal.Length - 1].ToString())) {
-                numbVars.Add(literal[literal.Length - 1].ToString(), 1);
-                count++;
-            }
-        }
-
-        return count;
+        return true;
     }
 }

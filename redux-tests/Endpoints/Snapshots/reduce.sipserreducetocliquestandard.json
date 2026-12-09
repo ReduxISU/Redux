@@ -363,7 +363,7 @@
     ],
     "defaultSolver": {
       "solverName": "3SAT Backtracking",
-      "solverDefinition": "This is a O(2^n) solution algorithm for the 3SAT problem which implements a back tracking algorithm to find an exact assignment boolean assignment of variables to satisfy the problem instance.",
+      "solverDefinition": "Depth-first backtracking: assigns the variables one at a time, in the order they first appear, trying True before False, and backs up as soon as a clause has all its literals false. It finds a satisfying assignment whenever one exists, in O(2^n) time in the worst case.",
       "source": "",
       "sourceFile": "Problems/NPComplete/NPC_SAT3/Solvers/Sat3BacktrackingSolver.cs",
       "contributors": [
@@ -410,7 +410,7 @@
       ],
       "solver": {
         "solverName": "3SAT Backtracking",
-        "solverDefinition": "This is a O(2^n) solution algorithm for the 3SAT problem which implements a back tracking algorithm to find an exact assignment boolean assignment of variables to satisfy the problem instance.",
+        "solverDefinition": "Depth-first backtracking: assigns the variables one at a time, in the order they first appear, trying True before False, and backs up as soon as a clause has all its literals false. It finds a satisfying assignment whenever one exists, in O(2^n) time in the worst case.",
         "source": "",
         "sourceFile": "Problems/NPComplete/NPC_SAT3/Solvers/Sat3BacktrackingSolver.cs",
         "contributors": [
