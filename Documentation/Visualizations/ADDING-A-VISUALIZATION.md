@@ -2,6 +2,7 @@
 
 This guide is for contributors who want a Redux problem to draw a picture, and for solvers and reductions that want to animate one. It explains the model, then walks through DFA end to end.
 
+- **New here?** Start with [GETTING-STARTED.md](GETTING-STARTED.md): run the backend and frontend, see a picture, and the edit → check loop.
 - To see what each picture type looks like and what it needs, read [PICTURE-TYPES.md](PICTURE-TYPES.md).
 - To port the mockups into the frontends, or to see what the backend has and what is still planned, read [README.md](README.md).
 - To write a visualization by hand that uses none of the picture types, read §8.

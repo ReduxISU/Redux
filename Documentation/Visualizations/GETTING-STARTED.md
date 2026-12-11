@@ -1,0 +1,99 @@
+# Getting started: see your first picture
+
+This page gets you from a fresh clone to a problem drawing its picture and playing its solver step
+by step, on your own computer. It covers setup and the edit → check loop only. *What* to write is in
+[ADDING-A-VISUALIZATION.md](ADDING-A-VISUALIZATION.md); this page points you to the right section of it.
+
+You need two repositories running side by side: **Redux** (this one, the backend, which describes the
+pictures) and **Redux_Frontend** (which draws them). Redux_GUI does not draw the new pictures.
+
+## 1. Install (once)
+
+| Tool | Version | Check with |
+|---|---|---|
+| .NET SDK | 10 | `dotnet --version` |
+| Node.js | 24 or newer | `node --version` |
+| Git | any recent | `git --version` |
+
+An editor with C# support (VS Code with the C# Dev Kit, Visual Studio, or Rider) helps but is not required.
+
+## 2. Get both repositories on the same version
+
+```sh
+git clone https://github.com/ReduxISU/Redux.git
+git clone https://github.com/ReduxISU/Redux_Frontend.git
+```
+
+Then check out the matching branch (or tag) in **both**, for example:
+
+```sh
+cd Redux          && git checkout study/new-viz && cd ..
+cd Redux_Frontend && git checkout study/new-viz && cd ..
+```
+
+The two must match: a frontend from another branch may not draw what this backend sends.
+
+## 3. Start the backend (terminal 1)
+
+```sh
+cd Redux
+dotnet run --project API.csproj --launch-profile API
+```
+
+Wait for `Now listening on: http://0.0.0.0:27000`. Leave it running. Check it in a browser:
+<http://localhost:27000/Navigation/Batch/allProblems> should return a list of problem names.
+
+## 4. Start the frontend (terminal 2)
+
+```sh
+cd Redux_Frontend
+cp .env.example .env.local
+```
+
+Open `.env.local`, put a `#` in front of the `REDUX_BASE_URL=https://redux.isu.edu/...` line, and
+remove the `#` from the `REDUX_BASE_URL=http://localhost:27000/` line. Then:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open <http://localhost:3000>. Pick any problem that already has a picture (Clique, for example), press
+**Solve**, and play the steps. If that works, your setup is done.
+
+## 5. The loop: edit, restart, look, test
+
+1. **Edit** the problem's visualization or solver (what to write: guide §4 for a picture, §5 for steps).
+2. **Restart the backend**: in terminal 1 press `Ctrl+C`, then run the `dotnet run` line again.
+   The frontend does not need restarting; just reload the page.
+3. **Look**: open your problem. The **Picture** dropdown lists every picture the problem has, each with
+   its picture type as a chip. Choose yours, press **Solve**, and step through the run.
+   - The picture appears but **Solve** shows only the final answer? Your solver isn't recording yet, or
+     its answer shape doesn't match the picture's (guide §5.1).
+   - The picture is missing from the dropdown? Check that your class implements the picture's interface
+     and that the backend restarted without errors (terminal 1).
+4. **Test** (from the Redux folder, with the backend stopped or in another terminal):
+
+   ```sh
+   dotnet test redux-tests --filter "FullyQualifiedName~PackingFrames"   # your picture type's tests
+   dotnet test redux-tests --filter "FullyQualifiedName~SolverReplay"    # every recording solver
+   ```
+
+   Replace `PackingFrames` with your picture type (`GraphFrames`, `BoardFrames`, …; the files are in
+   `redux-tests/Endpoints/`). Guide §4.4 says how to add your problem to them.
+
+## 6. When something goes wrong
+
+| What you see | Likely cause |
+|---|---|
+| Frontend shows real problems but not your change | `.env.local` still points at `redux.isu.edu`, not `localhost:27000` |
+| `dotnet run` says the port is in use | The backend is already running in another terminal |
+| Build error naming `StepShape` | Your picture's interface needs its answer shape (guide §4.2) |
+| The run stops with "(n not shown)" | Normal: long runs are capped at 150 steps (guide §5.4) |
+| The picture shows a wrong answer, but tests pass | Tell us: that is a bug worth reporting |
+
+## 7. Where to go next
+
+- [ADDING-A-VISUALIZATION.md](ADDING-A-VISUALIZATION.md): the full guide, with a worked DFA example (§7)
+  and a pull-request checklist (§9).
+- [PICTURE-TYPES.md](PICTURE-TYPES.md): every picture type, what it draws, and which problems use it.
