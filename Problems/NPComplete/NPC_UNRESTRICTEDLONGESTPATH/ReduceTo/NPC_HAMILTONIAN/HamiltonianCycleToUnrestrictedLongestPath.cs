@@ -10,7 +10,7 @@ class HamiltonianCycleToUnrestrictedLongestPath : IReduction<HAMILTONIAN, UNREST
         "Splits one vertex into two copies, attaches a leaf to each copy, and asks for a path through every output vertex.";
     public string source { get; } = "Vertex-splitting construction with a proof in both directions.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors { get; } = Array.Empty<string>();
+    public string[] contributors { get; } = { "Alice Giola", "Sadman Hasan", "Javier Rodriguez Lopez" };
     public ReductionCost cost { get; } = ReductionCost.Linear;
     public ReductionType reductionType { get; } = ReductionType.LocalReplacement;
     public ReductionComplexityBucket complexityBucket { get; } = ReductionComplexityBucket.Polynomial;
