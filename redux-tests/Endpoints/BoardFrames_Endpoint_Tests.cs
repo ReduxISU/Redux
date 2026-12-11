@@ -370,7 +370,7 @@ public class BoardFrames_Endpoint_Tests : IClassFixture<AppFactory> {
     }
 
     [Theory]
-    [InlineData("sudokuvisualization", "1,0,0,0;0,0,3,0;0,4,0,0;0,0,0,2")]
+    [InlineData("sudokuvisualization", "1,0,0;0,0,3;0,4,0")] // 3 rows: not a perfect square (#1108 made 4 x 4 valid)
     [InlineData("sudokuvisualization", "0,0,0,1,0,0,2,0,3;0,2,0,0,4,0,5,0,6")]
     [InlineData("nqueensvisualization", "-1")]
     [InlineData("nqueensvisualization", "four")]

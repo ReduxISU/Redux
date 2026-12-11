@@ -19,7 +19,7 @@ namespace API.Problems.NPComplete.NPC_SUDOKU.Visualizations;
 [LegacyVisualizationType(VisualizationType.Unimplemented)]
 class SudokuVisualization : IVisualization<SUDOKU, API_TableJSON>, IBoardVisualization<SUDOKU> {
     public string visualizationName { get; } = "Sudoku Visualization";
-    public string visualizationDefinition { get; } = "Draws the 9 x 9 grid as a table, rows and columns numbered from 1. The clues stand as given; once solved, every square the solver filled in is shown in the Solution color.";
+    public string visualizationDefinition { get; } = "Draws the n x n grid as a table, rows and columns numbered from 1. The clues stand as given; once solved, every square the solver filled in is shown in the Solution color.";
     public string source { get; } = "TODO";
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "Eric Hill", "Michael Trosper" };
@@ -30,7 +30,7 @@ class SudokuVisualization : IVisualization<SUDOKU, API_TableJSON>, IBoardVisuali
     BoardSpec IBoardVisualization<SUDOKU>.Describe(SUDOKU problem) => Spec(problem);
     BoardCells IBoardVisualization<SUDOKU>.ParseAnswer(SUDOKU problem, string answer) => ParseGrid(answer);
 
-    /// <summary>The instance as the Board picture describes it: a 9 x 9 board with boxes of 3, labelled from 1, and its clues.</summary>
+    /// <summary>The instance as the Board picture describes it: an n x n board with boxes of √n, labelled from 1, and its clues.</summary>
     internal static BoardSpec Spec(SUDOKU problem) {
         int n = problem.grid.Length;
         var clues = new List<BoardClue>();
