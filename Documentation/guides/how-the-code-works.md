@@ -25,7 +25,7 @@ Each of those five things is one C# class that implements one interface. You add
 | Folder | What is in it |
 | --- | --- |
 | [Problems/](../../Problems/) | Every problem, one folder per problem. Split into [NPComplete/](../../Problems/NPComplete/) (folders named `NPC_<NAME>`, the main set), [NPHard/](../../Problems/NPHard/) (`NPH_<NAME>`), and [P/](../../Problems/P/) (`P_<NAME>`). The folder is a filing convention only. What actually decides a problem's class is the `complexityClass` it declares in its own code. |
-| [Interfaces/](../../Interfaces/) | The five interfaces, the small "enum" lists used for metadata (such as `ComplexityClass`, `ReductionCost`, `SolverType`), the parse exceptions, graph helpers, and the JSON shapes the API returns. |
+| [Interfaces/](../../Interfaces/) | The five interfaces, the small "enum" lists used for metadata (such as `ComplexityClass`, `ReductionCost`, `SolverType`; each value carries its label and plain-words description in a `[Display]` attribute, see [TagVocabulary.cs](../../Interfaces/TagVocabulary.cs), served to clients at `GET /Navigation/TagVocabulary`), the parse exceptions, graph helpers, and the JSON shapes the API returns. |
 | [AdditionalControllers/](../../AdditionalControllers/) | The API itself: [ProblemProvider.cs](../../AdditionalControllers/ProblemProvider.cs) (solve, verify, reduce, visualize) and [Navigation/](../../AdditionalControllers/Navigation/) (listing what exists). |
 | [ProblemTemplate/](../../ProblemTemplate/) | The code that generates starter files, plus the template text files in [Templates/](../../ProblemTemplate/Templates/). |
 | [redux-tests/](../../redux-tests/) | All the tests. |
