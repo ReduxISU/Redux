@@ -21,8 +21,8 @@ namespace redux_tests;
 // ComplexityClass declaration to make the failure disappear. ***
 [Trait("Category", "Metadata")]
 public class ReductionValidity_Tests {
-    // Explicit rank table — deliberately NOT the enum's ordinal position (ComplexityClass
-    // declares NPHard after NPComplete, which would rank them differently by ordinal even
+    // Explicit rank table — deliberately NOT the enum's value (ComplexityClass gives NPHard
+    // a higher bit than NPComplete, which would rank them differently by value even
     // though they're the same "hard" tier and no violation should be flagged between them
     // in either direction).
     //
@@ -36,7 +36,11 @@ public class ReductionValidity_Tests {
     // P-Complete sits with P: it is a subset of P. The other classes added with it (co-NP, co-NP-Complete,
     // BPP, #P, #P-Complete, APX, APX-Complete) are not on this one line either: co-NP is not known to be
     // above or below NP, #P counts rather than decides, and APX is about approximation. So they are left
-    // out, like the quantum classes, until this check learns a partial order (Redux#1109).
+    // out, like the quantum classes, until this check learns a partial order.
+    //
+    // A problem may declare several classes (Redux#1109), e.g. NPHard | APXComplete. Each endpoint is ranked
+    // by its one class on this line (ComplexityClassRules.PNpClass; ComplexityClassSet_Tests makes sure there
+    // is at most one), and its other classes are ignored. An endpoint with no class on this line is skipped.
     private static readonly Dictionary<ComplexityClass, int> Rank = new() {
         [ComplexityClass.P] = 0,
         [ComplexityClass.PComplete] = 0,
@@ -65,10 +69,10 @@ public class ReductionValidity_Tests {
     }
 
     // Resolves a reduction class name to its IReduction<,> generic type args, then looks
-    // up each endpoint's declared ComplexityClass via MetadataReflection.Instances (the
+    // up each endpoint's declared P/NP-line ComplexityClass via MetadataReflection.Instances (the
     // typed enum, not the pre-stringified fromComplexity/toComplexity on ReductionEdge —
     // avoids a string round-trip). Returns false if either endpoint's rank is undefined
-    // (Unclassified, an unranked quantum class, or the type couldn't be resolved/instantiated at all).
+    // (no class on the P/NP line, e.g. Unclassified or quantum only, or the type couldn't be resolved/instantiated at all).
     private static bool TryGetEndpointRanks(
         string reductionClassName,
         out ComplexityClass fromClass,
@@ -92,8 +96,10 @@ public class ReductionValidity_Tests {
         if (!MetadataReflection.Instances.TryGetValue(fromName, out var fromInstance)) return false;
         if (!MetadataReflection.Instances.TryGetValue(toName, out var toInstance)) return false;
 
-        fromClass = fromInstance.complexityClass;
-        toClass = toInstance.complexityClass;
+        if (ComplexityClassRules.PNpClass(fromInstance.complexityClass) is not { } fromOnLine) return false;
+        if (ComplexityClassRules.PNpClass(toInstance.complexityClass) is not { } toOnLine) return false;
+        fromClass = fromOnLine;
+        toClass = toOnLine;
 
         if (!Rank.TryGetValue(fromClass, out fromRank)) return false;
         if (!Rank.TryGetValue(toClass, out toRank)) return false;

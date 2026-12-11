@@ -7,9 +7,9 @@ using API.Interfaces;
 // / visualization navigation (#317/#318/#331); those endpoints were converted earlier,
 // this closes the gap for the problem-listing endpoints.
 //
-// A problem's complexity class is DECLARED (IProblem.complexityClass), not derived from
-// its namespace. The namespace (API.Problems.<Folder>.<ProblemFolder>) used to be treated
-// as the source of truth, but Problems/NPComplete/ misfiles at least a dozen entries (six
+// A problem's complexity classes are DECLARED (IProblem.complexityClass, a tag set since
+// Redux#1109), not derived from its namespace. The namespace (API.Problems.<Folder>.<ProblemFolder>)
+// used to be treated as the source of truth, but Problems/NPComplete/ misfiles at least a dozen entries (six
 // are actually P, one is NP (not NP-complete), five are quantum query-complexity promise
 // problems that aren't classical-hierarchy citizens at all) — the folder is a filing
 // convention, not a correctness claim. See ComplexityClassCatalog below.
@@ -19,21 +19,26 @@ using API.Interfaces;
 // old top-level directory scan. That namespace-shape filter is still correct and is kept
 // as-is — only the complexity-class *value* changed from derived to declared.
 
-// className -> declared ComplexityClass's wire value. Built by instantiating every
-// reflected problem type inside a per-type try/catch, exactly like
+// className -> every declared ComplexityClass wire value, in enum order (Tags.Names), and the
+// deprecated single value (the first of them, Tags.First), the same pair SolverTypeCatalog
+// keeps for solver types. Never ComplexityClass.ToString(), which joins a [Flags] value as
+// "NPHard, APXComplete". Built by instantiating every reflected problem type inside a
+// per-type try/catch, exactly like
 // VisualizationTypeCatalog (Nav_Visualizations.cs) and Nav_Batch.cs's InfoJson: one
 // problem with a throwing/missing default constructor must not take down navigation
 // at startup. Deliberately Lazy<>, never a static readonly field initializer that
 // eagerly instantiates every problem type, for the same reason.
 internal static class ComplexityClassCatalog {
-    internal static readonly Lazy<Dictionary<string, string>> ByClassName = new(Build);
+    internal static readonly Lazy<Dictionary<string, List<string>>> AllByClassName = new(Build);
+    internal static readonly Lazy<Dictionary<string, string>> ByClassName = new(() =>
+        AllByClassName.Value.ToDictionary(kv => kv.Key, kv => kv.Value[0], StringComparer.OrdinalIgnoreCase));
 
-    private static Dictionary<string, string> Build() {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, List<string>> Build() {
+        var result = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var (_, type) in ProblemProvider.Problems) {
             try {
                 if (Activator.CreateInstance(type) is IProblem instance)
-                    result[type.Name] = instance.complexityClass.ToString();
+                    result[type.Name] = Tags.Names(instance.complexityClass);
             } catch {
                 // Skip a problem that can't be default-constructed instead of
                 // failing the whole catalog. It falls back to Unclassified at the
@@ -47,7 +52,10 @@ internal static class ComplexityClassCatalog {
 internal static class ProblemNavigationData {
     internal class ProblemEntry {
         public string className { get; set; } = "";
+        // Deprecated single value: the first of complexityClasses (Tags.First).
         public string complexityClass { get; set; } = "";
+        // Every declared class, in enum order (Tags.Names).
+        public List<string> complexityClasses { get; set; } = new();
     }
 
     // Built once from reflected problem types.
@@ -65,11 +73,13 @@ internal static class ProblemNavigationData {
             int i = Array.IndexOf(ns, "Problems");
             if (i < 0 || ns.Length != i + 3) continue;
 
+            var classes = ComplexityClassCatalog.AllByClassName.Value.TryGetValue(type.Name, out var cc)
+                ? cc
+                : new List<string> { nameof(ComplexityClass.Unclassified) };
             entries.Add(new ProblemEntry {
                 className = type.Name,
-                complexityClass = ComplexityClassCatalog.ByClassName.Value.TryGetValue(type.Name, out var cc)
-                    ? cc
-                    : nameof(ComplexityClass.Unclassified),
+                complexityClass = classes[0],
+                complexityClasses = classes,
             });
         }
 
@@ -83,10 +93,10 @@ internal static class ProblemNavigationData {
     // All problem names, sorted (Entries is already sorted).
     internal static List<string> All() => Entries.Select(e => e.className).ToList();
 
-    // Problem names for one complexity class (namespace segment: NPComplete / P / NPHard).
+    // Problem names that declare one complexity class (NPComplete / P / NPHard), among any others.
     internal static List<string> ByComplexity(string complexityClass) =>
         Entries
-            .Where(e => string.Equals(e.complexityClass, complexityClass, StringComparison.OrdinalIgnoreCase))
+            .Where(e => e.complexityClasses.Contains(complexityClass, StringComparer.OrdinalIgnoreCase))
             .Select(e => e.className)
             .ToList();
 }

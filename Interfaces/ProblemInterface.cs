@@ -37,7 +37,11 @@ interface IProblem {
     string certificateFormat { get => ""; }
 
     // Declared, not derived. The Problems/<Folder>/ layout is a filing convention and is
-    // wrong for at least a dozen problems; this is the source of truth.
+    // wrong for at least a dozen problems; this is the source of truth. A tag set (Redux#1109): declare
+    // every class the problem belongs to, e.g. ComplexityClass.NPHard | ComplexityClass.APXComplete, but only
+    // the tightest of an implied pair and at most one of P, P-Complete, NP, NP-Complete and NP-Hard (see
+    // ComplexityClass and Tags). The JSON lists them as complexityClasses; the single complexityClass field
+    // is deprecated and holds the first of them.
     ComplexityClass complexityClass { get => ComplexityClass.Unclassified; }
 
     // Declared, not derived. Subject-matter category (Garey & Johnson's taxonomy) for

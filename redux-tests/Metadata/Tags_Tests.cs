@@ -7,8 +7,9 @@ using Xunit;
 namespace redux_tests;
 #pragma warning disable CS1591
 
-// Guards for tag sets (#914, #842): ProblemType, ProblemVariant, SolverType, ReductionType and
-// VisualizationType are [Flags] enums, written as a list in enum order (problemTypes, solverTypes, ...)
+// Guards for tag sets (#914, #842, Redux#1109): ProblemType, ProblemVariant, ComplexityClass, SolverType,
+// ReductionType and VisualizationType are [Flags] enums, written as a list in enum order (problemTypes,
+// complexityClasses, solverTypes, ...)
 // next to a deprecated single field that holds the first tag. See Interfaces/Tags.cs.
 [Trait("Category", "Metadata")]
 public class Tags_Tests : IClassFixture<AppFactory> {
@@ -60,6 +61,21 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.Equal("Greedy", Tags.First(SolverType.Approximation | SolverType.Greedy));
         Assert.Equal("Restriction", Tags.First(ReductionType.ComponentDesign | ReductionType.Restriction));
         Assert.Equal("GraphTheory", Tags.First(ProblemType.Logic | ProblemType.GraphTheory));
+        Assert.Equal("NPHard", Tags.First(ComplexityClass.APXComplete | ComplexityClass.NPHard));
+    }
+
+    // Never the comma-joined "NPHard, APXComplete" that ComplexityClass.ToString() gives.
+    [Fact]
+    public void Names_OfTwoComplexityClassesAreBothNamesInEnumOrder() {
+        Assert.Equal(new[] { "NPHard", "APXComplete" }, Tags.Names(ComplexityClass.APXComplete | ComplexityClass.NPHard));
+        Assert.Equal(new[] { "NP", "CoNP" }, Tags.Names(ComplexityClass.CoNP | ComplexityClass.NP));
+        Assert.Equal(new[] { "Unclassified" }, Tags.Names(ComplexityClass.Unclassified));
+    }
+
+    [Fact]
+    public void ListName_IsThePluralOfTheSingleField() {
+        Assert.Equal("solverTypes", Tags.ListName("solverType"));
+        Assert.Equal("complexityClasses", Tags.ListName("complexityClass"));
     }
 
     // ── Serialization ─────────────────────────────────────────────────────────
@@ -68,6 +84,11 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         public string name { get; init; } = "";
         public SolverType solverType { get; init; }
         public ProblemVariant problemVariant { get; init; }
+        public int after { get; init; }
+    }
+
+    private sealed class Classed {
+        public ComplexityClass complexityClass { get; init; }
         public int after { get; init; }
     }
 
@@ -84,6 +105,20 @@ public class Tags_Tests : IClassFixture<AppFactory> {
 
         Assert.Equal(
             """{"name":"x","solverType":"Heuristic","solverTypes":["Heuristic","Stochastic"],"problemVariants":["Decision","Optimization"],"after":1}""",
+            json);
+    }
+
+    // A problem in two classes (Redux#1109): the single field Redux_GUI reads stays the P/NP class, and the
+    // list holds both.
+    [Fact]
+    public void Json_TwoComplexityClassesWriteTheFirstAsTheSingleFieldAndBothAsComplexityClasses() {
+        var json = JsonSerializer.Serialize(new Classed {
+            complexityClass = ComplexityClass.APXComplete | ComplexityClass.NPHard,
+            after = 1,
+        }, WithLists);
+
+        Assert.Equal(
+            """{"complexityClass":"NPHard","complexityClasses":["NPHard","APXComplete"],"after":1}""",
             json);
     }
 
@@ -110,11 +145,10 @@ public class Tags_Tests : IClassFixture<AppFactory> {
 
     // ── Live endpoints ────────────────────────────────────────────────────────
 
-    private static readonly string[] SingleFields = { "problemType", "solverType", "reductionType", "visualizationType" };
-
     private static readonly Dictionary<string, Type> EnumOf = new() {
         ["problemType"] = typeof(ProblemType),
         ["problemVariant"] = typeof(ProblemVariant),
+        ["complexityClass"] = typeof(ComplexityClass),
         ["solverType"] = typeof(SolverType),
         ["reductionType"] = typeof(ReductionType),
         ["visualizationType"] = typeof(VisualizationType),
@@ -136,8 +170,8 @@ public class Tags_Tests : IClassFixture<AppFactory> {
                 failures.Add($"{path}.{single} = \"{singleValue.GetString()}\" contains a comma.");
             if (single == "problemVariant" && hasSingle)
                 failures.Add($"{path} has a single problemVariant field; it is written only as problemVariants.");
-            if (!element.TryGetProperty(single + "s", out var list)) {
-                if (hasSingle) failures.Add($"{path}.{single} has no {single}s list beside it.");
+            if (!element.TryGetProperty(Tags.ListName(single), out var list)) {
+                if (hasSingle) failures.Add($"{path}.{single} has no {Tags.ListName(single)} list beside it.");
                 continue;
             }
 
@@ -145,11 +179,11 @@ public class Tags_Tests : IClassFixture<AppFactory> {
             var names = list.EnumerateArray().Select(n => n.GetString()!).ToList();
             var order = Enum.GetNames(type).ToList();
             if (names.Count == 0 || names.Any(n => !order.Contains(n)))
-                failures.Add($"{path}.{single}s = [{string.Join(", ", names)}] is empty or has an unknown name.");
+                failures.Add($"{path}.{Tags.ListName(single)} = [{string.Join(", ", names)}] is empty or has an unknown name.");
             else if (!names.Zip(names.Skip(1)).All(p => order.IndexOf(p.First) < order.IndexOf(p.Second)))
-                failures.Add($"{path}.{single}s = [{string.Join(", ", names)}] is not in enum order.");
+                failures.Add($"{path}.{Tags.ListName(single)} = [{string.Join(", ", names)}] is not in enum order.");
             if (hasSingle && names.Count > 0 && singleValue.GetString() != names[0])
-                failures.Add($"{path}.{single} = \"{singleValue.GetString()}\" but {single}s starts with \"{names[0]}\".");
+                failures.Add($"{path}.{single} = \"{singleValue.GetString()}\" but {Tags.ListName(single)} starts with \"{names[0]}\".");
         }
 
         foreach (var property in element.EnumerateObject())
@@ -303,5 +337,8 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.DoesNotContain(SolverTypeCatalog.SolverTypeByClassName.Value.Values, v => v.Contains(','));
         Assert.DoesNotContain(ReductionTypeCatalog.ReductionTypeByClassName.Value.Values, v => v.Contains(','));
         Assert.DoesNotContain(VisualizationTypeCatalog.ByClassName.Value.Values, v => v.Contains(','));
+        Assert.DoesNotContain(ComplexityClassCatalog.ByClassName.Value.Values, v => v.Contains(','));
+        Assert.All(ComplexityClassCatalog.AllByClassName.Value,
+            kv => Assert.Equal(kv.Value[0], ComplexityClassCatalog.ByClassName.Value[kv.Key]));
     }
 }
