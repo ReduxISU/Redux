@@ -310,8 +310,8 @@ public class ComputePrecheck_Tests {
         "NFASolver", // d = largest out-degree of a state (NFA reports no measures)
         "NFASubsetSolver", // NFA reports no measures
         "PumpSchedulingCMSolver", "PumpSchedulingEMSolver", // B = tank buckets, from the capacity inside T (no measures)
-        // SUDOKU's grid is always 9 x 9, so its Big-O, n^(n^2) at n = 9, is one constant for every instance and would
-        // refuse them all; SUDOKU reports no measures.
+        // SUDOKU's worst-case Big-O, n^(n^2), is already about 10^77 at the standard n = 9, so the precheck would refuse
+        // puzzles that pruning solves quickly; SUDOKU reports no measures.
         "SudokuSolver",
         "DummySolver", // the placeholder solver of IProblem
         // Exact solvers with their own size limit (ExactSearchLimit), refused with HTTP 400 exact_search_limit_exceeded
