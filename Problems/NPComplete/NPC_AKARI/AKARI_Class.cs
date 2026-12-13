@@ -28,7 +28,7 @@ class AKARI : IProblem<AkariConstraintPropagation, AkariVerifier, AkariVisualiza
     public string formalDefinition { get; } = "For a white cell c, let seg(c) be the set of white cells visible from c along its row and column, stopping at walls or the grid edge, including c itself. LightUp = {<G> | G is an m x n grid of white cells W and walls B, with a partial clue labeling l: B -> {0,...,4}, and there is a set of bulbs L, a subset of W, such that: (1) seg(c) intersect L is non-empty for all c in W (every cell is lit); (2) v is not in seg(u) for all distinct u, v in L (no bulb lights another); (3) for every b in the domain of l, exactly l(b) cells of L are edge-adjacent to b (clues are met)}";
     public string problemDefinition { get; } = "An Akari (Light Up) puzzle is comprised of a rectangular m x n grid containing sets of white 'unlit' cells and black 'walls'. 'Light bulbs' can be placed in white cells that illuminate their row and column, until blocked by a wall. Black wall cells may optionally include a clue in the form of an integer indicating the number of expected adjacent bulbs. A puzzle instance is considered solvable if there is an arrangement of 'light bulbs' that satisfies the following conditions:\n1. Every white cell has line-of-sight to a light bulb.\n2. No light bulb illuminates another bulb.\n3. Walls with clue labeling are satisfied.";
     public string inputDescription { get; } = "An array of characters or integers corresponding to each cell in the grid. White cells are represented by '_'. Black cells are indicated by either '#' or a number (0-4) representing the clue.";
-    public string outputDescription { get; } = "If solvable, the orignal puzzle board is returned with a valid bulb placement.";
+    public string outputDescription { get; } = "If solvable, the original puzzle board is returned with a valid bulb placement.";
     public string source { get; } = "Asaokitan. 2001. Bijutsukan. Puzzle Communication Nikoli, vol. 95. Nikoli Co., Ltd., Tokyo, Japan.";
     public string sourceLink { get; } = "https://www.nikoli.co.jp/en/puzzles/akari/";
     public string sourceFile { get; } = SourceFile.Path();
@@ -126,25 +126,6 @@ class AKARI : IProblem<AkariConstraintPropagation, AkariVerifier, AkariVisualiza
 
     public AKARI(string stringInstance) {
         instance = stringInstance;
-
-        // On a malformed instance, throw `ProblemParseException` (see
-        // Interfaces/ParseExceptions.cs). The controller layer catches it
-        // and returns HTTP 400 with `instanceFormat` quoted back to the
-        // caller. Example:
-        //
-        //   if (string.IsNullOrWhiteSpace(stringInstance)) {
-        //       throw new ProblemParseException("Akari", stringInstance, "instance is empty");
-        //   }
-
-
-        // Wall Set Version: The instance is comprised of the grid dimensions and the set of wall positions (and hints/clues).
-        /*
-        StringParser parser = new("{ (m, n, B) | m is int, n is int, B is set }");
-        parser.parse(instance);
-        int m = int.Parse(parser["m"].ToString());
-        int n = int.Parse(parser["n"].ToString());
-        UtilCollection walls = parser["B"];
-        */
 
         // Puzzle Grid Version: 2D array of integer-encoded cells (see EMPTY_CELL / WALL).
         grid = ParseGrid(stringInstance, allowBulbs: false, detail => new ProblemParseException("Akari", stringInstance, detail));
