@@ -13,7 +13,7 @@ class AkariBacktracking : ISolver<AKARI> {
     // --- Fields ---
     public string solverName { get; } = "Akari Backtracking";
     public string solverDefinition { get; } = "Depth-first search that decides each white cell in row-major order, trying a bulb before no bulb. A bulb is only placed on an unlit cell whose adjacent clues are not yet full. A branch is abandoned when a clue can no longer reach its number, or when a decided cell is still dark and no undecided, unlit cell that could light it remains.";
-    public string source { get; } = "Standard chronological backtracking over the white cells.";
+    public string source { get; } = "S. W. Golomb and L. D. Baumert, \"Backtrack Programming,\" J. ACM 12(4), 1965, pp. 516-524";
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "Carter Luker" };
     public SolverType solverType { get; } = SolverType.Backtracking;
