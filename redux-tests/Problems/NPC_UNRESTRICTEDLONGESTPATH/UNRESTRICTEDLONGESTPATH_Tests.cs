@@ -6,6 +6,14 @@ namespace redux_tests;
 #pragma warning disable CS1591
 
 public class UNRESTRICTEDLONGESTPATH_Tests {
+    private static string SolveWithRetries(UNRESTRICTEDLONGESTPATH problem) {
+        string answer = "{}";
+        for (int attempt = 0; attempt < 10 && answer == "{}"; attempt++) {
+            answer = problem.defaultSolver.solve(problem);
+        }
+        return answer;
+    }
+
     [Fact]
     public void DefaultInstance_ParsesExpectedGraphAndThreshold() {
         var problem = new UNRESTRICTEDLONGESTPATH();
@@ -58,6 +66,8 @@ public class UNRESTRICTEDLONGESTPATH_Tests {
     [InlineData("(({a,b},{{a,b}}),1,99)")]
     [InlineData("(({a,b},{{a,b}},{extra}),1)")]
     [InlineData("(({a,b},{{a,b}}),1)junk")]
+    [InlineData("(({a,b},{{a,b}}),1) extra")]
+    [InlineData("(({a,b},{{a,b}}),two)")]
     [InlineData("(({a,,b},{}),0)")]
     [InlineData("(({a,b,},{}),0)")]
     [InlineData("(({a b},{}),0)")]
@@ -94,6 +104,7 @@ public class UNRESTRICTEDLONGESTPATH_Tests {
     [InlineData("(({a,b,c},{{a,b},{b,c}}),1)", "{c,b,a}", true)]
     [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{a,b,c}", true)]
     [InlineData("(({a,b,c},{{a,b},{b,c}}),3)", "{a,b,c}", false)]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),3)", "{a,b,c,a}", false)]
     [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{a,b,a}", false)]
     [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{a,b,x}", false)]
     [InlineData("(({a,b,c,d},{{a,b},{c,d}}),2)", "{a,b,c}", false)]
@@ -112,5 +123,63 @@ public class UNRESTRICTEDLONGESTPATH_Tests {
         string answer = problem.defaultSolver.solve(problem);
         Assert.Equal(expectedYes, problem.defaultVerifier.verify(problem, answer));
         if (!expectedYes) Assert.Equal("{}", answer);
+    }
+
+    [Theory]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", 3, 2, 2)]
+    [InlineData("(({1,2,3,4},{{1,2}}),1)", 4, 1, 1)]
+    [InlineData("(({x,y},{}),1)", 2, 0, 1)]
+    [InlineData("(({a,b,c},{{a,b},{b,c},{a,c}}),2)", 3, 3, 2)]
+    [InlineData("(({a},{}),0)", 1, 0, 0)]
+    public void ValidInstances_ParseToExpectedSizes(string input, int nodeCount, int edgeCount, int k) {
+        var problem = new UNRESTRICTEDLONGESTPATH(input);
+        Assert.Equal(nodeCount, problem.nodes.Count);
+        Assert.Equal(edgeCount, problem.edges.Count);
+        Assert.Equal(k, problem.K);
+    }
+
+    [Theory]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{a,b,c}", true)]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{c,b,a}", true)]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{a,b}", false)]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),1)", "{a,b}", true)]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),2)", "{a,c,b}", false)]
+    [InlineData("(({a,b,c},{{a,b},{b,c},{a,c}}),2)", "{a,c,b}", true)]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),1)", "{a,z}", false)]
+    [InlineData("(({c,x,y,z},{{c,x},{c,y},{c,z}}),2)", "{x,c,y}", true)]
+    [InlineData("(({c,x,y,z},{{c,x},{c,y},{c,z}}),3)", "{x,c,y}", false)]
+    public void Verifier_AcceptsAndRejectsExpectedPaths(string input, string certificate, bool expected) {
+        var problem = new UNRESTRICTEDLONGESTPATH(input);
+        Assert.Equal(expected, problem.defaultVerifier.verify(problem, certificate));
+    }
+
+    [Theory]
+    [InlineData("(({c,x,y,z},{{c,x},{c,y},{c,z}}),3)")]
+    [InlineData("(({a,b,c,d},{{a,b},{c,d}}),2)")]
+    [InlineData("(({a,b,c},{}),1)")]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),3)")]
+    public void Solver_ReportsNoPathWhenNoneExists(string input) {
+        var problem = new UNRESTRICTEDLONGESTPATH(input);
+        Assert.Equal("{}", problem.defaultSolver.solve(problem));
+    }
+
+    [Theory]
+    [InlineData("(({a,b,c},{{a,b},{b,c}}),2)")]
+    [InlineData("(({a,b,c,d},{{a,b},{b,c},{c,d},{a,d}}),3)")]
+    [InlineData("(({a,b,c,d},{{a,b},{a,c},{a,d},{b,c},{b,d},{c,d}}),3)")]
+    [InlineData("(({a,b,c,d,e},{{a,b},{c,d},{d,e}}),2)")]
+    [InlineData("(({a,b},{{a,b}}),1)")]
+    public void Solver_FindsAPathThatTheVerifierAccepts(string input) {
+        var problem = new UNRESTRICTEDLONGESTPATH(input);
+        string answer = SolveWithRetries(problem);
+        Assert.NotEqual("{}", answer);
+        Assert.True(problem.defaultVerifier.verify(problem, answer));
+    }
+
+    [Fact]
+    public void Solver_ReturnsASingleVertexWhenKIsZero() {
+        var problem = new UNRESTRICTEDLONGESTPATH("(({a,b},{}),0)");
+        string answer = problem.defaultSolver.solve(problem);
+        Assert.True(problem.defaultVerifier.verify(problem, answer));
     }
 }
