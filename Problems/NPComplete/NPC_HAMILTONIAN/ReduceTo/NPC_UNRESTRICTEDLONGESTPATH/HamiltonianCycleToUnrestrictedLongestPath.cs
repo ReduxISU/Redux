@@ -1,8 +1,8 @@
 using System.Globalization;
 using API.Interfaces;
-using API.Problems.NPComplete.NPC_HAMILTONIAN;
+using API.Problems.NPComplete.NPC_UNRESTRICTEDLONGESTPATH;
 
-namespace API.Problems.NPComplete.NPC_UNRESTRICTEDLONGESTPATH.ReduceTo.NPC_HAMILTONIAN;
+namespace API.Problems.NPComplete.NPC_HAMILTONIAN.ReduceTo.NPC_UNRESTRICTEDLONGESTPATH;
 
 class HamiltonianCycleToUnrestrictedLongestPath : IReduction<HAMILTONIAN, UNRESTRICTEDLONGESTPATH> {
     public string reductionName { get; } = "Hamiltonian Cycle Vertex Split";
