@@ -3,8 +3,6 @@ using API.DummyClasses;
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.Solvers;
 using API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.Verifiers;
-using API.DummyClasses;
-
 
 namespace API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION;
 

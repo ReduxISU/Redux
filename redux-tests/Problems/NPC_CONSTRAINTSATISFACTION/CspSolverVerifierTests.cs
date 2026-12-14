@@ -42,7 +42,7 @@ public class CONSTRAINTSATISFACTION_SolverVerifier_Tests {
 
     [Fact]
     public void Verifier_ReturnsFalseForValidUnsatisfiedAssignment() {
-        Assert.False(new ConstraintSatisfactionVerifier().verify(new CONSTRAINTSATISFACTION(), "(x:1,y:1)"));
+        Assert.False(new ConstraintSatisfactionVerifier().verify(new CONSTRAINTSATISFACTION(), "(x:0.5,z:1.5,y:1.5)"));
     }
 
     [Theory]

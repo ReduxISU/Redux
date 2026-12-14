@@ -10,11 +10,14 @@ public class CONSTRAINTSATISFACTION_Tests {
     public void DefaultInstance_ParsesAndWiresExistingComponents() {
         var problem = new CONSTRAINTSATISFACTION();
         Assert.Equal(problem.defaultInstance, problem.instance);
-        Assert.Equal(new[] { "x", "y" }, problem.X.ToList().Select(v => v.ToString()));
-        Assert.Equal(2, problem.D.Count());
-        Assert.Equal(new[] { "1", "2" }, problem.D[0].ToList().Select(v => v.ToString()));
-        Assert.Single(problem.C.ToList());
-        Assert.Contains("x!=y", problem.C[0].ToString());
+        Assert.Equal(new[] { "x", "z", "y" }, problem.X.ToList().Select(v => v.ToString()));
+        Assert.Equal(3, problem.D.Count());
+        Assert.Equal(new[] { "0.5", "1.5" }, problem.D[0].ToList().Select(v => v.ToString()));
+        Assert.Equal(new[] { "1.5", "2", "2.5" }, problem.D[1].ToList().Select(v => v.ToString()));
+        Assert.Equal(new[] { "1.5", "2" }, problem.D[2].ToList().Select(v => v.ToString()));
+        Assert.Equal(2, problem.C.Count());
+        Assert.Contains("x+y>=3", problem.C[0].ToString());
+        Assert.Contains("y!=z", problem.C[1].ToString());
         Assert.Equal(ComplexityClass.NPComplete, problem.complexityClass);
         Assert.Equal(ProblemType.MathematicalProgramming, problem.problemType);
         Assert.Equal(ProblemVariant.Decision, problem.problemVariant);
