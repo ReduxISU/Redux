@@ -7,7 +7,7 @@ using Xunit;
 namespace redux_tests;
 #pragma warning disable CS1591
 
-// Guards for the SolverType / SolverComplexityBucket / complexity vocabularies (plan: Redux
+// Guards for the SolverType / ComplexityGroup / complexity vocabularies (plan: Redux
 // Tag System, solver-organization phase). Same "declared, not derived" pattern and same
 // ratchet-pair structure as ComplexityClass_Tests.cs — see that file's header for the
 // general rationale.
@@ -42,10 +42,27 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
         Assert.Equal(JsonValueKind.String, typeProp.ValueKind);
         Assert.Equal(nameof(SolverType.DynamicProgramming), typeProp.GetString());
 
+        // O(|i| * w) is pseudo-polynomial: polynomial in the capacity's value, exponential in its length (#1098).
         Assert.True(doc.RootElement.TryGetProperty("complexityBucket", out var bucketProp),
             $"Expected a complexityBucket property in the /ProblemProvider/info response. Body:\n{body}");
         Assert.Equal(JsonValueKind.String, bucketProp.ValueKind);
-        Assert.Equal(nameof(SolverComplexityBucket.Polynomial), bucketProp.GetString());
+        Assert.Equal(nameof(SolverComplexityBucket.Exponential), bucketProp.GetString());
+        Assert.Equal(nameof(ComplexityGroup.Exponential), doc.RootElement.GetProperty("complexityGroup").GetString());
+    }
+
+    // Every solver's complexityGroup is its computed group, and its complexityBucket the same group on the old
+    // three-value scale Redux_GUI reads, whether or not the class declares complexityBucket itself.
+    [Fact]
+    public async Task AllInfo_EverySolverSendsItsGroupAndTheMatchingOldBucket() {
+        var body = await _client.GetStringAsync("/Navigation/Batch/allInfo", TestContext.Current.CancellationToken);
+        var map = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body)!;
+        foreach (var (_, type) in ProblemProvider.Solvers) {
+            var solver = (ISolver)Activator.CreateInstance(type)!;
+            var element = map[type.Name];
+            ComplexityGroup group = ComplexityGroups.Of(solver);
+            Assert.Equal(group.ToString(), element.GetProperty("complexityGroup").GetString());
+            Assert.Equal(ComplexityGroups.ToSolverBucket(group).ToString(), element.GetProperty("complexityBucket").GetString());
+        }
     }
 
     [Fact]
@@ -98,8 +115,8 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
     {
         // Classical baselines paired with a quantum solver for the same problem (Deutsch,
         // Deutsch-Jozsa, Bernstein-Vazirani, Simon). SolverType has no "classical control
-        // group" value; complexityBucket (Polynomial or Exponential, matching each solver's
-        // real classical query cost) carries the actual growth class instead.
+        // group" value; the complexity group worked out from each solver's Big-O (its real
+        // classical query cost) carries the actual growth class instead.
         "BernsteinVaziraniClassicalSolver",
         "DeutschJozsaClassicalSolver",
         "DeutschClassicalSolver",
@@ -141,14 +158,19 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
             $"in SolverType_Tests.cs: {string.Join(", ", stale)}.");
     }
 
-    // ── Ratchet pair #2: complexityBucket != Unclassified ───────────────────────
+    // ── Ratchet pair #2: complexity group != Unclassified ───────────────────────
     //
     // NoNewUndeclaredComplexityBucket:            actualUndeclared ⊆ Allowlist
     // AllowlistHasNoStaleComplexityBucketEntries:  Allowlist ⊆ actualUndeclared
+    //
+    // The group is worked out from the solver's timeComplexity (ComplexityGroups.Of, #1098). Only a solver whose
+    // Big-O is missing or unreadable, or a quantum one, falls back to a declared complexityBucket, so a solver lands
+    // here only when it has neither.
     private static readonly string[] ComplexityBucketUnclassifiedAllowlist =
     {
         // Thin HTTP clients to an external quantum-simulator service — no local classical
-        // loop, so there is no classical growth story to bucket. For ShorsQuantumSolver
+        // loop, so there is no classical growth story to bucket (their Big-O counts oracle
+        // queries or gates, so ComplexityGroups.Of does not read it). For ShorsQuantumSolver
         // specifically this is not just an unfilled gap: tagging it with any classical
         // bucket would be a category error, since Shor's algorithm's whole point is a
         // quantum-vs-classical complexity separation.
@@ -167,8 +189,8 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
     };
 
     private static HashSet<string> ActualComplexityBucketUndeclared() =>
-        SolverTypeCatalog.ComplexityBucketByClassName.Value
-            .Where(kv => kv.Value == nameof(SolverComplexityBucket.Unclassified))
+        SolverTypeCatalog.ComplexityGroupByClassName.Value
+            .Where(kv => kv.Value == nameof(ComplexityGroup.Unclassified))
             .Select(kv => kv.Key)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -179,8 +201,8 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
         var unexpected = actual.Where(c => !allowlist.Contains(c)).OrderBy(c => c, StringComparer.Ordinal).ToList();
 
         Assert.True(unexpected.Count == 0,
-            $"Solver(s) still declared SolverComplexityBucket.Unclassified: {string.Join(", ", unexpected)}. " +
-            "If the solver is finished, declare its real complexityBucket (see Interfaces/SolverComplexityBucket.cs). " +
+            $"Solver(s) with no complexity group: {string.Join(", ", unexpected)}. " +
+            "If the solver is finished, write its worst-case timeComplexity: its group is worked out from it (see Interfaces/ComplexityGroup.cs). " +
             "If the solver is not finished, delete its file: the problem uses a placeholder solver until one is added. " +
             "If no value fits, ask in your PR.");
     }
@@ -191,7 +213,7 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
         var stale = ComplexityBucketUnclassifiedAllowlist.Where(c => !actual.Contains(c)).ToList();
 
         Assert.True(stale.Count == 0,
-            $"Allowlist entry no longer SolverComplexityBucket.Unclassified (already classified, or " +
+            $"Allowlist entry no longer without a complexity group (already classified, or " +
             $"renamed/removed/failed to instantiate) — delete from " +
             $"ComplexityBucketUnclassifiedAllowlist in SolverType_Tests.cs: {string.Join(", ", stale)}.");
     }
@@ -303,11 +325,11 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
     [Fact]
     public void CharacterizationReport_DumpsPerSolverMetadata() {
         var solverTypesByClassName = SolverTypeCatalog.SolverTypesByClassName.Value;
-        var complexityBucketByClassName = SolverTypeCatalog.ComplexityBucketByClassName.Value;
+        var complexityGroupByClassName = SolverTypeCatalog.ComplexityGroupByClassName.Value;
         var complexityByClassName = SolverTypeCatalog.ComplexityByClassName.Value;
 
         var allClassNames = solverTypesByClassName.Keys
-            .Union(complexityBucketByClassName.Keys, StringComparer.OrdinalIgnoreCase)
+            .Union(complexityGroupByClassName.Keys, StringComparer.OrdinalIgnoreCase)
             .Union(complexityByClassName.Keys, StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
@@ -318,7 +340,7 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
 
         foreach (var className in allClassNames) {
             string solverType = solverTypesByClassName.TryGetValue(className, out var st) ? string.Join(" | ", st) : "<not instantiated>";
-            string complexityBucket = complexityBucketByClassName.TryGetValue(className, out var cb) ? cb : "<not instantiated>";
+            string complexityGroup = complexityGroupByClassName.TryGetValue(className, out var cg) ? cg : "<not instantiated>";
             string complexity = complexityByClassName.TryGetValue(className, out var c)
                 ? (string.IsNullOrEmpty(c) ? "<empty>" : c)
                 : "<not instantiated>";
@@ -326,7 +348,7 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
             _output.WriteLine($"--- {className} ---");
             _output.WriteLine($"  solverType:        {solverType}");
             _output.WriteLine($"  complexity:        {complexity}");
-            _output.WriteLine($"  complexityBucket:  {complexityBucket}");
+            _output.WriteLine($"  complexityGroup:   {complexityGroup}");
         }
 
         // Always passes — this Fact exists to produce the dump above, not to assert.

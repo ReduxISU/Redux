@@ -48,10 +48,11 @@ interface ISolver {
     MathematicalFunction? spaceComplexity { get => null; }
 
     /// <summary>
-    /// Coarse WORST-CASE growth class of this solver. Declared, not derived — see
-    /// <see cref="API.Interfaces.SolverComplexityBucket"/>. Defaults to
-    /// <see cref="API.Interfaces.SolverComplexityBucket.Unclassified"/> until a concrete
-    /// solver overrides it.
+    /// Superseded (#1098): a solver's complexity group is worked out from its <see cref="timeComplexity"/>
+    /// (<see cref="API.Interfaces.ComplexityGroups.Of(ISolver)"/>), so a new solver writes its Big-O and leaves this
+    /// out. This declared value is read only for a solver whose Big-O is missing or cannot be read, or that runs on the
+    /// quantum service; solvers that declare it still compile and work unchanged. Defaults to
+    /// <see cref="API.Interfaces.SolverComplexityBucket.Unclassified"/>.
     /// </summary>
     SolverComplexityBucket complexityBucket { get => SolverComplexityBucket.Unclassified; }
 
