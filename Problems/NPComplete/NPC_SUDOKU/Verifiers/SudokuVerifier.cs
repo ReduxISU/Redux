@@ -3,7 +3,7 @@ using API.Interfaces;
 namespace API.Problems.NPComplete.NPC_SUDOKU.Verifiers;
 
 class SudokuVerifier : IVerifier<SUDOKU> {
-    public const string CertificateGrammar = "same 9-rows-of-9 semicolon-separated digit format, fully filled (no zeros): each row, column, and 3x3 block has 1-9 exactly once, matching every instance clue";
+    public const string CertificateGrammar = "same n-rows-of-n semicolon-separated integer format as the instance, fully filled (no zeros): each row, column, and √n x √n block has 1-n exactly once, matching every instance clue";
     public const string CertificateExample = "6,4,8,1,9,5,2,7,3;3,2,1,7,4,8,5,9,6;9,7,5,3,2,6,4,8,1;5,9,2,6,7,1,8,3,4;8,6,7,4,3,2,1,5,9;1,3,4,8,5,9,6,2,7;2,1,9,5,6,3,7,4,8;7,5,6,9,8,4,3,1,2;4,8,3,2,1,7,9,6,5";
 
     // --- Fields ---
@@ -32,9 +32,6 @@ class SudokuVerifier : IVerifier<SUDOKU> {
         // // All we need to do is see if funcValues[certificate] is non-zero
         // return problem.funcValues[i] != 0;
 
-        GRID_SIZE = SUDOKU.Size;
-        BLOCK_SIZE = 3;
-
         // Uses the helper function to determine if the certificate is a valid solution
         bool isValid = VerifyHelper(problem, certificate);
 
@@ -46,9 +43,11 @@ class SudokuVerifier : IVerifier<SUDOKU> {
     public bool VerifyHelper(SUDOKU problem, string certificate) {
         // Parses the problem instance and the certificate into 2D arrays
         int[][] problemGrid = ParseSudokuInput(problem.instance);
-        int[][]? certificateGrid = TryParseCertificate(certificate);
+        GRID_SIZE = problemGrid.Length;
+        BLOCK_SIZE = (int)Math.Sqrt(GRID_SIZE);
+        int[][]? certificateGrid = TryParseCertificate(certificate, GRID_SIZE);
 
-        // A certificate that is not a 9x9 grid of integers cannot be a solution.
+        // A certificate that is not an n x n grid of integers, matching the instance's n, cannot be a solution.
         if (certificateGrid == null) {
             return false;
         }
@@ -83,7 +82,7 @@ class SudokuVerifier : IVerifier<SUDOKU> {
                     return false;
                 }
 
-                // Check for duplicates in the same 3x3 block
+                // Check for duplicates in the same block
                 int blockRowStart = i / BLOCK_SIZE * BLOCK_SIZE;
                 int blockColStart = j / BLOCK_SIZE * BLOCK_SIZE;
                 if (isDuplicateInBlock(certificateGrid, blockRowStart, blockColStart, currentValue, i, j)) {
@@ -98,11 +97,11 @@ class SudokuVerifier : IVerifier<SUDOKU> {
         return true;
     }
 
-    // Returns null (rather than throwing) when the certificate is not exactly 9 rows of 9 integers.
-    private static int[][]? TryParseCertificate(string certificate) {
+    // Returns null (rather than throwing) when the certificate is not exactly size rows of size integers.
+    private static int[][]? TryParseCertificate(string certificate, int size) {
         try {
             int[][] parsed = ParseSudokuInput(certificate ?? string.Empty);
-            if (parsed.Length != SUDOKU.Size || parsed.Any(row => row.Length != SUDOKU.Size)) {
+            if (parsed.Length != size || parsed.Any(row => row.Length != size)) {
                 return null;
             }
             return parsed;

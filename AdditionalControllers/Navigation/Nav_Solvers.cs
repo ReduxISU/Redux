@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 using API.Interfaces;
 
-// className -> declared SolverType/SolverComplexityBucket wire values. Built the same way as
+// className -> declared SolverType and computed ComplexityGroup wire values. Built the same way as
 // ComplexityClassCatalog/ReductionCostCatalog (Nav_Problems.cs / Nav_Reductions.cs): iterate
 // ProblemProvider.Solvers, Activator.CreateInstance per-type try/catch, read the declared
 // property off the constructed ISolver. Deliberately checks `is ISolver` (the non-generic
@@ -14,7 +14,12 @@ internal static class SolverTypeCatalog {
     internal static readonly Lazy<Dictionary<string, List<string>>> SolverTypesByClassName = new(BuildSolverTypes);
     internal static readonly Lazy<Dictionary<string, string>> SolverTypeByClassName = new(() =>
         SolverTypesByClassName.Value.ToDictionary(kv => kv.Key, kv => kv.Value[0], StringComparer.OrdinalIgnoreCase));
-    internal static readonly Lazy<Dictionary<string, string>> ComplexityBucketByClassName = new(BuildComplexityBucket);
+    // Each solver's group (ComplexityGroups.Of: from its Big-O, else its declared bucket), and the same group on the
+    // old three-value scale (ComplexityGroups.ToSolverBucket), which is what a solver's complexityBucket field sends.
+    internal static readonly Lazy<Dictionary<string, string>> ComplexityGroupByClassName = new(BuildComplexityGroup);
+    internal static readonly Lazy<Dictionary<string, string>> ComplexityBucketByClassName = new(() =>
+        ComplexityGroupByClassName.Value.ToDictionary(
+            kv => kv.Key, kv => ComplexityGroups.ToSolverBucket(Enum.Parse<ComplexityGroup>(kv.Value)).ToString(), StringComparer.OrdinalIgnoreCase));
     internal static readonly Lazy<Dictionary<string, string>> ComplexityByClassName = new(BuildComplexity);
 
     private static Dictionary<string, List<string>> BuildSolverTypes() {
@@ -31,12 +36,12 @@ internal static class SolverTypeCatalog {
         return result;
     }
 
-    private static Dictionary<string, string> BuildComplexityBucket() {
+    private static Dictionary<string, string> BuildComplexityGroup() {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (_, type) in ProblemProvider.Solvers) {
             try {
                 if (Activator.CreateInstance(type) is ISolver instance)
-                    result[type.Name] = instance.complexityBucket.ToString();
+                    result[type.Name] = ComplexityGroups.Of(instance).ToString();
             } catch {
                 // Skip a solver that can't be default-constructed instead of failing the whole
                 // catalog. It falls back to Unclassified at the call site.
