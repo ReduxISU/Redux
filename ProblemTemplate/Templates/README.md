@@ -45,6 +45,7 @@ The `PROBLEMNAME_Class.cs` should implement the `IProblem` interface (or `IGraph
 * `string sourceLink` : (optional, defaults to `""`) A link to the formal citation
 * `string wikiName` : Deprecated and unused, but still a required member of the interface. Declare it as an empty string (`= ""`) and do not put anything in it.
 * `string defaultInstance` : A reasonably sized example of the problem, and the necessary format. *If the problem is of a similar form to an existing problem, such as a directed graph, the format should match the existing problems.*
+* `string instanceSource` : (optional, defaults to `""`) Credit for the default instance: the paper, textbook, dataset, or person it came from
 * `string instance` : The instance string this object was built from.
 * `string instanceFormat` : Short descriptive sentence with a concrete embedded example of the instance string the problem accepts. Consumed by `/ProblemProvider/info` and by parse-error responses, so this is the canonical place to tell an LLM, the GUI, or a human what shape your instances take. Prefer a sentence + example over a formal grammar. (The interface supplies an empty default, but every problem should fill it in.)
 * `string certificateFormat` : Same shape as `instanceFormat`, but describes what the verifier accepts as a certificate. The default verifier defines this; if your problem has multiple verifiers, declare the format the *default* one expects here.

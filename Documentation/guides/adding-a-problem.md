@@ -194,6 +194,7 @@ Every problem implements the members in [Interfaces/ProblemInterface.cs](../../I
 | `sourceFile` | The repo-relative path of this class's source file. The template sets it to `SourceFile.Path()`; leave that line as it is, because the compiler fills in the path. | `SourceFile.Path()` |
 | `sourceLink` | A link to that citation. Optional in the interface (it defaults to `""`), but the template has it; fill it in. | the Karp PDF link |
 | `defaultInstance` | A reasonably sized example instance. Used by the tests and the GUI. It **must** parse. | `"({1,7,12,15},28)"` |
+| `instanceSource` | Credit for `defaultInstance`: the paper, textbook, dataset, or person it came from. Optional (it defaults to `""`); fill it in when the instance was taken from somewhere. | `"<author>, <title>, <year>"` |
 | `instance` | The instance string this object was built from. The constructor sets it. | set in the constructor |
 | `instanceFormat` | One sentence plus a real example that tells a human, the GUI, or an AI agent how to write an instance. Returned inside every parse-error response. | `"Format: {(S,T) \| S subset int, T is int} Example: ({1,7,12,15},28)"` |
 | `certificateFormat` | The same, for the certificate the **default verifier** accepts. | built from the verifier's `CertificateGrammar` and `CertificateExample` |
