@@ -40,7 +40,7 @@ class AKARI : IProblem<AkariConstraintPropagation, AkariVerifier, AkariVisualiza
     (#,_,_,#,_,_,#),
     (#,_,2,_,1,_,1),
     (_,#,_,_,_,2,_),
-    (_,_,0,_,1,_,_)
+    (_,_,0,#,1,_,_)
     )
     """;
     public string defaultInstance { get; } = _defaultInstance;
