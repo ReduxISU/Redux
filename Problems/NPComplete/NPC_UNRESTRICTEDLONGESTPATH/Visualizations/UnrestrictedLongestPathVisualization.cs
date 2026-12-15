@@ -8,8 +8,8 @@ namespace API.Problems.NPComplete.NPC_UNRESTRICTEDLONGESTPATH.Visualizations;
 class UnrestrictedLongestPathVisualization : IVisualization<UNRESTRICTEDLONGESTPATH, API_GraphJSON> {
     public string visualizationName { get; } = "Unrestricted Longest Path Visualization";
     public string visualizationDefinition { get; } = "This is a default visualization for unrestricted longest path problem";
-    public string source { get; } = "Monien, B. (1985). How to find long paths efficiently. North-Holland Mathematics Studies, 239–254.";
-    public string sourceLink { get; } = "https://doi.org/10.1016/s0304-0208(08)73110-4";
+    public string source { get; } = "";
+    public string sourceLink { get; } = "";
     public string[] contributors { get; } = { "Alice Giola", "Sadman Hasan", "Javier Rodriguez Lopez" };
 
     public VisualizationType visualizationType { get; } = VisualizationType.GraphD3;
