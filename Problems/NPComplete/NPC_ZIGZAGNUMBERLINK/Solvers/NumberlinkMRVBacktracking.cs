@@ -3,7 +3,7 @@ using API.Interfaces;
 namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
 class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
-    public string sourceFile {get;} = SourceFile.Path();
+    public string sourceFile { get; } = SourceFile.Path();
     public string solverName { get; } = "Minimum Remaining Values Backtracking";
     public string solverDefinition { get; } = "Depth-first backtracking search that grows one path at a time."
     + " At each node it computes the legal moves for every unfinished color's path head and expands the"

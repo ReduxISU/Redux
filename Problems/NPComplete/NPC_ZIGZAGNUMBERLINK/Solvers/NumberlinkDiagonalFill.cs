@@ -9,7 +9,7 @@ using System.Collections.Generic;
 namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
 class NumberlinkAhleDiagonal : ISolver<ZIGZAGNUMBERLINK> {
-    public string sourceFile {get;} = SourceFile.Path();
+    public string sourceFile { get; } = SourceFile.Path();
     public string solverName { get; } = "Ahle Diagonal Fill with Corner Heuristics";
     public string solverDefinition { get; } = "Fills the paper cell by cell along SW-diagonals starting at the "
     + "top-left corner, choosing connections (N/E/S/W) for each cell. Partial links are tracked with an "

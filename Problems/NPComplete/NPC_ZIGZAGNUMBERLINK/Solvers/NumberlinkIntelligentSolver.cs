@@ -5,7 +5,7 @@ namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 class NumberlinkIntelligentSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
-    public string sourceFile {get;} = SourceFile.Path();
+    public string sourceFile { get; } = SourceFile.Path();
     public string solverName { get; } = "Constraint Propagation";
     public string solverDefinition { get; } = "Models the puzzle as choosing which grid edges are used. Every endpoint cell must use exactly 1 edge and every other cell exactly 2. Propagation forces edges in or out when a cell's degree is decided, and rejects any edge that would close a cycle or join fragments belonging to two different pairs. When propagation stalls, the solver branches on an edge of the most constrained cell and recurses.";
     public string source { get; } = "Constraint propagation with search (original implementation)";

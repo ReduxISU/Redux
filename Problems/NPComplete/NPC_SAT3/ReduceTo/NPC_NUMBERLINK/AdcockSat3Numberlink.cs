@@ -42,7 +42,7 @@ class AdcockSat3Numberlink : IReduction<SAT3, ZIGZAGNUMBERLINK> {
     private Plan _plan = null!;
     private Layout _layout = null!;
 
-    public string sourceFile {get;} = SourceFile.Path();
+    public string sourceFile { get; } = SourceFile.Path();
 
     // --- Constants (grid geometry) ---
     private const int GR = 22, GC = 24;                    // gadget size
