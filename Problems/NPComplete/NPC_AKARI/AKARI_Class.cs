@@ -44,6 +44,7 @@ class AKARI : IProblem<AkariConstraintPropagation, AkariVerifier, AkariVisualiza
     )
     """;
     public string defaultInstance { get; } = _defaultInstance;
+    public string instanceSource { get; } = "Shamoji_SMM; https://dailyakari.com/archive/674";
     // Short descriptive sentence with a concrete example. Consumed by
     // /ProblemProvider/info and by parse-error responses; this is the
     // canonical place to tell an LLM (or a human, or the GUI) what
