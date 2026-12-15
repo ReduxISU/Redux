@@ -1,11 +1,11 @@
 using API.Interfaces;
-using API.Problems.NPComplete.NPC_NUMBERLINK;
-using API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
-using API.Problems.NPComplete.NPC_NUMBERLINK.Verifiers;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
 using Xunit;
 
 // NOTE: the Redux types are `internal`; the test project needs InternalsVisibleTo (as for the other problems).
-namespace Redux.Tests.Problems.NPComplete.NPC_NUMBERLINK;
+namespace Redux.Tests.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
 
 public class NumberlinkTests {
 
@@ -23,7 +23,7 @@ public class NumberlinkTests {
 
     [Fact]
     public void DefaultInstance_Parses() {
-        var p = new NUMBERLINK();
+        var p = new ZIGZAGNUMBERLINK();
         Assert.Equal(7, p.spanX);
         Assert.Equal(7, p.spanY);
         Assert.Equal(new[] { 1, 2, 3, 4, 5 }, p.pairIds);
@@ -35,7 +35,7 @@ public class NumberlinkTests {
 
     [Fact]
     public void Instance_AcceptsNewlineOnlySeparators() {
-        var p = new NUMBERLINK("1,0\n1,0");
+        var p = new ZIGZAGNUMBERLINK("1,0\n1,0");
         Assert.Equal(2, p.spanY);
         Assert.Equal(2, p.spanX);
     }
@@ -50,7 +50,7 @@ public class NumberlinkTests {
     [InlineData("1,0,0;1,0")]      // ragged rows
     [InlineData("1,,0;1,0,0")]     // empty cell
     public void MalformedInstance_Throws(string instance) {
-        Assert.Throws<ProblemParseException>(() => new NUMBERLINK(instance));
+        Assert.Throws<ProblemParseException>(() => new ZIGZAGNUMBERLINK(instance));
     }
 
     // ---------------- Verifier ----------------
@@ -58,19 +58,19 @@ public class NumberlinkTests {
     [Fact]
     public void DocumentedCertificateExample_VerifiesAgainstDefault() {
         Assert.Equal(DefaultSolution, NumberlinkVerifier.CertificateExample);
-        Assert.True(new NumberlinkVerifier().verify(new NUMBERLINK(Default), NumberlinkVerifier.CertificateExample));
+        Assert.True(new NumberlinkVerifier().verify(new ZIGZAGNUMBERLINK(Default), NumberlinkVerifier.CertificateExample));
     }
 
     [Fact]
     public void Verifier_AcceptsSnake_WithSpacesAndNewlines() {
-        Assert.True(new NumberlinkVerifier().verify(new NUMBERLINK(Snake), SnakeSolution));
+        Assert.True(new NumberlinkVerifier().verify(new ZIGZAGNUMBERLINK(Snake), SnakeSolution));
     }
 
     [Fact]
     public void Verifier_AcceptsPathWrittenFromEitherEndpoint() {
         // The snake with the F placed at the top-left, so the path is walked from the bottom-left.
         const string reversed = "2F,2L,2L;2R,2R,2U;2U,2L,2L;2R,2R,2U;";
-        Assert.True(new NumberlinkVerifier().verify(new NUMBERLINK(Snake), reversed));
+        Assert.True(new NumberlinkVerifier().verify(new ZIGZAGNUMBERLINK(Snake), reversed));
     }
 
     [Theory]
@@ -82,13 +82,13 @@ public class NumberlinkTests {
     [InlineData("2R,2R,2D;2D,2L,2L;2R,2R,2D;3F,2L,2L")]   // given number changed
     [InlineData("2R,2R,2D;2D,2L,2L;2R,2R,2D;2F,2L,0L")]   // blank (0) cell
     public void Verifier_RejectsInvalidSnakeCertificates(string cert) {
-        Assert.False(new NumberlinkVerifier().verify(new NUMBERLINK(Snake), cert));
+        Assert.False(new NumberlinkVerifier().verify(new ZIGZAGNUMBERLINK(Snake), cert));
     }
 
     [Fact]
     public void Verifier_RejectsUncoveredCell() {
         // 2x3 with both 1s on the top row: the path skips (1,0) although the cell is labelled.
-        var p = new NUMBERLINK("1,0,1;0,0,0;");
+        var p = new ZIGZAGNUMBERLINK("1,0,1;0,0,0;");
         Assert.False(new NumberlinkVerifier().verify(p, "1D,1R,1F;1R,1R,1U"));
     }
 
@@ -101,7 +101,7 @@ public class NumberlinkTests {
     [InlineData("2R,,2D;2D,2L,2L;2R,2R,2D;2F,2L,2L")]                // empty cell
     [InlineData("-2R,2R,2D;2D,2L,2L;2R,2R,2D;2F,2L,2L")]             // negative number
     public void Verifier_MalformedCertificate_Throws(string cert) {
-        Assert.Throws<CertificateParseException>(() => new NumberlinkVerifier().verify(new NUMBERLINK(Snake), cert));
+        Assert.Throws<CertificateParseException>(() => new NumberlinkVerifier().verify(new ZIGZAGNUMBERLINK(Snake), cert));
     }
 
     [Theory]
@@ -110,7 +110,7 @@ public class NumberlinkTests {
     [InlineData("2D,2L,2L,2L,2L,2L,2L;\n2D,1D,1L,1L,1L,1L,2U;\n2D,1D,3R,2R,2R,2R,2U;\n2D,1D,3R,3R,3R,3R,3D;\n2F,1D,3U,4R,4R,4D,3D;\n4D,1R,1F,4U,5D,4F,3F;\n4R,4R,4R,4U,5R,5R,5F;")]  // given number changed
     [InlineData("2D,2L,2L,0L,2L,2L,2L;\n2D,1D,1L,1L,1L,1L,2U;\n2D,1D,2R,2R,2R,2R,2U;\n2D,1D,3R,3R,3R,3R,3D;\n2F,1D,3U,4R,4R,4D,3D;\n4D,1R,1F,4U,5D,4F,3F;\n4R,4R,4R,4U,5R,5R,5F;")]  // blank cell
     public void Verifier_RejectsBrokenDefaultSolutions(string cert) {
-        Assert.False(new NumberlinkVerifier().verify(new NUMBERLINK(Default), cert));
+        Assert.False(new NumberlinkVerifier().verify(new ZIGZAGNUMBERLINK(Default), cert));
     }
 
     // ---------------- Solvers ----------------
@@ -130,8 +130,8 @@ public class NumberlinkTests {
         yield return new object[] { "1,2,3;0,0,0;1,2,3;", true };
     }
 
-    private static void AssertSolverResult(ISolver<NUMBERLINK> solver, string instance, bool solvable) {
-        var problem = new NUMBERLINK(instance);
+    private static void AssertSolverResult(ISolver<ZIGZAGNUMBERLINK> solver, string instance, bool solvable) {
+        var problem = new ZIGZAGNUMBERLINK(instance);
         string result = solver.solve(problem);
         if (solvable) {
             Assert.True(new NumberlinkVerifier().verify(problem, result), $"{solver.solverName} returned an invalid solution: {result}");
@@ -167,7 +167,7 @@ public class NumberlinkTests {
     // (start at the first endpoint in row-major order), so both must return the documented certificate.
     [Fact]
     public void DefaultInstance_SolversReturnTheUniqueDocumentedSolution() {
-        var p = new NUMBERLINK(Default);
+        var p = new ZIGZAGNUMBERLINK(Default);
         Assert.Equal(DefaultSolution, new NumberlinkIntelligentSolver().solve(p));
         Assert.Equal(DefaultSolution, new NumberlinkBacktrackingSolver().solve(p));
     }
@@ -182,13 +182,13 @@ public class NumberlinkTests {
 
     [Fact]
     public void DefaultSolver_SolvesDefaultInstance() {
-        var p = new NUMBERLINK();
+        var p = new ZIGZAGNUMBERLINK();
         Assert.True(p.defaultVerifier.verify(p, p.defaultSolver.solve(p)));
     }
 
     [Fact]
     public void Solvers_ReturnTimeout_WhenTimerHasExpired() {
-        var p = new NUMBERLINK(Default);
+        var p = new ZIGZAGNUMBERLINK(Default);
         Assert.Equal("timeout", new NumberlinkBruteForceSolver { timerHasExpired = true }.solve(p));
         Assert.Equal("timeout", new NumberlinkBacktrackingSolver { timerHasExpired = true }.solve(p));
         Assert.Equal("timeout", new NumberlinkIntelligentSolver { timerHasExpired = true }.solve(p));
@@ -196,7 +196,7 @@ public class NumberlinkTests {
 
     [Fact]
     public void Solvers_RejectInstanceWithNoPairs() {
-        var p = new NUMBERLINK("0,0;0,0;");
+        var p = new ZIGZAGNUMBERLINK("0,0;0,0;");
         Assert.Equal("No solution", new NumberlinkBruteForceSolver().solve(p));
         Assert.Equal("No solution", new NumberlinkBacktrackingSolver().solve(p));
         Assert.Equal("No solution", new NumberlinkIntelligentSolver().solve(p));

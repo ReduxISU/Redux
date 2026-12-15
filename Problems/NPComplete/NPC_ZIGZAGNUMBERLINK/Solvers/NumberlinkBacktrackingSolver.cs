@@ -1,8 +1,8 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
-class NumberlinkBacktrackingSolver : ISolver<NUMBERLINK> {
+class NumberlinkBacktrackingSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string solverName { get; } = "Backtracking";
@@ -16,7 +16,7 @@ class NumberlinkBacktrackingSolver : ISolver<NUMBERLINK> {
     // --- Methods Including Constructors ---
     public NumberlinkBacktrackingSolver() { }
 
-    public string solve(NUMBERLINK problem) {
+    public string solve(ZIGZAGNUMBERLINK problem) {
         if (problem.pairIds.Length == 0) return NumberlinkCertificate.NoSolution;
 
         var search = new Search(problem, () => timerHasExpired);
@@ -27,7 +27,7 @@ class NumberlinkBacktrackingSolver : ISolver<NUMBERLINK> {
     }
 
     private sealed class Search {
-        private readonly NUMBERLINK problem;
+        private readonly ZIGZAGNUMBERLINK problem;
         private readonly Func<bool> expired;
         private readonly int w, h, k;
         private readonly int[] ids;
@@ -38,7 +38,7 @@ class NumberlinkBacktrackingSolver : ISolver<NUMBERLINK> {
         private int free;
         public bool TimedOut;
 
-        public Search(NUMBERLINK problem, Func<bool> expired) {
+        public Search(ZIGZAGNUMBERLINK problem, Func<bool> expired) {
             this.problem = problem;
             this.expired = expired;
             w = problem.spanX;

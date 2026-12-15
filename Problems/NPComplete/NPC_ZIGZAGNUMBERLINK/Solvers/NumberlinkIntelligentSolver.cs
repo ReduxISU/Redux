@@ -1,8 +1,8 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
-class NumberlinkIntelligentSolver : ISolver<NUMBERLINK> {
+class NumberlinkIntelligentSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string solverName { get; } = "Constraint Propagation";
@@ -16,7 +16,7 @@ class NumberlinkIntelligentSolver : ISolver<NUMBERLINK> {
     // --- Methods Including Constructors ---
     public NumberlinkIntelligentSolver() { }
 
-    public string solve(NUMBERLINK problem) {
+    public string solve(ZIGZAGNUMBERLINK problem) {
         if (problem.pairIds.Length == 0) return NumberlinkCertificate.NoSolution;
 
         var engine = new Engine(problem, () => timerHasExpired);
@@ -30,7 +30,7 @@ class NumberlinkIntelligentSolver : ISolver<NUMBERLINK> {
         // Edge states
         private const sbyte Unknown = 0, In = 1, Out = -1;
 
-        private readonly NUMBERLINK problem;
+        private readonly ZIGZAGNUMBERLINK problem;
         private readonly Func<bool> expired;
         private readonly int w, n;
         private readonly int[] ids;
@@ -43,7 +43,7 @@ class NumberlinkIntelligentSolver : ISolver<NUMBERLINK> {
         public readonly int EdgeCount;
         public bool TimedOut;
 
-        public Engine(NUMBERLINK problem, Func<bool> expired) {
+        public Engine(ZIGZAGNUMBERLINK problem, Func<bool> expired) {
             this.problem = problem;
             this.expired = expired;
             w = problem.spanX;

@@ -6,9 +6,9 @@ using API.Interfaces;
 using System;
 using System.Collections.Generic;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
-class NumberlinkAhleDiagonal : ISolver<NUMBERLINK> {
+class NumberlinkAhleDiagonal : ISolver<ZIGZAGNUMBERLINK> {
     public string solverName { get; } = "Ahle Diagonal Fill with Corner Heuristics";
     public string solverDefinition { get; } = "Fills the paper cell by cell along SW-diagonals starting at the "
     + "top-left corner, choosing connections (N/E/S/W) for each cell. Partial links are tracked with an "
@@ -54,7 +54,7 @@ class NumberlinkAhleDiagonal : ISolver<NUMBERLINK> {
     private bool[] _canSW = Array.Empty<bool>();
     private int[] _next = Array.Empty<int>();
 
-    public string solve(NUMBERLINK problem) {
+    public string solve(ZIGZAGNUMBERLINK problem) {
         const string fail = "No Valid Solution Found.";
         int w0 = problem.spanX, h0 = problem.spanY;
         var cells = new int[w0 * h0];

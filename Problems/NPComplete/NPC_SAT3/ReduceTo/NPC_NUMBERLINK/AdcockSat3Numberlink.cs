@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using API.Interfaces;
-using API.Problems.NPComplete.NPC_NUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
 
-namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_NUMBERLINK;
+namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAG_NUMBERLINK;
 
 // 3SAT -> Zig-Zag Numberlink.
 //
@@ -18,7 +18,7 @@ namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_NUMBERLINK;
 //        below every clause, and domino tilings of the remaining margin cells.
 //   [P3] Solutions. A satisfying assignment fixes the lane (false = top, true = bottom) of every row and one satisfied slot of
 //        every clause; each tile then has a precomputed complete cover that is stitched together along the lane cells.
-class AdcockSat3Numberlink : IReduction<SAT3, NUMBERLINK> {
+class AdcockSat3Numberlink : IReduction<SAT3, ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string reductionName { get; } = "Adcock et al. 3SAT to Zig-Zag Numberlink (ordered-literal variant)";
@@ -38,7 +38,7 @@ class AdcockSat3Numberlink : IReduction<SAT3, NUMBERLINK> {
     private Dictionary<Object, Object> _gadgetMap = new Dictionary<Object, Object>();
 
     private SAT3 _reductionFrom;
-    private NUMBERLINK _reductionTo = null!;
+    private ZIGZAGNUMBERLINK _reductionTo = null!;
     private Plan _plan = null!;
     private Layout _layout = null!;
 
@@ -66,7 +66,7 @@ class AdcockSat3Numberlink : IReduction<SAT3, NUMBERLINK> {
             _reductionFrom = value;
         }
     }
-    public NUMBERLINK reductionTo {
+    public ZIGZAGNUMBERLINK reductionTo {
         get {
             return _reductionTo;
         }
@@ -88,7 +88,7 @@ class AdcockSat3Numberlink : IReduction<SAT3, NUMBERLINK> {
     public AdcockSat3Numberlink(string instance) : this(new SAT3(instance)) { }
     public AdcockSat3Numberlink() : this(new SAT3()) { }
 
-    public NUMBERLINK reduce() {
+    public ZIGZAGNUMBERLINK reduce() {
         _plan = MakePlan(_reductionFrom);
         _layout = BuildLayout(_plan);
 
@@ -101,7 +101,7 @@ class AdcockSat3Numberlink : IReduction<SAT3, NUMBERLINK> {
             }
             sb.Append(r + 1 < _layout.Hg ? ";\n" : ";");
         }
-        _reductionTo = new NUMBERLINK(sb.ToString());
+        _reductionTo = new ZIGZAGNUMBERLINK(sb.ToString());
         return _reductionTo;
     }
 

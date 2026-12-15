@@ -1,8 +1,8 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
-class NumberlinkBruteForceSolver : ISolver<NUMBERLINK> {
+class NumberlinkBruteForceSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string solverName { get; } = "Brute Force";
@@ -18,7 +18,7 @@ class NumberlinkBruteForceSolver : ISolver<NUMBERLINK> {
     // --- Methods Including Constructors ---
     public NumberlinkBruteForceSolver() { }
 
-    public string solve(NUMBERLINK problem) {
+    public string solve(ZIGZAGNUMBERLINK problem) {
         int w = problem.spanX, h = problem.spanY, n = w * h;
         int[] ids = problem.pairIds;
         int k = ids.Length;

@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK.Verifiers;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
 
-class NumberlinkVerifier : IVerifier<NUMBERLINK> {
+class NumberlinkVerifier : IVerifier<ZIGZAGNUMBERLINK> {
 
     public const string CertificateGrammar = "Same layout as the instance (rows separated by semicolons or newlines, cells by commas). Every cell is its path number followed by one letter: R, L, U or D (the direction of the next cell on that path) or F (this cell is the finishing endpoint of the path). Every cell must be filled.";
 
@@ -31,7 +31,7 @@ class NumberlinkVerifier : IVerifier<NUMBERLINK> {
     // --- Methods Including Constructors ---
     public NumberlinkVerifier() { }
 
-    public bool verify(NUMBERLINK problem, string certificate) {
+    public bool verify(ZIGZAGNUMBERLINK problem, string certificate) {
         _certificate = certificate;
         ParseCertificate(problem, certificate, out int[,] ids, out char[,] dirs);
 
@@ -81,7 +81,7 @@ class NumberlinkVerifier : IVerifier<NUMBERLINK> {
         return covered == w * h;
     }
 
-    private static void ParseCertificate(NUMBERLINK problem, string certificate, out int[,] ids, out char[,] dirs) {
+    private static void ParseCertificate(ZIGZAGNUMBERLINK problem, string certificate, out int[,] ids, out char[,] dirs) {
         if (string.IsNullOrWhiteSpace(certificate))
             throw new CertificateParseException(problem, certificate ?? string.Empty, "certificate is empty");
 

@@ -1,16 +1,16 @@
 using API.Interfaces;
 using API.DummyClasses;
 
-using API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
-using API.Problems.NPComplete.NPC_NUMBERLINK.Verifiers;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
 
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
 
-class NUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifier, DummyVisualization> {
+class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifier, DummyVisualization> {
 
     public string problemName { get; } = "Zig-Zag Numberlink";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Numberlink";
@@ -74,9 +74,9 @@ class NUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifier, Dum
     //v Per pair number: (x, y) of the first endpoint and (x, y) of the second, in row-major order
     public Dictionary<int, (int ax, int ay, int bx, int by)> endpoints { get; set; } = new();
 
-    public NUMBERLINK() : this(_defaultInstance) { }
+    public ZIGZAGNUMBERLINK() : this(_defaultInstance) { }
 
-    public NUMBERLINK(string inp) {
+    public ZIGZAGNUMBERLINK(string inp) {
         if (string.IsNullOrWhiteSpace(inp))
             throw new ProblemParseException(problemName, inp ?? string.Empty, "instance is empty");
 

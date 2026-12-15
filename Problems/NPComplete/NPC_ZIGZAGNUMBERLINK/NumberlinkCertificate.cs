@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
 
 /// <summary>
 /// Shared helpers for the Numberlink certificate format: a grid in which every cell is
@@ -28,7 +28,7 @@ internal static class NumberlinkCertificate {
     /// Builds a certificate string. Each path is a list of flat cell indices (y * width + x)
     /// ordered from the starting endpoint to the finishing endpoint.
     /// </summary>
-    public static string Build(NUMBERLINK problem, IReadOnlyDictionary<int, List<int>> paths) {
+    public static string Build(ZIGZAGNUMBERLINK problem, IReadOnlyDictionary<int, List<int>> paths) {
         int w = problem.spanX, h = problem.spanY;
         var cells = new string[h, w];
         foreach (var (id, path) in paths) {

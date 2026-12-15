@@ -1,8 +1,8 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 
-class NumberlinkMRVBacktracking : ISolver<NUMBERLINK> {
+class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
     public string solverName { get; } = "Minimum Remaining Values Backtracking";
     public string solverDefinition { get; } = "Depth-first backtracking search that grows one path at a time."
     + " At each node it computes the legal moves for every unfinished color's path head and expands the"
@@ -33,7 +33,7 @@ class NumberlinkMRVBacktracking : ISolver<NUMBERLINK> {
 
     static readonly (int dx, int dy, char c)[] Moves = { (1, 0, 'R'), (-1, 0, 'L'), (0, 1, 'D'), (0, -1, 'U') };
 
-    public string solve(NUMBERLINK problem) {
+    public string solve(ZIGZAGNUMBERLINK problem) {
         W = problem.spanX;
         H = problem.spanY;
         g = new int[W * H];

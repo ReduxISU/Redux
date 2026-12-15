@@ -5,9 +5,9 @@ using Xunit;
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_SAT3;
 using API.Problems.NPComplete.NPC_SAT3.Solvers;
-using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_NUMBERLINK;
-using API.Problems.NPComplete.NPC_NUMBERLINK;
-using API.Problems.NPComplete.NPC_NUMBERLINK.Verifiers;
+using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAG_NUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
 
 namespace redux_tests;
 #pragma warning disable CS1591
