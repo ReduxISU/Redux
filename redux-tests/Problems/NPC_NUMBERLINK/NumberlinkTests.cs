@@ -147,17 +147,8 @@ public class NumberlinkTests {
 
     [Theory]
     [MemberData(nameof(SmallInstances))]
-    public void Backtracking_SolvesSmallInstances(string instance, bool solvable) =>
-        AssertSolverResult(new NumberlinkBacktrackingSolver(), instance, solvable);
-
-    [Theory]
-    [MemberData(nameof(SmallInstances))]
     public void Intelligent_SolvesSmallInstances(string instance, bool solvable) =>
         AssertSolverResult(new NumberlinkIntelligentSolver(), instance, solvable);
-
-    [Fact]
-    public void Backtracking_SolvesDefaultInstance() =>
-        AssertSolverResult(new NumberlinkBacktrackingSolver(), Default, true);
 
     [Fact]
     public void Intelligent_SolvesDefaultInstance() =>
@@ -169,12 +160,8 @@ public class NumberlinkTests {
     public void DefaultInstance_SolversReturnTheUniqueDocumentedSolution() {
         var p = new ZIGZAGNUMBERLINK(Default);
         Assert.Equal(DefaultSolution, new NumberlinkIntelligentSolver().solve(p));
-        Assert.Equal(DefaultSolution, new NumberlinkBacktrackingSolver().solve(p));
     }
 
-    [Fact]
-    public void Backtracking_SolvesLegacy5x5() =>
-        AssertSolverResult(new NumberlinkBacktrackingSolver(), Legacy5x5, true);
 
     [Fact]
     public void Intelligent_SolvesLegacy5x5() =>
@@ -190,7 +177,6 @@ public class NumberlinkTests {
     public void Solvers_ReturnTimeout_WhenTimerHasExpired() {
         var p = new ZIGZAGNUMBERLINK(Default);
         Assert.Equal("timeout", new NumberlinkBruteForceSolver { timerHasExpired = true }.solve(p));
-        Assert.Equal("timeout", new NumberlinkBacktrackingSolver { timerHasExpired = true }.solve(p));
         Assert.Equal("timeout", new NumberlinkIntelligentSolver { timerHasExpired = true }.solve(p));
     }
 
@@ -198,7 +184,6 @@ public class NumberlinkTests {
     public void Solvers_RejectInstanceWithNoPairs() {
         var p = new ZIGZAGNUMBERLINK("0,0;0,0;");
         Assert.Equal("No solution", new NumberlinkBruteForceSolver().solve(p));
-        Assert.Equal("No solution", new NumberlinkBacktrackingSolver().solve(p));
         Assert.Equal("No solution", new NumberlinkIntelligentSolver().solve(p));
     }
 }
