@@ -33,6 +33,8 @@ public class UNRESTRICTEDLONGESTPATH_Tests {
     [InlineData("(({a,b},{{a,b}}),2)", 2, 1, 2)]
     [InlineData("(({a},{}),2147483647)", 1, 0, 2147483647)]
     [InlineData(" ( ( { a , b } , { { a , b } } ) , 1 ) ", 2, 1, 1)]
+    [InlineData("(({z,a,m},{{m,a},{z,m}}),2)", 3, 2, 2)]
+    [InlineData("\t(({left,right},{{right,left}}),1)\r\n", 2, 1, 1)]
     public void ValidInstances_PreserveDeclaredState(string input, int nodeCount, int edgeCount, int k) {
         var problem = new UNRESTRICTEDLONGESTPATH(input);
         Assert.Equal(input, problem.instance);
@@ -72,6 +74,13 @@ public class UNRESTRICTEDLONGESTPATH_Tests {
     [InlineData("(({a,b,},{}),0)")]
     [InlineData("(({a b},{}),0)")]
     [InlineData("(({a,b},{{a,b},}),1)")]
+    // Regression checks for the SPADE-based parser and strict round-trip validation.
+    [InlineData("(({a,{b}},{}),0)")]
+    [InlineData("(({a b,c},{}),0)")]
+    [InlineData("(({a,b},{{a,b}}),1]")]
+    [InlineData("(({a,b},{{a,b}}),1")]
+    [InlineData("(({a,b},{{a,b}}),1))")]
+    [InlineData("(({a,b},{{a,b}}),1 0)")]
     public void InvalidInstances_ThrowProblemParseException(string? input) {
         var exception = Assert.Throws<ProblemParseException>(() => new UNRESTRICTEDLONGESTPATH(input!));
         Assert.False(string.IsNullOrWhiteSpace(exception.Message));
