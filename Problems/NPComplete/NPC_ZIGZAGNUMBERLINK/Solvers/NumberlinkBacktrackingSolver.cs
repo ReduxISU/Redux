@@ -5,6 +5,7 @@ namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 class NumberlinkBacktrackingSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
+    public string sourceFile {get;} = SourceFile.Path();
     public string solverName { get; } = "Backtracking";
     public string solverDefinition { get; } = "Builds the paths one pair at a time. The current path is extended one cell at a time into unoccupied cells; when it reaches its partner endpoint the next pair is started. Dead ends are undone and other moves tried. Once every pair is linked, the solution is accepted only if every cell is covered.";
     public string source { get; } = "Depth-first backtracking search (original implementation)";

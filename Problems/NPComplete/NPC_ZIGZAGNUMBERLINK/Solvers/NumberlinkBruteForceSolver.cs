@@ -5,6 +5,7 @@ namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
 class NumberlinkBruteForceSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
+    public string sourceFile {get;} = SourceFile.Path();
     public string solverName { get; } = "Brute Force";
     public string solverDefinition { get; } = "Enumerates every assignment of a 'next cell' direction to every cell (the finishing endpoint of each pair is fixed), with no pruning. Each complete assignment is checked by walking every pair from its start: paths must reach their finish without revisiting a cell or entering another pair's endpoint, and together must cover every cell.";
     public string source { get; } = "Exhaustive search (original implementation)";

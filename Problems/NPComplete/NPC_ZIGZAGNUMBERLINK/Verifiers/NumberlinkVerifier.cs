@@ -11,6 +11,7 @@ class NumberlinkVerifier : IVerifier<ZIGZAGNUMBERLINK> {
     public const string CertificateExample = "2D,2L,2L,2L,2L,2L,2L;\n2D,1D,1L,1L,1L,1L,2U;\n2D,1D,2R,2R,2R,2R,2U;\n2D,1D,3R,3R,3R,3R,3D;\n2F,1D,3U,4R,4R,4D,3D;\n4D,1R,1F,4U,5D,4F,3F;\n4R,4R,4R,4U,5R,5R,5F;";
 
     // --- Fields ---
+    public string sourceFile {get;} = SourceFile.Path();
     public string verifierName { get; } = "Numberlink Path Verifier";
     public string verifierDefinition { get; } = "For each numbered pair, one endpoint (the one not marked F) is the start. Follow the direction letters from the start; the walk must stay inside the grid, never revisit a cell, only use cells labelled with the pair's number, and end on the other endpoint marked F. Given numbers must be preserved. Finally the total number of cells covered by all paths must equal the number of cells in the grid.";
     public string source { get; } = "Adcock, A., et al. (2015). Zig-Zag Numberlink is NP-Complete. Journal of Information Processing, 23(3), 239-245.";
