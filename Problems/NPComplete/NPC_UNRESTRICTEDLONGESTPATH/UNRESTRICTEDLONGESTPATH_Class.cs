@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_UNRESTRICTEDLONGESTPATH.Solvers;
 using API.Problems.NPComplete.NPC_UNRESTRICTEDLONGESTPATH.Verifiers;
@@ -23,13 +22,6 @@ class UNRESTRICTEDLONGESTPATH : IGraphProblem<UnrestrictedLongestPathSolver, Unr
     private static readonly string _defaultInstance = "(({1,2,3,4,5,6,7},{{1,2},{1,3},{1,4},{2,3},{2,4},{3,4},{1,5},{2,6},{3,7},{6,7}}),6)";
     public const string InstanceGrammar =
         "{((N,E),K) | N is set, E subset N unorderedcross N, K is int}";
-    private const string VertexPattern = @"[^\s,{}()]+";
-    private const string Vertex = "(?<vertex>" + VertexPattern + ")";
-    private const string Edge = @"(?<edge>\{\s*" + VertexPattern + @"\s*,\s*" + VertexPattern + @"\s*\})";
-    private static readonly Regex InstanceSyntax = new(
-        @"\A\s*\(\s*\(\s*\{\s*" + Vertex + @"(?:\s*,\s*" + Vertex + @")*\s*\}\s*,\s*\{\s*(?:" +
-        Edge + @"(?:\s*,\s*" + Edge + @")*)?\s*\}\s*\)\s*,\s*[0-9]+\s*\)\s*\z",
-        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } =
         $"Format: {InstanceGrammar} Example: {_defaultInstance}. " +
@@ -72,27 +64,43 @@ class UNRESTRICTEDLONGESTPATH : IGraphProblem<UnrestrictedLongestPathSolver, Unr
             if (string.IsNullOrWhiteSpace(stringInstance)) {
                 throw new FormatException("instance is empty");
             }
-            Match syntax = InstanceSyntax.Match(stringInstance);
-            if (!syntax.Success) {
-                throw new FormatException(
-                    "expected (({vertices},{{u,v},...}),K), with a nonempty vertex set, " +
-                    "two distinct endpoints per edge, and a nonnegative decimal K");
+            // Whitespace may separate punctuation, but must not join two label
+            // fragments into a different vertex (for example, "a b" into "ab").
+            string[] tokens = stringInstance.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            const string punctuation = ",{}()";
+            for (int i = 1; i < tokens.Length; i++) {
+                if (!punctuation.Contains(tokens[i - 1][^1]) && !punctuation.Contains(tokens[i][0])) {
+                    throw new FormatException("vertex labels and K cannot contain whitespace");
+                }
             }
+            string compact = string.Concat(tokens);
+
+            // SPADE 0.1.2 normalizes repeated set entries and stray separators.
+            // Round-trip through SPADE's collection parser before validating the
+            // grammar so malformed syntax or duplicate entries are not silently
+            // accepted. No regex or second graph parser is used.
+            UtilCollection collection = new(compact);
+            if (!string.Equals(collection.ToString(), compact, StringComparison.Ordinal)) {
+                throw new FormatException("instance syntax must be complete and contain no duplicate set entries or empty items");
+            }
+            collection.assertPair(2);
+            collection[0].assertPair(2);
 
             StringParser longestPathGraph = new(InstanceGrammar);
-            longestPathGraph.parse(string.Concat(stringInstance.Where(c => !char.IsWhiteSpace(c))));
-            List<string> parsedNodes = longestPathGraph["N"].ToList().Select(node => node.ToString()).ToList();
+            longestPathGraph.parse(compact);
+            List<UtilCollection> parsedVertices = longestPathGraph["N"].ToList();
+            if (parsedVertices.Any(node => !node.IsValue())) {
+                throw new FormatException("vertex labels must be atomic values, not nested collections");
+            }
+            List<string> parsedNodes = parsedVertices.Select(node => node.ToString()).ToList();
             List<UtilCollection> parsedEdges = longestPathGraph["E"].ToList();
             if (!int.TryParse(longestPathGraph["K"].ToString(), NumberStyles.None,
                 CultureInfo.InvariantCulture, out int parsedK) || parsedK < 0) {
                 throw new FormatException("K must be an integer from 0 through 2147483647");
             }
-            if (parsedNodes.Count == 0 || parsedNodes.Count != syntax.Groups["vertex"].Captures.Count ||
+            if (parsedNodes.Count == 0 ||
                 parsedNodes.Distinct(StringComparer.Ordinal).Count() != parsedNodes.Count) {
                 throw new FormatException("the vertex set must be nonempty and contain distinct labels");
-            }
-            if (parsedEdges.Count != syntax.Groups["edge"].Captures.Count) {
-                throw new FormatException("duplicate undirected edges are not allowed");
             }
 
             HashSet<string> vertexSet = new(parsedNodes, StringComparer.Ordinal);
@@ -127,4 +135,64 @@ class UNRESTRICTEDLONGESTPATH : IGraphProblem<UnrestrictedLongestPathSolver, Unr
             throw new ProblemParseException("UNRESTRICTEDLONGESTPATH", stringInstance, ex.Message, ex);
         }
     }
+}
+
+// Shared representation only: the three search algorithms remain separate.
+internal sealed class UnrestrictedLongestPathSearchGraph {
+    internal const string NoSolution = "{}";
+    internal const string Timeout = SolveRun.TimedOutAnswer;
+    internal string[] Labels { get; }
+    internal int[][] Neighbors { get; }
+    private readonly HashSet<(int, int)> edges;
+    internal int Count => Labels.Length;
+
+    private UnrestrictedLongestPathSearchGraph(string[] labels, int[][] neighbors, HashSet<(int, int)> edges) {
+        Labels = labels;
+        Neighbors = neighbors;
+        this.edges = edges;
+    }
+
+    internal static bool TryTrivial(UNRESTRICTEDLONGESTPATH problem, out string answer) {
+        ArgumentNullException.ThrowIfNull(problem);
+        answer = NoSolution;
+        if (problem.K < 0 || problem.nodes.Count == 0) {
+            throw new ArgumentException("The problem must have a nonempty vertex set and nonnegative K.", nameof(problem));
+        }
+        if (problem.K == 0) {
+            answer = "{" + problem.nodes[0] + "}";
+            return true;
+        }
+        return problem.K > problem.nodes.Count - 1;
+    }
+
+    // Null denotes cancellation, never an exhausted search or an invalid graph.
+    internal static UnrestrictedLongestPathSearchGraph? Create(UNRESTRICTEDLONGESTPATH problem, Func<bool> cancelled) {
+        string[] labels = problem.nodes.ToArray();
+        Dictionary<string, int> index = new(StringComparer.Ordinal);
+        HashSet<int>[] neighbors = new HashSet<int>[labels.Length];
+        for (int i = 0; i < labels.Length; i++) {
+            if (cancelled()) return null;
+            index.Add(labels[i], i);
+            neighbors[i] = new HashSet<int>();
+        }
+        HashSet<(int, int)> edges = new();
+        foreach (var edge in problem.edges) {
+            if (cancelled()) return null;
+            int u = index[edge.Key];
+            int v = index[edge.Value];
+            edges.Add(u < v ? (u, v) : (v, u));
+            neighbors[u].Add(v);
+            neighbors[v].Add(u);
+        }
+        int[][] adjacency = new int[labels.Length][];
+        for (int i = 0; i < labels.Length; i++) {
+            if (cancelled()) return null;
+            adjacency[i] = neighbors[i].ToArray();
+        }
+        return new UnrestrictedLongestPathSearchGraph(labels, adjacency, edges);
+    }
+
+    internal bool HasEdge(int u, int v) => edges.Contains(u < v ? (u, v) : (v, u));
+
+    internal string Certificate(IEnumerable<int> path) => "{" + string.Join(",", path.Select(i => Labels[i])) + "}";
 }
