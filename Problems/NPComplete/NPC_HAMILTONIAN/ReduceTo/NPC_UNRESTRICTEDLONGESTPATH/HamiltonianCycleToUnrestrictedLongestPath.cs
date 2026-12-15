@@ -8,7 +8,11 @@ class HamiltonianCycleToUnrestrictedLongestPath : IReduction<HAMILTONIAN, UNREST
     public string reductionName { get; } = "Hamiltonian Cycle Vertex Split";
     public string reductionDefinition { get; } =
         "Splits one vertex into two copies, attaches a leaf to each copy, and asks for a path through every output vertex.";
-    public string source { get; } = "Vertex-splitting construction with a proof in both directions.";
+    public string source { get; } =
+        "Schost, E. (2025). CS 341: Algorithms, Lecture 19: Reductions, slides 18-19. " +
+        "University of Waterloo. Hamiltonian Cycle to Hamiltonian Path vertex-splitting construction; " +
+        "adapted here to Unrestricted Longest Path by setting K to the output vertex count minus one.";
+    public string sourceLink { get; } = "https://student.cs.uwaterloo.ca/~cs341/lectures/lecture19.pdf";
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "Alice Giola", "Sadman Hasan", "Javier Rodriguez Lopez" };
     public ReductionCost cost { get; } = ReductionCost.Linear;
