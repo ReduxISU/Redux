@@ -26,6 +26,11 @@ interface IProblem {
     string sourceLink { get => ""; }
     string wikiName { get; }
     string defaultInstance { get; }
+    // Credit for defaultInstance: where it came from (paper, textbook, dataset, or author). Optional, so it
+    // defaults to ""; a default interface member is left out of /info, so a problem without one serializes
+    // as before. [JsonIgnore] as for problemLink.
+    [JsonIgnore]
+    string instanceSource { get => ""; }
     string instance { get; }
 
     // Format descriptors consumed by /ProblemProvider/info. Each should be a
