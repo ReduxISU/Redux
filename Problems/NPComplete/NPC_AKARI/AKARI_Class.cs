@@ -40,10 +40,11 @@ class AKARI : IProblem<AkariConstraintPropagation, AkariVerifier, AkariVisualiza
     (#,_,_,#,_,_,#),
     (#,_,2,_,1,_,1),
     (_,#,_,_,_,2,_),
-    (_,_,0,_,1,_,_)
+    (_,_,0,#,1,_,_)
     )
     """;
     public string defaultInstance { get; } = _defaultInstance;
+    public string instanceSource { get; } = "Shamoji_SMM; https://dailyakari.com/archive/674";
     // Short descriptive sentence with a concrete example. Consumed by
     // /ProblemProvider/info and by parse-error responses; this is the
     // canonical place to tell an LLM (or a human, or the GUI) what

@@ -92,7 +92,7 @@ public class AKARI_Tests {
             new[] { W, E, E, W, E, E, W },
             new[] { W, E, 2, E, 1, E, 1 },
             new[] { E, W, E, E, E, 2, E },
-            new[] { E, E, 0, E, 1, E, E },
+            new[] { E, E, 0, W, 1, E, E },
         };
         Assert.Equal(expected, problem.grid);
     }

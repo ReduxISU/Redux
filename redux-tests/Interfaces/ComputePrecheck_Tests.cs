@@ -78,7 +78,7 @@ public class ComputePrecheck_Tests {
     private static readonly string[] OtherReportingProblems = {
         "binpacking", "changemaking", "circuitsat", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance",
         "exactcover", "hittingset", "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack",
-        "minesweeper", "nqueens", "partition", "primefactor",
+        "minesweeper", "akari", "nqueens", "partition", "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
@@ -303,6 +303,7 @@ public class ComputePrecheck_Tests {
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
         "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
+        "UnrestrictedLongestPathBacktracking",
         "KernelBacktracking", "KernelDPLL",
         "AkariBacktracking", "AkariConstraintPropagation",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
