@@ -51,7 +51,7 @@ interface IProblem {
     // problemTypes; the single problemType field is deprecated and holds the first of them.
     ProblemType problemType { get => ProblemType.Unclassified; }
 
-    // Declared, not derived (#616): Decision, Optimization, or both if the class supports both. Same
+    // Declared, not derived (#616): Decision, Optimization, Counting, or more than one if the class supports them. Same
     // tag-set shape as problemType, but written only as the list problemVariants. [JsonIgnore] as for
     // problemLink, so JSON written through an IProblem-typed member doesn't gain a single field.
     [JsonIgnore]
