@@ -345,6 +345,57 @@ public class ContributorProfile_Tests {
         }
     }
 
+    // #456: the index of who built what is made once, not on every request.
+    [Fact]
+    public void ContributorIndex_IsBuiltOnce_AndEveryBuildableItemBuilds() {
+        var first = ContributorIndex.Current;
+        new ContributorProfileController().GetContributorProfile("Himanshu Jha");
+        Assert.Same(first, ContributorIndex.Current);
+        // A registered item that has a parameterless constructor but throws used to vanish from profiles silently.
+        Assert.True(first.Failures.Count == 0,
+            "Could not build: " + string.Join(", ", first.Failures.Select(f => $"{f.Type.Name} ({f.Error.Message})")));
+        Assert.NotEmpty(first.Problems);
+        Assert.NotEmpty(first.Solvers);
+        Assert.NotEmpty(first.Reductions);
+        Assert.NotEmpty(first.Verifiers);
+        Assert.NotEmpty(first.Visualizations);
+    }
+
+    // #456: contributorInfo.json is parsed once and read again when it changes, so an edit still shows.
+    [Fact]
+    public void ContributorInfoFile_IsReadAgainWhenTheFileChanges() {
+        var fixture = Path.Combine(Path.GetTempPath(), $"contributorInfo-{Guid.NewGuid():N}.json");
+        try {
+            File.WriteAllText(fixture, """{ "Ada Lovelace": { "bio": "first" } }""");
+            File.SetLastWriteTimeUtc(fixture, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var controller = new ContributorProfileController { InfoFilePath = fixture };
+            Assert.Equal("first", ((ContributorPortfolio)((OkObjectResult)controller.GetContributorProfile("Ada Lovelace")).Value!).Bio);
+            Assert.Same(ContributorInfoFile.Read(fixture), ContributorInfoFile.Read(fixture));
+
+            File.WriteAllText(fixture, """{ "Ada Lovelace": { "bio": "second" }, "Grace Hopper": {} }""");
+            File.SetLastWriteTimeUtc(fixture, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+            Assert.Equal("second", ((ContributorPortfolio)((OkObjectResult)controller.GetContributorProfile("Ada Lovelace")).Value!).Bio);
+            Assert.Equal(new[] { "Ada Lovelace", "Grace Hopper" }, (string[])((OkObjectResult)controller.GetContributorNames()).Value!);
+        } finally {
+            File.Delete(fixture);
+        }
+    }
+
+    // #456: an unreadable contributorInfo.json still gives a profile, with the details left out, as before.
+    [Fact]
+    public void GetContributorProfile_UnreadableInfoFile_StillAnswers() {
+        var fixture = Path.Combine(Path.GetTempPath(), $"contributorInfo-{Guid.NewGuid():N}.json");
+        try {
+            File.WriteAllText(fixture, "{ not json");
+            var controller = new ContributorProfileController { InfoFilePath = fixture };
+            var portfolio = (ContributorPortfolio)((OkObjectResult)controller.GetContributorProfile("Himanshu Jha")).Value!;
+            Assert.Equal("Not specified", portfolio.Bio);
+            Assert.NotEmpty(portfolio.ProblemsContributed!);
+        } finally {
+            File.Delete(fixture);
+        }
+    }
+
     [Fact]
     public void GetContributorProfile_TotalContributions_MatchesSumOfLists() {
         var ok = _controller.GetContributorProfile("Himanshu Jha") as OkObjectResult;
