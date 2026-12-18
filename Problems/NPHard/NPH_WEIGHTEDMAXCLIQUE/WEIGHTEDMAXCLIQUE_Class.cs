@@ -101,8 +101,8 @@ internal sealed class WEIGHTEDMAXCLIQUE : IGraphProblem {
                 string a = Vertex(endpoints[0]), b = Vertex(endpoints[1]);
                 if (!nodeSet.Contains(a) || !nodeSet.Contains(b))
                     throw new FormatException($"edge {{{a},{b}}} contains a vertex outside N");
-                // SPADE can retain both {a,b} and {b,a} in a set (collection hashing
-                // depends on enumeration order). Canonicalize the undirected pairs.
+                // Canonicalize the undirected pairs, so each edge has one spelling whichever
+                // order it was written in (SPADE 0.2.0 already merges {a,b} and {b,a}; 0.1.2 did not).
                 if (StringComparer.Ordinal.Compare(a, b) > 0) (a, b) = (b, a);
                 if (seenEdges.Add((a, b))) edgeList.Add(new(a, b));
             }
