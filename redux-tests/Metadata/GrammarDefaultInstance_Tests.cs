@@ -11,8 +11,8 @@ namespace redux_tests;
 [Trait("Category", "Metadata")]
 public class GrammarDefaultInstance_Tests {
     // Grammars that are still plain-English descriptions rather than SPADE definition strings. Remove each one as it
-    // gets a real grammar (#851); never add a problem that has a real grammar. Weighted Max-SAT's formula needs SPADE's
-    // boolean formulae (ReduxISU/SPADE#53); SPADE 0.1.2 happens to accept its text, but it isn't a real grammar.
+    // gets a real grammar (#851); never add a problem that has a real grammar. Weighted Max-SAT's formula can now use
+    // SPADE 0.2.0's boolean formulae (ReduxISU/SPADE#53).
     private static readonly HashSet<string> NotYetSpade = [
         "CONVEXHULL", "DM3", "INTPROGRAMMING01", "KERNEL", "LOSSLESSDATACOMPRESSION", "MINESWEEPER", "SSSP", "SUDOKU",
         "WEIGHTEDMAXSAT",
