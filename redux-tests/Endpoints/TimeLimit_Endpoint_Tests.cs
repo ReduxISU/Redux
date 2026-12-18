@@ -27,11 +27,12 @@ public class TinyComputeLimitAppFactory : AppFactory {
 
 // Large inputs that take far longer than 1 ms (but well under the default limit), built once.
 internal static class SlowInputs {
-    // A 3SAT formula of 30 clauses over 12 variables. Sipser's reduction turns it into a 90-node CLIQUE graph with
-    // about 3,600 edges, which takes far longer than 1 ms to build, serialize and parse, even on a fast CI runner (15
-    // clauses took only 20 ms there), and well under a second (TimeLimit_NormalRequest_Tests checks both ends), so the
-    // work abandoned at the limit soon ends.
-    internal static readonly string Sat3 = string.Join(" & ", Enumerable.Range(0, 30).Select(i =>
+    // A 3SAT formula of 45 clauses over 12 variables. Sipser's reduction turns it into a 135-node CLIQUE graph with
+    // 8,574 edges, which takes far longer than 1 ms to build, serialize and parse, even on a fast CI runner, and well
+    // under a second (TimeLimit_NormalRequest_Tests checks both ends), so the work abandoned at the limit soon ends.
+    // (30 clauses was enough while the reduction wrote every edge twice; once it wrote each edge once, CI reduced
+    // them in 6 ms.)
+    internal static readonly string Sat3 = string.Join(" & ", Enumerable.Range(0, 45).Select(i =>
         $"(x{i % 12 + 1} | !x{(i * 7 + 3) % 12 + 1} | x{(i * 13 + 5) % 12 + 1})"));
 
     internal static readonly Lazy<string> CliqueGraph = new(() =>
