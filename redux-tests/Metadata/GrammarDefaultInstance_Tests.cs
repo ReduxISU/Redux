@@ -14,7 +14,8 @@ public class GrammarDefaultInstance_Tests {
     // gets a real grammar (#851); never add a problem that has a real grammar. Weighted Max-SAT's formula needs SPADE's
     // boolean formulae (ReduxISU/SPADE#53); SPADE 0.1.2 happens to accept its text, but it isn't a real grammar.
     private static readonly HashSet<string> NotYetSpade = [
-        "CONVEXHULL", "DM3", "INTPROGRAMMING01", "LOSSLESSDATACOMPRESSION", "MINESWEEPER", "SSSP", "SUDOKU", "WEIGHTEDMAXSAT",
+        "CONVEXHULL", "DM3", "INTPROGRAMMING01", "KERNEL", "LOSSLESSDATACOMPRESSION", "MINESWEEPER", "SSSP", "SUDOKU",
+        "WEIGHTEDMAXSAT",
     ];
 
     private static string? GrammarOf(Type problem) =>
