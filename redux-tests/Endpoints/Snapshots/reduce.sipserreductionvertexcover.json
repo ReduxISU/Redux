@@ -12,6 +12,9 @@
     "visualizationName": "Vertex Cover Visualization",
     "visualizationDefinition": "This is a default visualization for Vertex Cover",
     "visualizationType": "GraphD3",
+    "visualizationTypes": [
+      "GraphD3"
+    ],
     "source": "",
     "sourceFile": "Problems/NPComplete/NPC_VERTEXCOVER/Visualizations/VertexCoverDefaultVisualization.cs",
     "contributors": [
@@ -27,12 +30,16 @@
       ],
       "timerHasExpired": false,
       "solverType": "BruteForce",
+      "solverTypes": [
+        "BruteForce"
+      ],
       "timeComplexity": {
-        "Function": "2^n * n * (n \u002B m)",
-        "Description": ", n = |nodes|, m = |edges|",
+        "Function": "C(|N|, K) * K * (|N| \u002B |E|)",
+        "Description": ", |N| = number of nodes, |E| = number of edges, K = cover size",
         "VariableNames": [
-          "n",
-          "m"
+          "N",
+          "K",
+          "E"
         ]
       },
       "spaceComplexity": null,
@@ -158,6 +165,9 @@
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
     "problemType": "GraphTheory",
+    "problemTypes": [
+      "GraphTheory"
+    ],
     "contributors": [
       "Kaden Marchetti",
       "Alex Diviney"
@@ -173,12 +183,16 @@
       ],
       "timerHasExpired": false,
       "solverType": "BruteForce",
+      "solverTypes": [
+        "BruteForce"
+      ],
       "timeComplexity": {
-        "Function": "2^n * n^2 * m",
-        "Description": ", n = |nodes|, m = |edges|",
+        "Function": "C(|N|, K) * K^2 * (|E| \u002B 1)",
+        "Description": ", |N| = number of nodes, |E| = number of edges, K = clique size",
         "VariableNames": [
-          "n",
-          "m"
+          "N",
+          "K",
+          "E"
         ]
       },
       "spaceComplexity": null,
@@ -199,6 +213,9 @@
       "visualizationName": "Clique Visualization",
       "visualizationDefinition": "This is a default visualization for Clique",
       "visualizationType": "GraphD3",
+      "visualizationTypes": [
+        "GraphD3"
+      ],
       "source": "",
       "sourceFile": "Problems/NPComplete/NPC_CLIQUE/Visualizations/CliqueDefaultVisualization.cs",
       "contributors": [
@@ -217,18 +234,25 @@
         ],
         "timerHasExpired": false,
         "solverType": "BruteForce",
+        "solverTypes": [
+          "BruteForce"
+        ],
         "timeComplexity": {
-          "Function": "2^n * n^2 * m",
-          "Description": ", n = |nodes|, m = |edges|",
+          "Function": "C(|N|, K) * K^2 * (|E| \u002B 1)",
+          "Description": ", |N| = number of nodes, |E| = number of edges, K = clique size",
           "VariableNames": [
-            "n",
-            "m"
+            "N",
+            "K",
+            "E"
           ]
         },
         "spaceComplexity": null,
         "complexityBucket": "Exponential"
       }
-    }
+    },
+    "problemVariants": [
+      "Decision"
+    ]
   },
   "reductionTo": {
     "problemName": "Vertex Cover",
@@ -245,6 +269,9 @@
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
     "problemType": "GraphTheory",
+    "problemTypes": [
+      "GraphTheory"
+    ],
     "contributors": [
       "Janita Aamir",
       "Alex Diviney"
@@ -259,12 +286,16 @@
       ],
       "timerHasExpired": false,
       "solverType": "BruteForce",
+      "solverTypes": [
+        "BruteForce"
+      ],
       "timeComplexity": {
-        "Function": "2^n * n * (n \u002B m)",
-        "Description": ", n = |nodes|, m = |edges|",
+        "Function": "C(|N|, K) * K * (|N| \u002B |E|)",
+        "Description": ", |N| = number of nodes, |E| = number of edges, K = cover size",
         "VariableNames": [
-          "n",
-          "m"
+          "N",
+          "K",
+          "E"
         ]
       },
       "spaceComplexity": null,
@@ -285,6 +316,9 @@
       "visualizationName": "Vertex Cover Visualization",
       "visualizationDefinition": "This is a default visualization for Vertex Cover",
       "visualizationType": "GraphD3",
+      "visualizationTypes": [
+        "GraphD3"
+      ],
       "source": "",
       "sourceFile": "Problems/NPComplete/NPC_VERTEXCOVER/Visualizations/VertexCoverDefaultVisualization.cs",
       "contributors": [
@@ -300,20 +334,30 @@
         ],
         "timerHasExpired": false,
         "solverType": "BruteForce",
+        "solverTypes": [
+          "BruteForce"
+        ],
         "timeComplexity": {
-          "Function": "2^n * n * (n \u002B m)",
-          "Description": ", n = |nodes|, m = |edges|",
+          "Function": "C(|N|, K) * K * (|N| \u002B |E|)",
+          "Description": ", |N| = number of nodes, |E| = number of edges, K = cover size",
           "VariableNames": [
-            "n",
-            "m"
+            "N",
+            "K",
+            "E"
           ]
         },
         "spaceComplexity": null,
         "complexityBucket": "Exponential"
       }
-    }
+    },
+    "problemVariants": [
+      "Decision"
+    ]
   },
   "cost": "Quadratic",
   "reductionType": "Restriction",
+  "reductionTypes": [
+    "Restriction"
+  ],
   "complexityBucket": "Polynomial"
 }

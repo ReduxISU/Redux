@@ -38,6 +38,7 @@ class SETCOVER : IProblem<SetCoverBruteForce, SetCoverVerifier, SetCoverDefaultV
     // Declared, not derived. SETCOVER is NP-complete (Karp, 1972).
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.SetsAndPartitions;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     // --- Properties ---
     public List<string> universal {
@@ -68,6 +69,13 @@ class SETCOVER : IProblem<SetCoverBruteForce, SetCoverVerifier, SetCoverDefaultV
     }
 
     // --- Methods Including Constructors ---
+    /// <summary>The grammar's parts, for the Big-O precheck (#843): the universe U, the subsets S and the cover size K.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("U", universal.Count),
+        SizeMeasure.Count("S", subsets.Count),
+        SizeMeasure.Number("K", K),
+    ];
+
     public SETCOVER() : this(_defaultInstance) {
     }
     public SETCOVER(string GInput) {

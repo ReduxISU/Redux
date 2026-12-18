@@ -39,6 +39,7 @@ class DM3 : IProblem<ThreeDimensionalMatchingBruteForce, GenericVerifierDM3, Dum
     // Declared, not derived. DM3 (3-Dimensional Matching) is NP-complete (Karp, 1972).
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.SetsAndPartitions;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     public string[] contributors { get; } = { "Caleb Eardley" };
 
@@ -78,6 +79,14 @@ class DM3 : IProblem<ThreeDimensionalMatchingBruteForce, GenericVerifierDM3, Dum
     }
 
     // --- Methods Including Constructors ---
+    /// <summary>The grammar's parts, for the Big-O precheck (#843): the sets X, Y and Z and the triples M.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("X", X.Count),
+        SizeMeasure.Count("Y", Y.Count),
+        SizeMeasure.Count("Z", Z.Count),
+        SizeMeasure.Count("M", M.Count),
+    ];
+
     public DM3() : this(_defaultInstance) {
     }
     public DM3(string instanceInput) {

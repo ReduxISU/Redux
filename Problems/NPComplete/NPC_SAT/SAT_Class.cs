@@ -49,6 +49,7 @@ class SAT : IProblem<SATBruteForceSolver, SATVerifier, SatDefaultVisualization> 
     // Declared, not derived. SAT is the canonical NP-complete problem (Cook-Levin).
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.Logic;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     #endregion
 
@@ -119,4 +120,6 @@ class SAT : IProblem<SATBruteForceSolver, SATVerifier, SatDefaultVisualization> 
 
     #endregion
 
+    /// <summary>The sizes of the formula Φ, for the Big-O precheck (#843); see <see cref="CnfFormula.SizeMeasures"/>.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => formula.SizeMeasures();
 }

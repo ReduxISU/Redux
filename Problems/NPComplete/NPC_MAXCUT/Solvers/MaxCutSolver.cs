@@ -15,20 +15,24 @@ class MaxCutSolver : ISolver<MAXCUT> {
     // Declared, not derived. Iterates every mask from 1 to (1<<n)-2, i.e. all 2^n vertex
     // subsets; each mask costs O(n) to build S plus O(m) to sum crossing-edge weights
     // (CutWeight, HashSet lookups are O(1)).
-    public MathematicalFunction timeComplexity { get; } = new("2^n * (n + m)", ", n = |nodes|, m = |edges|");
+    public MathematicalFunction timeComplexity { get; } = new("2^|N| * (|N| + |E|)", ", |N| = number of nodes, |E| = number of edges");
 
     public MaxCutSolver() { }
+
+    private const int MaxItems = 62;
 
     public string solve(MAXCUT problem) {
         List<string> nodes = problem.nodes;
         int n = nodes.Count;
         if (n < 2) return "{}";
+        // A long bit mask holds at most 62 items (1L << 63 is negative); an int mask stopped at 30 (#1028).
+        if (n > MaxItems) throw new ExactSearchLimitExceededException(problem.problemName, n, MaxItems);
 
         int bestWeight = -1;
         HashSet<string> bestS = new();
 
-        int limit = 1 << n;
-        for (int mask = 1; mask < limit - 1; mask++) {
+        long limit = 1L << n;
+        for (long mask = 1; mask < limit - 1; mask++) {
             if (timerHasExpired) return SolveRun.TimedOutAnswer;
 
             HashSet<string> S = new();
@@ -50,10 +54,12 @@ class MaxCutSolver : ISolver<MAXCUT> {
         List<string> nodes = problem.nodes;
         int n = nodes.Count;
         if (n < 2) return 0;
+        // A long bit mask holds at most 62 items (1L << 63 is negative); an int mask stopped at 30 (#1028).
+        if (n > MaxItems) throw new ExactSearchLimitExceededException(problem.problemName, n, MaxItems);
 
         int bestWeight = 0;
-        int limit = 1 << n;
-        for (int mask = 1; mask < limit - 1; mask++) {
+        long limit = 1L << n;
+        for (long mask = 1; mask < limit - 1; mask++) {
             HashSet<string> S = new();
             for (int i = 0; i < n; i++)
                 if ((mask >> i & 1) == 1) S.Add(nodes[i]);

@@ -38,6 +38,7 @@ class EXACTCOVER : IProblem<ExactCoverBruteForce, ExactCoverVerifier, ExactCover
     // Declared, not derived. EXACTCOVER is NP-complete (Karp, 1972).
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.SetsAndPartitions;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
     List<List<string>> _S = new List<List<string>>();
     List<string> _X = new List<string>();
 
@@ -60,6 +61,12 @@ class EXACTCOVER : IProblem<ExactCoverBruteForce, ExactCoverVerifier, ExactCover
         }
     }
     // --- Methods Including Constructors ---
+
+    /// <summary>The grammar's parts, for the Big-O precheck (#843): the universe U (held as X) and the subsets S.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("U", X.Count),
+        SizeMeasure.Count("S", S.Count),
+    ];
 
     public EXACTCOVER() : this(_defaultInstance) {
     }

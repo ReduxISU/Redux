@@ -41,6 +41,7 @@ class JOBSEQ : IProblem<JobSeqBruteForce, JobSeqVerifier, DummyVisualization> {
     // Declared, not derived. JOBSEQ is NP-complete (Karp, 1972).
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.SequencingAndScheduling;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     // --- Properties ---
     public List<int> T {
@@ -80,6 +81,14 @@ class JOBSEQ : IProblem<JobSeqBruteForce, JobSeqVerifier, DummyVisualization> {
     }
 
     // --- Methods Including Constructors ---
+    /// <summary>The grammar's parts, for the Big-O precheck (#843): the lists T, D and P (one entry a job) and the bound K.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("T", T.Count),
+        SizeMeasure.Count("D", D.Count),
+        SizeMeasure.Count("P", P.Count),
+        SizeMeasure.Number("K", K),
+    ];
+
     public JOBSEQ() : this(_defaultInstance) {
 
     }

@@ -37,12 +37,19 @@ class CONVEXHULL : IProblem<ConvexHullSolver, ConvexHullVerifier, ConvexHullVisu
     public SolverType solverType { get; } = SolverType.DivideAndConquer;
     public ComplexityClass complexityClass { get; } = ComplexityClass.P;
     public ProblemType problemType { get; } = ProblemType.ComputationalGeometry;
+    // Variant (#616): Judgement call: "the smallest convex polygon" containing the points, though the hull is unique.
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Optimization;
     public List<(double x, double y)> points { get; set; }
     public List<(double x, double y)> convexHull { get; set; }
     public string solution { get; set; }
 
     // --- Properties ---
     // --- Methods and Constructors ---
+    /// <summary>The point set X of the formal definition (the grammar names only a point's x and y), for the Big-O precheck (#843).</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("X", points.Count),
+    ];
+
     public CONVEXHULL() : this(_defaultInstance) {
     }
 

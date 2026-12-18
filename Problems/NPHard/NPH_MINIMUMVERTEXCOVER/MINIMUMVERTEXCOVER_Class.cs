@@ -36,6 +36,7 @@ class MINIMUMVERTEXCOVER : IGraphProblem<BruteForceMinimumVertexCover, MinimumVe
     public string[] contributors { get; } = { "Andrija Sevaljevic" };
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPHard;
     public ProblemType problemType { get; } = ProblemType.GraphTheory;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Optimization;
 
 
     // --- Properties ---
@@ -81,5 +82,8 @@ class MINIMUMVERTEXCOVER : IGraphProblem<BruteForceMinimumVertexCover, MinimumVe
             throw new ProblemParseException("MINIMUMVERTEXCOVER", instanceInput, ex.Message);
         }
     }
+
+    /// <summary>The sizes of the instance's parts, named as in its grammar, for the Big-O precheck (#843).</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [SizeMeasure.Count("N", nodes.Count), SizeMeasure.Count("E", edges.Count)];
 }
 

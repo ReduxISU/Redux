@@ -41,9 +41,16 @@ class EDITDISTANCE : IProblem<EditDistanceDPSolver, EditDistanceVerifier, DummyV
     // makes it a machine-checkable fact instead of a comment nobody reads.
     public ComplexityClass complexityClass { get; } = ComplexityClass.P;
     public ProblemType problemType { get; } = ProblemType.StorageAndRetrieval;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Optimization;
 
     public string sourceString = "";
     public string targetString = "";
+
+    /// <summary>The grammar's parts, for the Big-O precheck (#843): the lengths |x| and |y| of the two strings.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("x", sourceString.Length),
+        SizeMeasure.Count("y", targetString.Length),
+    ];
 
     public EDITDISTANCE() : this(_defaultInstance) { }
 

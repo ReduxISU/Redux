@@ -9,6 +9,7 @@ using API.Interfaces;
 namespace redux_tests;
 #pragma warning disable CS1591
 
+[Trait("Category", "Metadata")]
 public class ContributorProfile_Tests {
 
     private readonly ContributorProfileController _controller;
@@ -93,6 +94,25 @@ public class ContributorProfile_Tests {
             "contributorInfo.json must not contain non-zero prsMerged/reviews counts. Counts are filled in "
             + "at release time by the docker workflow (#613), so don't commit them; to add new contributors "
             + "run the stats tool with --scan-only. Offending values:\n  " + string.Join("\n  ", offenders));
+    }
+
+    [Fact]
+    public void ContributorInfoJson_OtherContributionsAreEmptyInSource() {
+        string content = File.ReadAllText(_jsonFilePath);
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var contributors = JsonSerializer.Deserialize<Dictionary<string, ContributorInfo>>(content, options);
+        Assert.NotNull(contributors);
+
+        var offenders = contributors
+            .Where(kvp => kvp.Value.OtherContributions is { Count: > 0 })
+            .Select(kvp => $"{kvp.Key}: {kvp.Value.OtherContributions!.Count} area(s)")
+            .ToList();
+
+        Assert.True(offenders.Count == 0,
+            "contributorInfo.json must not contain filled otherContributions. Like the PR counts, they are "
+            + "filled in at release time by Tools/ContributorStatsSync --counts-only (Tools/fill-contributor-counts.sh), "
+            + "so don't commit them; remove the otherContributions entries. Offending entries:\n  "
+            + string.Join("\n  ", offenders));
     }
 
     [Fact]
@@ -279,6 +299,53 @@ public class ContributorProfile_Tests {
     }
 
     [Fact]
+    public void GetContributorProfile_NoOtherContributions_IsEmptyList() {
+        var ok = _controller.GetContributorProfile("Nonexistent Person") as OkObjectResult;
+        var portfolio = ok?.Value as ContributorPortfolio;
+        Assert.NotNull(portfolio);
+        Assert.NotNull(portfolio.OtherContributions);
+        Assert.Empty(portfolio.OtherContributions);
+    }
+
+    // The wire format the frontends read. Serialized with the options MVC itself uses for responses
+    // (Program.cs adds no JSON options, so MVC's defaults), since a green build says nothing about
+    // what actually goes over the wire.
+    [Fact]
+    public void GetContributorProfile_OtherContributions_SerializeInTheDocumentedShape() {
+        var fixture = Path.Combine(Path.GetTempPath(), $"contributorInfo-{Guid.NewGuid():N}.json");
+        File.WriteAllText(fixture, """
+            {
+              "Ada Lovelace": {
+                "email": "", "education": "", "major": "", "bio": "", "githubUsername": "ada",
+                "otherContributions": [
+                  { "area": "CI and build tooling",
+                    "pullRequests": [ { "repo": "Redux", "number": 880, "title": "Run rbs", "url": "https://github.com/ReduxISU/Redux/pull/880" } ] }
+                ]
+              }
+            }
+            """);
+        try {
+            var controller = new ContributorProfileController { InfoFilePath = fixture };
+            var ok = controller.GetContributorProfile("Ada Lovelace") as OkObjectResult;
+            Assert.NotNull(ok);
+
+            var mvcOptions = new Microsoft.AspNetCore.Mvc.JsonOptions().JsonSerializerOptions;
+            using var json = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value, ok.Value!.GetType(), mvcOptions));
+            var area = json.RootElement.GetProperty("otherContributions")[0];
+            Assert.Equal("CI and build tooling", area.GetProperty("area").GetString());
+            var pr = area.GetProperty("pullRequests")[0];
+            Assert.Equal("Redux", pr.GetProperty("repo").GetString());
+            Assert.Equal(880, pr.GetProperty("number").GetInt32());
+            Assert.Equal("Run rbs", pr.GetProperty("title").GetString());
+            Assert.Equal("https://github.com/ReduxISU/Redux/pull/880", pr.GetProperty("url").GetString());
+            Assert.Equal(new[] { "area", "pullRequests" }, area.EnumerateObject().Select(p => p.Name));
+            Assert.Equal(new[] { "repo", "number", "title", "url" }, pr.EnumerateObject().Select(p => p.Name));
+        } finally {
+            File.Delete(fixture);
+        }
+    }
+
+    [Fact]
     public void GetContributorProfile_TotalContributions_MatchesSumOfLists() {
         var ok = _controller.GetContributorProfile("Himanshu Jha") as OkObjectResult;
         Assert.NotNull(ok);
@@ -334,16 +401,14 @@ public class ContributorProfile_Tests {
     // ─── contributors[] arrays vs. contributorInfo.json ────────────────────────
 
     // Every name that shows up in a `contributors` array anywhere in the codebase
-    // (Problems, Solvers, Reductions, Verifiers, Visualizers) has to match a
-    // contributorInfo.json key exactly, or that person's work silently stops
-    // counting toward their profile. This is the failure mode that let
-    // SUDOKU_Class ("Eric Hill, Carter Luker, Collin Kress, & Daniel Fawson" as one
-    // string) and BINPACKING_Class (first names only: "Himanshu", "Rakesh",
-    // "Prashanta") go unnoticed. When this test fails, either fix the contributors[]
-    // array to use the person's full contributorInfo.json name, or add them to
-    // contributorInfo.json if they're new.
+    // (Problems, Solvers, Reductions, Verifiers, Visualizers) has to be one person's full
+    // name, or that person's work can't be matched to a profile. This is the failure mode
+    // that let SUDOKU_Class ("Eric Hill, Carter Luker, Collin Kress, & Daniel Fawson" as one
+    // string) and BINPACKING_Class (first names only: "Himanshu", "Rakesh", "Prashanta") go
+    // unnoticed. A new name doesn't need a contributorInfo.json entry yet: the weekly
+    // contributor scan adds one (Tools/ContributorStatsSync).
     [Fact]
-    public void AllDeclaredContributors_MatchAContributorInfoJsonEntry() {
+    public void AllDeclaredContributors_AreOnePersonsFullName() {
         string content = File.ReadAllText(_jsonFilePath);
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         var knownContributors = JsonSerializer.Deserialize<Dictionary<string, ContributorInfo>>(content, options);
@@ -356,7 +421,7 @@ public class ContributorProfile_Tests {
             try {
                 if (Activator.CreateInstance(type) is IProblem instance) {
                     foreach (var name in instance.contributors) {
-                        if (!IsKnownOrPlaceholder(name, knownNames)) unmatched.Add($"Problem '{type.Name}' credits '{name}', which has no contributorInfo.json entry");
+                        if (!IsAcceptableContributorName(name, knownNames)) unmatched.Add($"Problem '{type.Name}' credits '{name}', which is not one person's full name");
                     }
                 }
             } catch { }
@@ -366,7 +431,7 @@ public class ContributorProfile_Tests {
             try {
                 if (Activator.CreateInstance(type) is ISolver instance) {
                     foreach (var name in instance.contributors) {
-                        if (!IsKnownOrPlaceholder(name, knownNames)) unmatched.Add($"Solver '{type.Name}' credits '{name}', which has no contributorInfo.json entry");
+                        if (!IsAcceptableContributorName(name, knownNames)) unmatched.Add($"Solver '{type.Name}' credits '{name}', which is not one person's full name");
                     }
                 }
             } catch { }
@@ -376,7 +441,7 @@ public class ContributorProfile_Tests {
             try {
                 if (Activator.CreateInstance(type) is IReduction instance) {
                     foreach (var name in instance.contributors) {
-                        if (!IsKnownOrPlaceholder(name, knownNames)) unmatched.Add($"Reduction '{type.Name}' credits '{name}', which has no contributorInfo.json entry");
+                        if (!IsAcceptableContributorName(name, knownNames)) unmatched.Add($"Reduction '{type.Name}' credits '{name}', which is not one person's full name");
                     }
                 }
             } catch { }
@@ -386,7 +451,7 @@ public class ContributorProfile_Tests {
             try {
                 if (Activator.CreateInstance(type) is IVerifier instance) {
                     foreach (var name in instance.contributors) {
-                        if (!IsKnownOrPlaceholder(name, knownNames)) unmatched.Add($"Verifier '{type.Name}' credits '{name}', which has no contributorInfo.json entry");
+                        if (!IsAcceptableContributorName(name, knownNames)) unmatched.Add($"Verifier '{type.Name}' credits '{name}', which is not one person's full name");
                     }
                 }
             } catch { }
@@ -396,23 +461,48 @@ public class ContributorProfile_Tests {
             try {
                 if (Activator.CreateInstance(type) is IVisualization instance) {
                     foreach (var name in instance.contributors) {
-                        if (!IsKnownOrPlaceholder(name, knownNames)) unmatched.Add($"Visualization '{type.Name}' credits '{name}', which has no contributorInfo.json entry");
+                        if (!IsAcceptableContributorName(name, knownNames)) unmatched.Add($"Visualization '{type.Name}' credits '{name}', which is not one person's full name");
                     }
                 }
             } catch { }
         }
 
-        Assert.True(unmatched.Count == 0, "Found contributors[] entries with no matching contributorInfo.json key:\n" + string.Join("\n", unmatched));
+        Assert.True(unmatched.Count == 0, "Put one person's full name in each contributors[] entry, for example { \"Ada Lovelace\", \"Alan Turing\" }:\n" + string.Join("\n", unmatched));
     }
 
     // A handful of entries are deliberate "we don't know" placeholders rather than a
-    // name that should be in contributorInfo.json — don't nag about those every run.
+    // name that should be in contributorInfo.json — don't nag about those every run. "TODO" is here
+    // for a few older classes; NoPlaceholder_Tests is what stops a new one.
     private static readonly HashSet<string> _placeholders = new(StringComparer.OrdinalIgnoreCase) {
         "", "Author Unknown", "TODO",
     };
 
-    private static bool IsKnownOrPlaceholder(string name, HashSet<string> knownNames) {
-        return knownNames.Contains(name) || _placeholders.Contains(name);
+    private static bool IsAcceptableContributorName(string name, HashSet<string> knownNames) {
+        return knownNames.Contains(name) || _placeholders.Contains(name) || LooksLikeOneFullName(name);
+    }
+
+    // At least two words and nothing that joins several people into one string.
+    private static bool LooksLikeOneFullName(string name) {
+        if (name.Contains(',') || name.Contains('&') || name.Contains(';')) return false;
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length >= 2 && !words.Contains("and", StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Reece Foulkrod", true)]
+    [InlineData("Javier Rodriguez Lopez", true)]
+    [InlineData("Jason L. Wright", true)]
+    [InlineData("Himanshu", false)]
+    [InlineData("Eric Hill, Carter Luker", false)]
+    [InlineData("Eric Hill & Carter Luker", false)]
+    [InlineData("Eric Hill and Carter Luker", false)]
+    public void ContributorName_MustBeOnePersonsFullName_UnlessAlreadyListed(string name, bool expected) {
+        Assert.Equal(expected, IsAcceptableContributorName(name, new HashSet<string>()));
+    }
+
+    [Fact]
+    public void ContributorName_AlreadyListed_IsAcceptedAsWritten() {
+        Assert.True(IsAcceptableContributorName("Himanshu", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "himanshu" }));
     }
 
     // ─── GET /all ─────────────────────────────────────────────────────────────

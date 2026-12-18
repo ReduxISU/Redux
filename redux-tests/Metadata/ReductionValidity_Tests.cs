@@ -19,6 +19,7 @@ namespace redux_tests;
 // either a real mislabel bug or a legitimately new complexity relationship someone needs
 // to reason about — report it, don't silently patch the assertion or the underlying
 // ComplexityClass declaration to make the failure disappear. ***
+[Trait("Category", "Metadata")]
 public class ReductionValidity_Tests {
     // Explicit rank table — deliberately NOT the enum's ordinal position (ComplexityClass
     // declares NPHard after NPComplete, which would rank them differently by ordinal even
@@ -31,8 +32,14 @@ public class ReductionValidity_Tests {
     // (Interfaces/ComplexityClass.cs) explicitly says reduction-validity checks must
     // skip the quantum classes rather than compare against them — they're a second,
     // incomparable hierarchy in the same enum, not citizens of the classical P/NP one.
+    //
+    // P-Complete sits with P: it is a subset of P. The other classes added with it (co-NP, co-NP-Complete,
+    // BPP, #P, #P-Complete, APX, APX-Complete) are not on this one line either: co-NP is not known to be
+    // above or below NP, #P counts rather than decides, and APX is about approximation. So they are left
+    // out, like the quantum classes, until this check learns a partial order (Redux#1109).
     private static readonly Dictionary<ComplexityClass, int> Rank = new() {
         [ComplexityClass.P] = 0,
+        [ComplexityClass.PComplete] = 0,
         [ComplexityClass.NP] = 1,
         [ComplexityClass.NPComplete] = 2,
         [ComplexityClass.NPHard] = 2,

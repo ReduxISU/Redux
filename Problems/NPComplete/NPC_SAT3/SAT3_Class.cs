@@ -30,6 +30,7 @@ class SAT3 : IProblem<Sat3BacktrackingSolver, SAT3Verifier, Sat3DefaultVisualiza
     // most of this repo's NP-completeness reductions.
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.Logic;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
     public string instance { get; set; } = string.Empty;
 
     public string wikiName { get; } = "";
@@ -99,4 +100,7 @@ class SAT3 : IProblem<Sat3BacktrackingSolver, SAT3Verifier, Sat3DefaultVisualiza
     public List<string> getLiterals(string phiInput) {
         return parseInstance(phiInput).LiteralStrings();
     }
+
+    /// <summary>The sizes of the formula Φ, for the Big-O precheck (#843); see <see cref="CnfFormula.SizeMeasures"/>.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => formula.SizeMeasures();
 }

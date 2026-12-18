@@ -41,6 +41,7 @@ class HITTINGSET : IProblem<HittingSetBruteForce, HittingSetVerifier, HittingSet
     // Declared, not derived. HITTINGSET is NP-complete (Karp, 1972).
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.SetsAndPartitions;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     public UtilCollection _universalSet;
 
@@ -70,6 +71,12 @@ class HITTINGSET : IProblem<HittingSetBruteForce, HittingSetVerifier, HittingSet
         }
     }
     #endregion
+
+    /// <summary>The grammar's parts, for the Big-O precheck (#843): the universe U and the subsets S.</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Count("U", universalSet.ToList().Count),
+        SizeMeasure.Count("S", subSets.ToList().Count),
+    ];
 
     public HITTINGSET() : this(_defaultInstance) {
 

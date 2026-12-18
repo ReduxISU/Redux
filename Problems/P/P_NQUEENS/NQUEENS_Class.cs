@@ -34,6 +34,8 @@ class NQUEENS : IProblem<NQueensConstructive, NQueensVerifier, DummyVisualizatio
     // redux-tests/Metadata/ComplexityClass_Tests.cs.
     public ComplexityClass complexityClass { get; } = ComplexityClass.P;
     public ProblemType problemType { get; } = ProblemType.GamesAndPuzzles;
+    // Variant (#616): Judgement call: "can n queens be placed"; the solver builds a witness, there is nothing to optimize.
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     public string[] contributors { get; } = { "Cole Campbell", "Luis Hernandez", "Ethan Wilks" };
 
@@ -58,6 +60,11 @@ class NQUEENS : IProblem<NQueensConstructive, NQueensVerifier, DummyVisualizatio
     public DummyVisualization defaultVisualization { get; } = new DummyVisualization();
 
     // --- Constructors ---
+    /// <summary>The board size n of the formal definition, for the Big-O precheck (#843).</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [
+        SizeMeasure.Number("n", n),
+    ];
+
     public NQUEENS() : this(_defaultInstance) { }
 
     public NQUEENS(string input) {

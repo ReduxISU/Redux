@@ -57,6 +57,8 @@ class STRONGLYCONNECTEDCOMPONENTS
     // for filing reasons.
     public ComplexityClass complexityClass { get; } = ComplexityClass.P;
     public ProblemType problemType { get; } = ProblemType.GraphTheory;
+    // Variant (#616): Judgement call: the partition is unique ("maximal" is structural, not an objective).
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     public KosarajuSolver defaultSolver { get; } = new KosarajuSolver();
 
@@ -76,4 +78,7 @@ class STRONGLYCONNECTEDCOMPONENTS
 
         graph = new UtilCollectionGraph(parser["N"], parser["E"]);
     }
+
+    /// <summary>The sizes of the instance's parts, named as in its grammar, for the Big-O precheck (#843).</summary>
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [SizeMeasure.Count("N", graph.Nodes.ToList().Count), SizeMeasure.Count("E", graph.Edges.ToList().Count)];
 }

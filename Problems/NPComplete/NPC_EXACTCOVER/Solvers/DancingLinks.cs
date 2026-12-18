@@ -13,8 +13,9 @@ class DancingLinks : ISolver<EXACTCOVER> {
     public string[] contributors { get; } = { "Andrija Sevaljevic" };
     public bool timerHasExpired { get; set; }
     // Declared, not derived. Exact search WITH pruning (Algorithm X via dancing links) -- distinct
-    // from ExactCoverBruteForce, which does not prune.
-    public SolverType solverType { get; } = SolverType.Backtracking;
+    // from ExactCoverBruteForce, which does not prune. Also DepthFirstSearch: iterate() recurses one
+    // row choice deeper before trying the next (#842).
+    public SolverType solverType { get; } = SolverType.Backtracking | SolverType.DepthFirstSearch;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
     // Choosing the minimum-remaining-rows column each step (iterate's OrderBy) is a heuristic that cuts
     // branching in practice, but it does not change the worst-case bound: any subset of the s = |S| rows
@@ -22,7 +23,7 @@ class DancingLinks : ISolver<EXACTCOVER> {
     // the standard O(2^s) exact-cover worst case. Each node's select/deselect walks, for every column a
     // row covers (<= x = |X|), every row covering that column (<= s), every column that row covers
     // (<= x), doing an O(s) List<int>.Remove -- O(s^2 * x^2) per node in the worst (densest) case.
-    public MathematicalFunction timeComplexity { get; } = new("2^s * s^2 * x^2", ", s = |S| (rows/subsets), x = |X| (columns/universe)");
+    public MathematicalFunction timeComplexity { get; } = new("2^|S| * |S|^2 * |U|^2", ", |S| = number of subsets (rows), |U| = size of the universe (columns)");
 
     // --- Methods Including Constructors ---
     public DancingLinks() {

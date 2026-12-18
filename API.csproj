@@ -12,9 +12,9 @@
 
 
   <ItemGroup>
-    <PackageReference Include="NCalc" Version="7.3.0" />
+    <PackageReference Include="NCalc" Version="7.6.0" />
     <PackageReference Include="SPADE" Version="0.1.2" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
     <Content Include="Problems\**" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ProblemTemplate\Templates\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
@@ -45,5 +45,16 @@
     <None Remove="integration/**" />
   </ItemGroup>
 
+
+  <!-- Exclude the library and its tests because they compile in separate projects. -->
+  <ItemGroup>
+    <Compile Remove="Redux.Library/**" />
+    <Content Remove="Redux.Library/**" />
+    <None Remove="Redux.Library/**" />
+
+    <Compile Remove="Redux.Library.Tests/**" />
+    <Content Remove="Redux.Library.Tests/**" />
+    <None Remove="Redux.Library.Tests/**" />
+  </ItemGroup>
 
 </Project>

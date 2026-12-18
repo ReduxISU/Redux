@@ -64,7 +64,7 @@ Rules that matter:
 - Your class name must be unique. Two classes with the same name (ignoring upper/lower case) crash startup.
 - You do not edit any list. Creating the class is enough.
 - The list of solvers for a problem, at `GET /Navigation/Problem_SolversRefactor?chosenProblem=SUBSETSUM` ([Nav_Solvers.cs](../../AdditionalControllers/Navigation/Nav_Solvers.cs)), is built from the type argument of `ISolver<PROBLEM>`. Pick it carefully. (`Problem_SolversRefactor` is the controller name with the word "Controller" dropped.)
-- Being **listed** is different from being the **default**. Every solver class for the problem shows up in that list. The one the problem class names in its `defaultSolver` property is the default. To make your solver the default, edit the problem class (for Subset Sum: [SUBSETSUM_Class.cs](../../Problems/NPComplete/NPC_SUBSETSUM/SUBSETSUM_Class.cs)). To add an extra solver, leave `defaultSolver` alone. Subset Sum has two solvers: the brute force one is the default, and [FastApproximation.cs](../../Problems/NPComplete/NPC_SUBSETSUM/Solvers/FastApproximation.cs) is an extra.
+- Being **listed** is different from being the **default**. Every solver class for the problem shows up in that list. The default is the one marked `[DefaultFor(typeof(PROBLEM))]` ([Interfaces/DefaultFor.cs](../../Interfaces/DefaultFor.cs)), at most one per problem. Older problems on `IProblem<Solver, Verifier, Visualization>` name it in the problem class's `defaultSolver` instead; to change one of those, edit the problem class (for Subset Sum: [SUBSETSUM_Class.cs](../../Problems/NPComplete/NPC_SUBSETSUM/SUBSETSUM_Class.cs)). To add an extra solver, add no attribute and leave `defaultSolver` alone. Subset Sum has two solvers: the brute force one is the default, and [FastApproximation.cs](../../Problems/NPComplete/NPC_SUBSETSUM/Solvers/FastApproximation.cs) is an extra.
 
 The API endpoint you get for free: `POST /ProblemProvider/solve?solver=<ClassName>`, with the instance as a JSON string in the body. Once the API is running (it normally listens on port 27000), try the worked example:
 
@@ -110,21 +110,23 @@ Every solver implements the members in [Interfaces/SolverInterface.cs](../../Int
 | `timerHasExpired` | A true/false flag that means "stop now". See step 3. | `{ get; set; }` |
 | `solverType` | The style of algorithm (see below). | `SolverType.BruteForce` |
 | `complexityBucket` | How the worst-case work grows (see below). | `SolverComplexityBucket.Exponential` |
-| `complexity` | Free-text Big-O note. | `"O(n * 2^n), n = \|S\|"` |
+| `timeComplexity` | The worst-case running time, as a function the API can evaluate. | `new("n * 2^n", ", n = \|S\|")` |
 | `solve(PROBLEM)` | **The actual algorithm.** Takes a problem object, returns a certificate string. | see step 3 |
 | `GetSteps(PROBLEM)` | Optional. Intermediate snapshots for step-by-step visualizations. Defaults to an empty list. | not used here |
 
 The three **declared metadata** members are the ones people forget. "Declared" means a human decides. No tool works them out for you. Their rules are in [SolverType.cs](../../Interfaces/SolverType.cs) and [SolverComplexityBucket.cs](../../Interfaces/SolverComplexityBucket.cs), and the doc comments there explain every choice. Short version:
 
-- `solverType`: read your `solve()` and pick the closest style: `BruteForce` (tries everything, no pruning), `Backtracking` (searches but gives up on dead ends early), `DynamicProgramming`, `Greedy`, `Approximation`, `Heuristic`, and so on. `Quantum` means the solver calls the external quantum-simulator service (see the note at the end of this section).
+- `solverType`: read your `solve()` and pick the closest style: `BruteForce` (tries everything, no pruning), `Backtracking` (searches but gives up on dead ends early), `DynamicProgramming`, `Greedy`, `Approximation`, `Heuristic`, and so on. `Quantum` means the solver calls the external quantum-simulator service (see the note at the end of this section). If several fit, declare each, joined with `|`: First-Fit Decreasing is `SolverType.Approximation | SolverType.Greedy` (a proven ratio, reached by a greedy pass). There is no main one, and the order you write them in doesn't matter: the API lists them in the enum's order as `solverTypes`. The old single `solverType` field holds the first of that list for older clients and is deprecated.
 - `complexityBucket`: the **worst case** growth: `Polynomial`, `Exponential`, or `Factorial`. It describes the worst case even if your solver is fast on typical inputs.
-- `complexity`: a Big-O string such as `"O(n * 2^n)"`. Only write one you are confident about. Never guess.
+- `timeComplexity`: the worst-case running time, written without the `O( )`, such as `new("n * 2^n", ", n = |S|")`. See [MathematicalFunction.cs](../../Interfaces/MathematicalFunction.cs) for the notation. Only write one you are confident about. Never guess.
+  - **Name the variables after the parts of your problem's instance grammar**, the way the problem reports them in `SizeMeasures()` ([SizeMeasure.cs](../../Interfaces/SizeMeasure.cs)): a set part is written as its count, `|N|`, and a number part as itself, `K`. A graph problem with the grammar `{((N,E),K) | ...}` reports `|N|`, `|E|` and `K`, so a brute force over node orders is `new("|N|! * |N| * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges")`. A string part is written as its length (Edit Distance's `|x| * |y|`), and a target number may appear as itself even when the cost is pseudo-polynomial in it (Knapsack's `|i| * w`, Change-Making's `|C| * X`). A grammar part with no name of its own is measured under a plain name: the SAT family's formula Φ reports `|phi|` (literal occurrences), `|variables|` and `|clauses|`. Write `*` between factors (`|N| * |E|`, not `|N||E|`, and `2*|variables|`, not `2|variables|`); `log |E|`, `min(K, |N|)` and `max(a, b)` work as written.
+  - The server evaluates this function on every instance before a solve starts (visualize is not checked yet, #1025), and refuses a job whose estimate is hopelessly over the time limit with HTTP 422 `too_large` (#843; see [ComputePrecheck.cs](../../Interfaces/ComputePrecheck.cs)). A solver whose function uses a name its problem does not report is left to the time limit instead, and so is one marked `[ExactSearchLimit]`, which refuses past its own size limit with HTTP 400 `exact_search_limit_exceeded`, one tagged `Backtracking`, whose pruning makes its worst case a poor guide, or `Quantum`, whose work runs on the quantum service. [ComputePrecheck_Tests.cs](../../redux-tests/Interfaces/ComputePrecheck_Tests.cs) lists the solvers it skips: a new solver of a problem that reports its measures must use their names, or `NoNewSkippedSolver` fails.
 
-**Do not leave any of the three as `Unclassified` (or empty).** Tests fail if you do (section 5). The template declares them as `Unclassified` and `""` with a `TODO` comment, so you replace each value. The template's `solve` also ends with a `NotImplementedException`: an unfinished solver fails loudly instead of claiming "no solution". Replace it with your real return.
+**Do not leave any of the three as `Unclassified` (or `null`).** Tests fail if you do (section 5). The template declares them as `Unclassified` and `null` with a `TODO` comment, so you replace each value. The template's `solve` also ends with a `NotImplementedException`: an unfinished solver fails loudly instead of claiming "no solution". Replace it with your real return.
 
 You also need a **public constructor with no arguments** (`public SubsetSumBruteForce() { }`). Redux builds your class this way, and so do the tests.
 
-> **About quantum solvers.** Some solvers (`ShorsQuantumSolver`, `SATGroverSolver`, and a few others) do not solve anything themselves. They send the problem to a separate quantum-simulator service whose address is the `BaseURL` setting in [QuantumSolverSettings.cs](../../QuantumSolverSettings.cs) (default `http://localhost:27100`). Those are special cases with their own allowlist in the tests. If you are not adding one, you can ignore this.
+> **About quantum solvers.** Some solvers (`ShorsQuantumSolver`, `SATGroverSolver`, and a few others) do not solve anything themselves. They send the problem to a separate quantum-simulator service whose address is the `BaseURL` setting in [QuantumSolverSettings.cs](../../QuantumSolverSettings.cs) (default `http://localhost:27100`). Those are special cases with their own allowlist in the tests. If you add one, send its request through `QuantumServerAPI.Ask` and throw when the response has no answer, and declare `solverType = SolverType.Quantum`, so a failing service becomes HTTP 503 `solver_unavailable` (whose `hint` and `options` point at the problem's other solvers) and never an answer (see [QUANTUM_API_README.md](../../Tools/QUANTUM_API_README.md)). If you are not adding one, you can ignore this.
 
 ### Step 3. Write `solve()`
 
@@ -156,7 +158,7 @@ Notice two good habits here:
 
 **Why small instances matter.** Brute force doubles its work with every extra number. The default instance `({1,7,12,15},28)` has 4 numbers, so 16 subsets: instant. With 40 numbers it would be about a trillion subsets: not instant. Keep the problem's `defaultInstance` small enough to solve in well under a second, and use small instances in your tests.
 
-**Timeouts: `timerHasExpired`.** Every compute request has a time limit (`ComputeLimits:TimeLimitSeconds` in `appsettings.json`, 10 seconds by default; #935). The interface has a flag, `timerHasExpired`, and two helper methods that flip it (`TimerExpired()` sets it to `true`, `ResetTimer()` sets it back to `false`). The API starts a timer for every solve and calls `TimerExpired()` when the limit runs out. A solver must check the flag inside its main loops and stop when it is `true`. Rules:
+**Timeouts: `timerHasExpired`.** Every compute request has a time limit (`ComputeLimits:TimeLimitSeconds` in `appsettings.json`, 30 seconds by default; #935. A visualize stops at 10 seconds, or sooner if that limit is shorter). The interface has a flag, `timerHasExpired`, and two helper methods that flip it (`TimerExpired()` sets it to `true`, `ResetTimer()` sets it back to `false`). The API starts a timer for every solve and calls `TimerExpired()` when the limit runs out. A solver must check the flag inside its main loops and stop when it is `true`. Rules:
 
 - Check it **inside your main loop** (and inside any recursion), not just once at the start. A check that never runs again cannot stop anything. If you build a big list of candidates up front, check while building it too.
 - Check it often enough to matter, but not so often that the checks slow the real work down. Reading the flag is cheap, so once per candidate or per recursive call is fine.
@@ -204,7 +206,8 @@ You do not have to register your solver with these tests. They find it automatic
 | [NamingConvention_Tests.cs](../../redux-tests/Metadata/NamingConvention_Tests.cs) (`SolverName_MatchesNamingConvention`) | Your class builds with no arguments, and `solverName` matches one of two shapes: `"<Problem> <Approach>"` (title-case words, 2 or more, for example `"Subset Sum Brute Force"`) or `"<Person's name> ... Algorithm"` (for example `"Dijkstra's Algorithm"`). A raw class name like `SubsetSumBruteForce`, or a placeholder like `"Default Solver"`, fails. |
 | [SolverType_Tests.cs](../../redux-tests/Metadata/SolverType_Tests.cs) (`NoNewUndeclaredSolverType`) | `solverType` is not `Unclassified`. |
 | [SolverType_Tests.cs](../../redux-tests/Metadata/SolverType_Tests.cs) (`NoNewUndeclaredComplexityBucket`) | `complexityBucket` is not `Unclassified`. |
-| [SolverType_Tests.cs](../../redux-tests/Metadata/SolverType_Tests.cs) (`NoNewUndeclaredComplexity`) | `complexity` is not an empty string. |
+| [SolverType_Tests.cs](../../redux-tests/Metadata/SolverType_Tests.cs) (`NoNewUndeclaredComplexity`) | `timeComplexity` is declared, not `null`. |
+| [ComputePrecheck_Tests.cs](../../redux-tests/Interfaces/ComputePrecheck_Tests.cs) (`NoNewSkippedSolver`, `CheckedSolvers_WriteEverySetPartAsItsCount`) | `timeComplexity` uses the names your problem reports (`\|N\|`, `\|E\|`, `K` for a graph problem), with each set part written as its count, so the Big-O precheck can evaluate it. A problem that reports no measures (Sudoku, NFA, the oracle problems, a few others): add your solver to the `Skipped` list there, with the reason. |
 | [SolverType_Tests.cs](../../redux-tests/Metadata/SolverType_Tests.cs) (`Info_...` and `AllInfo_...` tests) | The three declared values appear in the API's JSON as words (`"BruteForce"`), not numbers. |
 | [ParseError_Endpoint_Tests.cs](../../redux-tests/Endpoints/ParseError_Endpoint_Tests.cs) (`Solve_GarbageInstance_IsNever500`) | Sending garbage (`""`, `{{{`, `not an instance`, `{a,b}:::`) as the instance to `POST /ProblemProvider/solve` never produces an HTTP 500. A 400 with the instance format is the expected answer. Because your problem's constructor does the parsing, this normally passes without extra work. |
 
@@ -301,11 +304,11 @@ dotnet test Redux.slnx -c Release --filter "FullyQualifiedName~SUBSETSUM_Solver"
 - [ ] The class name is unique in the whole project.
 - [ ] The class implements `ISolver<PROBLEM>` and has a public constructor with no arguments.
 - [ ] `solverName` follows `"<Problem> <Approach>"` or `"<Person> ... Algorithm"`; `solverDefinition`, `source`, and `contributors` are filled in (no `"TODO"` left).
-- [ ] `solverType`, `complexityBucket`, and `complexity` are declared (not `Unclassified`, not empty), and you are confident they are true.
+- [ ] `solverType`, `complexityBucket`, and `timeComplexity` are declared (not `Unclassified`, not `null`), and you are confident they are true.
 - [ ] `solve()` checks `timerHasExpired` inside its main loop.
 - [ ] The returned certificate matches the problem's `certificateFormat`, and a returned answer passes the problem's verifier.
 - [ ] The "no solution" and "timed out" results are documented in comments and tested.
-- [ ] If this is the problem's default solver, the problem class's `defaultSolver` points to it, and the problem's default instance solves quickly.
+- [ ] If this is the problem's default solver, it is marked `[DefaultFor(typeof(PROBLEM))]` (or, for an older `IProblem<...>` problem, the problem class's `defaultSolver` points to it), and the problem's default instance solves quickly.
 - [ ] You added tests for solved, no-solution, and timer cases.
 - [ ] `dotnet format Redux.slnx` was run, and build and tests pass.
 - [ ] You read the rbs report on your PR (see [building-and-testing.md](building-and-testing.md)).
@@ -313,13 +316,13 @@ dotnet test Redux.slnx -c Release --filter "FullyQualifiedName~SUBSETSUM_Solver"
 
 ## 8. Common mistakes
 
-- **Leaving `solverType`, `complexityBucket`, or `complexity` at the template's `Unclassified` / `""`.** Three metadata tests fail with a message naming your class, on purpose, until you declare real values.
+- **Leaving `solverType`, `complexityBucket`, or `timeComplexity` at the template's `Unclassified` / `null`.** Three metadata tests fail with a message naming your class, on purpose, until you declare real values.
 - **A `solverName` that is just the class name** (`SubsetSumBruteForce`) or a placeholder. Use `"<Problem> <Approach>"` or `"<Person> ... Algorithm"`.
 - **Never checking `timerHasExpired`**, or checking it only once before the loop. Check it inside the loop.
 - **Output that does not match `certificateFormat`.** The verifier will throw `CertificateParseException`, or the GUI will not understand it. Always test your solver's output against the verifier.
 - **Forgetting the template's placeholder return.** The template ends with `return "{}";`, which means "no solution" for every input. Replace it with the real algorithm.
 - **A default instance that takes forever.** Brute force grows exponentially. Keep the problem's `defaultInstance` small.
-- **Guessing the Big-O string.** A wrong `complexity` is a public claim. Leave out claims you are not sure about, and ask in the PR.
+- **Guessing the running time.** A wrong `timeComplexity` is a public claim. Leave out claims you are not sure about, and ask in the PR.
 - **Throwing for "no solution"** or for a timeout. Return a documented value instead.
 - **Re-writing the verifier rule inside the solver.** Reuse `problem.defaultVerifier` so the two cannot disagree.
 - **Reusing a class name.** Class names are keys, ignoring case. A duplicate crashes the registry for everyone.

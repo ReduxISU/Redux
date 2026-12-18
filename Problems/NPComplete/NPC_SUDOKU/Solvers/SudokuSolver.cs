@@ -6,7 +6,7 @@ class SudokuSolver : ISolver<SUDOKU> {
 
     // --- Fields ---
     public string solverName { get; } = "Sudoku Backtracking";
-    public string solverDefinition { get; } = "This solver uses backtracking and heuristic search to solve Sudoku problems.";
+    public string solverDefinition { get; } = "This solver uses backtracking and heuristic search to solve n x n Sudoku problems, where n is a perfect square.";
     public string source { get; } = "Bhattarai, Apekshya, Dinisha Uprety, Pooja Pathak, Safal Shrestha, Salina Narkarmi, and Sanjog Sigdel. 2025. “A Study of Sudoku Solving Algorithms: Backtracking and Heuristic.” Department of Computer Science, Kathmandu University.";
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "Eric Hill", "Carter Luker", "Collin M Kress", "Danny Fawson" };

@@ -42,7 +42,8 @@ internal sealed class ReductionsResponseExampleFilter : IOperationFilter {
 
         // Set on every media type Swashbuckle emits (the action returns string, so the
         // response can carry application/json, text/json and text/plain).
-        foreach (var media in concrete.Content.Values)
+        // Content holds read-only IOpenApiMediaType values; only the concrete type is settable.
+        foreach (var media in concrete.Content.Values.OfType<OpenApiMediaType>())
             media.Example = JsonNode.Parse(ExampleJson);
     }
 }
