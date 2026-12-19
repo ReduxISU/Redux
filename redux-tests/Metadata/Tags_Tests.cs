@@ -291,7 +291,7 @@ public class Tags_Tests : IClassFixture<AppFactory> {
     [Fact]
     public async Task ProblemVariants_VocabularyEndpointListsEveryMember() {
         using var doc = await GetJson("/Navigation/ProblemVariants");
-        Assert.Equal(new[] { "Decision", "Optimization", "Unclassified" },
+        Assert.Equal(new[] { "Counting", "Decision", "Optimization", "Unclassified" },
             doc.RootElement.EnumerateArray().Select(n => n.GetString()));
     }
 

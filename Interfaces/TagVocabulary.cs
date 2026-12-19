@@ -54,16 +54,18 @@ internal static partial class TagVocabulary {
         [typeof(SolverComplexityBucket)] = typeof(ComplexityGroup),
     };
 
-    private static readonly ConcurrentDictionary<Type, IReadOnlyList<TagOption>> _options = new();
+    private static readonly ConcurrentDictionary<(Type, bool), IReadOnlyList<TagOption>> _options = new();
 
     /// <summary>
     /// The choosable values of <paramref name="tagEnum"/>, in display order, without the zero "none declared"
     /// member. A member missing its description gets an empty one here; TagVocabulary_Tests is what rejects it.
+    /// An enum whose zero member is a real value, not "none declared" (<see cref="JSON_Objects.GadgetKind"/>), passes
+    /// <paramref name="zeroIsNone"/> false to keep it.
     /// </summary>
-    internal static IReadOnlyList<TagOption> Options(Type tagEnum) =>
-        _options.GetOrAdd(tagEnum, t => t.GetFields(BindingFlags.Public | BindingFlags.Static)
+    internal static IReadOnlyList<TagOption> Options(Type tagEnum, bool zeroIsNone = true) =>
+        _options.GetOrAdd((tagEnum, zeroIsNone), key => key.Item1.GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(f => (Field: f, Value: Convert.ToUInt64(f.GetValue(null)), Display: f.GetCustomAttribute<DisplayAttribute>()))
-            .Where(m => m.Value != 0)
+            .Where(m => m.Value != 0 || !key.Item2)
             .OrderBy(m => m.Display?.GetOrder() ?? int.MaxValue)
             .ThenBy(m => m.Value)
             .Select(m => new TagOption(

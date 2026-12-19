@@ -77,7 +77,7 @@ public class ComputePrecheck_Tests {
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
         "binpacking", "changemaking", "circuitsat", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
-        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "nqueens", "partition",
+        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "akari", "nqueens", "partition",
         "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
@@ -294,6 +294,9 @@ public class ComputePrecheck_Tests {
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
+        "UnrestrictedLongestPathBacktracking",
+        "KernelBacktracking", "KernelDPLL",
+        "AkariBacktracking", "AkariConstraintPropagation",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
@@ -308,8 +311,8 @@ public class ComputePrecheck_Tests {
         "LosslessDataCompressionSolver", // k = distinct characters in S (LOSSLESSDATACOMPRESSION reports no measures)
         "NFASolver", // d = largest out-degree of a state (NFA reports no measures)
         "PumpSchedulingCMSolver", "PumpSchedulingEMSolver", // B = tank buckets, from the capacity inside T (no measures)
-        // SUDOKU's grid is always 9 x 9, so its Big-O, n^(n^2) at n = 9, is one constant for every instance and would
-        // refuse them all; SUDOKU reports no measures.
+        // SUDOKU's worst-case Big-O, n^(n^2), is already about 10^77 at the standard n = 9, so the precheck would refuse
+        // puzzles that pruning solves quickly; SUDOKU reports no measures.
         "SudokuSolver",
         "DummySolver", // the placeholder solver of IProblem
         // Exact solvers with their own size limit (ExactSearchLimit), refused with HTTP 400 exact_search_limit_exceeded
