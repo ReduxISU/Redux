@@ -18,9 +18,9 @@ class Sat3BacktrackingSolver : ISolver<SAT3> {
     // unpruned brute-force enumeration.
     public SolverType solverType { get; } = SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
-    // Declared, not derived. Priority-queue-guided backtracking: each state branches into
-    // up to 2 children (true/false for the next variable), and building each child
-    // re-scans all clauses -- worst case is still a full 2^n binary tree of assignments.
+    // Declared, not derived. Depth-first backtracking: each variable, in order of first appearance, tries True then
+    // False, and the search backs up when a clause has all its literals false. Each assignment checks only the clauses
+    // its variable appears in, which is at most every literal occurrence; worst case is still a full 2^n binary tree.
     public MathematicalFunction timeComplexity { get; } = new("2^|variables| * |phi|", ", |variables| = number of variables, |phi| = number of literal occurrences in Φ");
 
     // --- Methods Including Constructors ---
