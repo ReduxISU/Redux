@@ -201,11 +201,33 @@ public class SUBSETSUM_Tests {
 
     [Theory]
     [InlineData("{}")]          // no subset found
-    [InlineData("{1,99}")]      // 99 is not in S
-    [InlineData("not a set")]
-    public void SUBSETSUM_PartitionReduction_Maps_A_Non_Answer_To_No_Split(string answer) {
+    [InlineData(" { } ")]
+    public void SUBSETSUM_PartitionReduction_Maps_No_Answer_To_No_Split(string answer) {
         var reduction = new SubsetSumToPartitionReduction("({1,7,12,15},28)");
         Assert.Equal("{}", reduction.mapSolutions(answer));
+    }
+
+    // Only a solution has a split to map to: a subset that misses T would give sides that don't balance.
+    [Theory]
+    [InlineData("{1}")]         // in S, but sums to 1, not 28: once mapped as the split 1+8 = 9 | 7+12+15+29 = 63
+    [InlineData("{1,7,12}")]    // sums to 20
+    [InlineData("{1,99}")]      // 99 is not in S
+    [InlineData("not a set")]
+    public void SUBSETSUM_PartitionReduction_Refuses_A_Subset_That_Is_Not_A_Solution(string answer) {
+        var reduction = new SubsetSumToPartitionReduction("({1,7,12,15},28)");
+        var ex = Assert.Throws<ReductionInputException>(() => reduction.mapSolutions(answer));
+        Assert.Equal(answer, ex.Received);
+    }
+
+    // With no sets, Karp's base |S| + 1 is 1; the old (d^|X| - 1) / (d - 1) divided by zero there.
+    [Theory]
+    [InlineData("({1},{})", 1)]
+    [InlineData("({1,2,3},{})", 3)]
+    public void SUBSETSUM_KarpExactCoverReduction_With_No_Sets_Targets_The_Size_Of_X(string instance, int target) {
+        var reduction = new KarpExactCoverToSubsetSum(instance);
+        Assert.Empty(reduction.reductionTo.S);
+        Assert.Equal(target, reduction.reductionTo.T);
+        Assert.Equal("{}", new SubsetSumBruteForce().solve(reduction.reductionTo));
     }
 
     // #927: Karp's encoding grows as (|S|+1)^|X|; past Subset Sum's int it is refused, not written in floating point.

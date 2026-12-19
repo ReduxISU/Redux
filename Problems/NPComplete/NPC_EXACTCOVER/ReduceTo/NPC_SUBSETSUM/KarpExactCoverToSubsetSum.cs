@@ -88,7 +88,11 @@ class KarpExactCoverToSubsetSum : IReduction<EXACTCOVER, SUBSETSUM> {
         // The target is the number whose |X| base-d digits are all 1, and every set's number is at most that, so when the
         // target fits Subset Sum's numbers (int) they all do. It grows as (|S|+1)^|X|, so a modest instance can pass it;
         // that is refused with reduction_too_large rather than written out in floating point (#927).
-        System.Numerics.BigInteger target = (System.Numerics.BigInteger.Pow(d, reductionFrom.X.Count) - 1) / (d - 1);
+        // Summed digit by digit rather than as (d^|X| - 1) / (d - 1): with no sets, d is 1 and that formula divides by
+        // zero, while the sum is |X|, which no subset of the empty S reaches (unless X is empty too, and then both are 0).
+        System.Numerics.BigInteger target = 0, digit = 1;
+        for (int i = 0; i < reductionFrom.X.Count; i++, digit *= d)
+            target += digit;
         if (target > int.MaxValue)
             throw new ReductionTooLargeException(this, reducedSUBSETSUM.problemName,
                 $"Karp's encoding writes each set as a {reductionFrom.X.Count}-digit number in base {d} (|X| = {reductionFrom.X.Count}, |S| + 1 = {d}), "

@@ -94,21 +94,25 @@ class SubsetSumToPartitionReduction : IReduction<SUBSETSUM, PARTITION> {
     }
 
     // S became S + {T+1, sum-T+1}, so each side of a split must total sum+1. A subset A of S that sums to T maps to the
-    // split A + {sum-T+1} | (S - A) + {T+1}, in PartitionBruteForce's form "{(..),(..)}" (#817). An answer that isn't
-    // drawn from S, such as "{}" (none found), maps to Partition's "{}".
+    // split A + {sum-T+1} | (S - A) + {T+1}, in PartitionBruteForce's form "{(..),(..)}" (#817). "{}" (none found) maps
+    // to Partition's "{}"; any other answer must be a solution, checked by Subset Sum's verifier, or there is no split
+    // to map it to.
     public string mapSolutions(string problemFromSolution) {
-        List<string> chosen;
-        try {
-            chosen = new SPADE.UtilCollection(problemFromSolution).ToList().Select(x => x.ToString()).ToList();
-        } catch {
+        if (string.IsNullOrWhiteSpace(problemFromSolution) || problemFromSolution.Replace(" ", "") == "{}")
             return "{}";
+        bool solves;
+        try {
+            solves = reductionFrom.defaultVerifier.verify(reductionFrom, problemFromSolution);
+        } catch (CertificateParseException ex) {
+            throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, ex.Message);
         }
+        if (!solves)
+            throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat,
+                $"the subset is not drawn from S or does not add up to {reductionFrom.T}, so there is no split to map it to");
+        List<string> chosen = new SPADE.UtilCollection(problemFromSolution).ToList().Select(x => x.ToString()).ToList();
         var rest = new List<string>(reductionFrom.S);
         foreach (string number in chosen)
-            if (!rest.Remove(number))
-                return "{}";
-        if (chosen.Count == 0)
-            return "{}";
+            rest.Remove(number);
         int n = reductionTo.S.Count;
         string forChosen = reductionTo.S[n - 1], forRest = reductionTo.S[n - 2];
         return "{(" + string.Join(",", chosen.Append(forChosen)) + "),(" + string.Join(",", rest.Append(forRest)) + ")}";
