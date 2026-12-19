@@ -12,12 +12,12 @@ class KernelBacktracking : ISolver<KERNEL> {
     public string[] contributors { get; } = { "Prashant Pant", "Bektur Akkabakov" };
     public SolverType solverType { get; } = SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
-    // At most O(2^n) search nodes, each scanning n vertices and m arcs. Dictionary
-    // and HashSet operations can cost O(n) under collisions. With expected O(1)
-    // hashing the time bound is O(2^n * (n + m + 1)); pruning helps in practice.
+    // At most O(2^|N|) search nodes, each scanning |N| vertices and |E| arcs. Dictionary
+    // and HashSet operations can cost O(|N|) under collisions. With expected O(1)
+    // hashing the time bound is O(2^|N| * (|N| + |E| + 1)); pruning helps in practice.
     public MathematicalFunction timeComplexity { get; } = new MathematicalFunction("2^|N| * (|N| + 1) * (|N| + |E| + 1)", ", |N| = number of vertices, |E| = number of edges; worst case including hash collisions");
-    // Each of O(n) active recursive calls retains an O(n) absorption set.
-    public MathematicalFunction spaceComplexity { get; } = new MathematicalFunction("(n + 1)^2", ", n = |V|; auxiliary space including recursive calls");
+    // Each of O(|N|) active recursive calls retains an O(|N|) absorption set.
+    public MathematicalFunction spaceComplexity { get; } = new MathematicalFunction("(|N| + 1)^2", ", |N| = number of vertices; auxiliary space including recursive calls");
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }
 
