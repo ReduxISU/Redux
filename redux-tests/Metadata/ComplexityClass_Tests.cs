@@ -22,8 +22,10 @@ public class ComplexityClass_Tests : IClassFixture<AppFactory> {
     //
     // Same regression class ReductionCost_Tests.cs / VisualizationType_Tests.cs guard
     // against: System.Text.Json serializes enums as integers by default. The
-    // [JsonConverter(typeof(JsonStringEnumConverter<T>))] attributes pinned on ComplexityClass
-    // (Interfaces/ComplexityClass.cs) are the actual fix; these are the regression guard.
+    // [JsonConverter(typeof(TagJsonConverter<ComplexityClass>))] attribute pinned on ComplexityClass
+    // (Interfaces/ComplexityClass.cs) is the actual fix; these are the regression guard. Since
+    // ComplexityClass became a tag set (Redux#1109) the response also carries the list
+    // complexityClasses (TagListJson), checked here too: a green build proves neither field.
 
     [Fact]
     public async Task Info_SerializesComplexityClassAsString() {
@@ -39,6 +41,53 @@ public class ComplexityClass_Tests : IClassFixture<AppFactory> {
             $"Expected a complexityClass property in the /ProblemProvider/info response. Body:\n{body}");
         Assert.Equal(JsonValueKind.String, classProp.ValueKind);
         Assert.Equal(nameof(ComplexityClass.NPComplete), classProp.GetString());
+        Assert.Contains("\"complexityClass\":\"NPComplete\",\"complexityClasses\":[\"NPComplete\"]", body);
+    }
+
+    [Theory]
+    [InlineData("/ProblemProvider/info?interface=SAT3", "$")]
+    [InlineData("/Navigation/Batch/allInfo", "SAT3")]
+    [InlineData("/Navigation/Batch/allInfo?includePictures=true", "SAT3")]
+    public async Task ProblemJson_HasTheSingleClassAndTheList(string url, string at) {
+        var response = await _client.GetAsync(url, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(body);
+        var problem = at == "$" ? doc.RootElement : doc.RootElement.GetProperty(at);
+
+        Assert.Equal("NPComplete", problem.GetProperty("complexityClass").GetString());
+        Assert.Equal(new[] { "NPComplete" },
+            problem.GetProperty("complexityClasses").EnumerateArray().Select(c => c.GetString()));
+        // The list sits right after the single field (allInfo is indented, so compare property order, not text).
+        var names = problem.EnumerateObject().Select(p => p.Name).ToList();
+        Assert.Equal("complexityClasses", names[names.IndexOf("complexityClass") + 1]);
+    }
+
+    // The reduction graph's endpoints carry the same pair.
+    [Fact]
+    public async Task Reductions_EdgesHaveEachEndpointsSingleClassAndList() {
+        var response = await _client.GetAsync("/Navigation/Reductions", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var edge = doc.RootElement.GetProperty("VERTEXCOVER").GetProperty("SETCOVER")[0];
+
+        foreach (var side in new[] { "from", "to" }) {
+            Assert.Equal("NPComplete", edge.GetProperty(side + "Complexity").GetString());
+            Assert.Equal(new[] { "NPComplete" },
+                edge.GetProperty(side + "Complexities").EnumerateArray().Select(c => c.GetString()));
+        }
+    }
+
+    // The vocabulary list is still plain member names, never comma-joined or numeric.
+    [Fact]
+    public async Task ComplexityClasses_VocabularyEndpointListsPlainNames() {
+        var response = await _client.GetAsync("/Navigation/ComplexityClasses", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var names = JsonSerializer.Deserialize<string[]>(
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
+        Assert.Equal(Enum.GetNames<ComplexityClass>().OrderBy(n => n, StringComparer.Ordinal), names);
+        Assert.Contains("APXComplete", names);
+        Assert.Contains("Unclassified", names);
     }
 
     [Fact]
@@ -59,7 +108,7 @@ public class ComplexityClass_Tests : IClassFixture<AppFactory> {
             Assert.True(classProp.ValueKind == JsonValueKind.String,
                 $"{className}.complexityClass serialized as {classProp.ValueKind}, expected String. This " +
                 "is the Risk-1 regression: System.Text.Json serializes enums as integers by default unless " +
-                "JsonStringEnumConverter is pinned on ComplexityClass.");
+                "TagJsonConverter is pinned on ComplexityClass.");
         }
 
         Assert.True(checkedCount > 0, "Found no complexityClass properties in /Navigation/Batch/allInfo.");
@@ -156,7 +205,7 @@ public class ComplexityClass_Tests : IClassFixture<AppFactory> {
                 continue;
             }
 
-            _output.WriteLine($"  complexityClass: {instance.complexityClass}");
+            _output.WriteLine($"  complexityClass: {string.Join(" | ", Tags.Names(instance.complexityClass))}");
 
             if (visualizationsByProblem.TryGetValue(name, out var visClasses) && visClasses.Count > 0) {
                 foreach (var visClass in visClasses) {
