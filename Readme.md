@@ -52,6 +52,12 @@ Full instructions, including forking, Docker, and the dev container, are in the 
 
 For automatic reloading while you edit, use `dotnet watch --project API.csproj run`. To run the Docker image, use `docker build -t reduxapi .` and then `docker run -it --rm -p 27000:27000 --name reduxapi reduxapi`.
 
+### Short links (optional database)
+
+Share links (`POST /ShareLinks`, `GET /ShareLinks/{id}`) are kept in PostgreSQL, set with the `ConnectionStrings__ShortLinks` environment variable. You don't need it to run the API: without it those two endpoints answer 503 and everything else works. To work on share links, start the local database in [Tools/short-links-db](Tools/short-links-db/README.md).
+
+**Not in production yet.** Leave `ConnectionStrings__ShortLinks` unset on the production servers, so short links stay off there. A saved view is user content kept on a university server, so it waits on three things (#844): where the database is hosted and backed up, the rate limit settings for real traffic, and the open terms-of-use and privacy questions.
+
 ---
 
 ## Architecture

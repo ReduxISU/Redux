@@ -27,7 +27,8 @@
     <Compile Include="../Interfaces/**/*.cs"
             Exclude="../Interfaces/ComputeWorker.cs;
                       ../Interfaces/SolveWorkerPool.cs;
-                      ../Interfaces/ComputePrecheck.cs" />
+                      ../Interfaces/ComputePrecheck.cs;
+                      ../Interfaces/ShortLinks/**" />
     <Compile Include="../Problems/**/*.cs" />
     <Compile Include="../Tools/QasmD3Scheduler.cs" />
     <Compile Include="../Tools/QuantumServerAPI.cs" />
