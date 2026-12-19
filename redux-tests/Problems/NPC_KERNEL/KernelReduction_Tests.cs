@@ -1,3 +1,5 @@
+using API.Problems.NPComplete.NPC_KERNEL.ReduceTo.NPC_SAT;
+using API.Problems.NPComplete.NPC_SAT.Solvers;
 ﻿using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_KERNEL;
 using Xunit;
 
@@ -5,6 +7,31 @@ namespace redux_tests;
 #pragma warning disable CS1591
 
 public class KernelReduction_Tests {
+    [Fact]
+    public void Maps_individually_parenthesized_assignments() {
+        var reduction = new ChvatalReduceToKernel("(x1 | x2) & (!x2)");
+        Assert.Equal("{0,3}", reduction.mapSolutions("(x1:True),(x2:False)"));
+    }
+
+    [Fact]
+    public void Kernel_to_sat_preserves_satisfiability() {
+        var solver = new SATDPLLSolver();
+        foreach (var graph in KernelTestCases.SmallGraphs()) {
+            var reduction = new KernelReduceToSat(graph);
+            var sat = reduction.reductionTo;
+            bool exists = false;
+            foreach (var subset in KernelTestCases.Subsets(graph)) {
+                if (!KernelTestCases.IsKernel(graph, subset)) continue;
+                exists = true;
+                var assignment = reduction.mapSolutions("{" + string.Join(",", subset) + "}");
+                Assert.True(sat.defaultVerifier.verify(sat, assignment), graph.instance);
+            }
+            var answer = solver.solve(sat);
+            if (exists) Assert.True(sat.defaultVerifier.verify(sat, answer), graph.instance);
+            else Assert.Equal("No solution exists", answer);
+        }
+    }
+
     [Theory]
     [InlineData("(x)", true)]
     [InlineData("(x) & (!x)", false)]
