@@ -70,7 +70,6 @@ public class SUBSETSUM_Tests {
     [Theory]
     [InlineData("({1,7,12,15},28)", "{1,7}")]   // sum 8 != 28
     [InlineData("({1,7,12,15},28)", "{1,99}")]  // 99 is not a member of S
-    [InlineData("({1,7,12,15},28)", "101")]     // SPADE reads a bare scalar as {101}; 101 is not in S
     [InlineData("({7,1},14)", "{7,7}")]         // reuses 7 beyond its multiplicity in S (#259)
     public void SUBSETSUM_Verifier_Rejects_Invalid_Certificate(string instance, string certificate) {
         SUBSETSUM problem = new SUBSETSUM(instance);
@@ -85,6 +84,7 @@ public class SUBSETSUM_Tests {
     [Theory]
     [InlineData("")]          // empty — SPADE parse failure
     [InlineData("{1,x,3}")]   // non-integer token
+    [InlineData("101")]       // a bare number is not a set (SPADE 0.1.2 read it as {101})
     public void SUBSETSUM_Verifier_Throws_On_Malformed_Certificate(string certificate) {
         SUBSETSUM problem = new SUBSETSUM("({1,7,12,15},28)");
         SubsetSumVerifier verifier = new SubsetSumVerifier();
