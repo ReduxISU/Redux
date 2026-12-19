@@ -294,6 +294,7 @@ public class ComputePrecheck_Tests {
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
+        "UnrestrictedLongestPathBacktracking",
         "KernelBacktracking", "SATDPLLSolver",
         "AkariBacktracking", "AkariConstraintPropagation",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
