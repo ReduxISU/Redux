@@ -1,6 +1,6 @@
 using API.Problems.NPComplete.NPC_KERNEL.ReduceTo.NPC_SAT;
 using API.Problems.NPComplete.NPC_SAT.Solvers;
-﻿using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_KERNEL;
+using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_KERNEL;
 using Xunit;
 
 namespace redux_tests;
