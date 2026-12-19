@@ -1,3 +1,4 @@
+using SPADE;
 using Xunit;
 using API.Problems.P.P_NFA;
 using API.Interfaces;
@@ -126,8 +127,8 @@ public class NFA_Tests {
         // This asymmetry is why NFA→DFA clears the visualization but DFA→NFA does not.
         string nfaDefault =
             "(({1,2,3},{a,b},{(1,a,2),(1,ε,2),(1,b,3),(2,a,2),(2,ε,3),(2,b,2),(3,a,2),(3,b,3)},1,{2}),a)";
-        Assert.Throws<InvalidOperationException>(
-            () => new API.Problems.P.P_DFA.DFA(nfaDefault));
+        var e = Assert.Throws<SpadeParseException>(() => new API.Problems.P.P_DFA.DFA(nfaDefault));
+        Assert.Equal("Constraint s is A failed: ε is not a member", e.Message);
     }
 
     // -------------------------------------------------------------------------

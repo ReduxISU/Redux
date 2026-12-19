@@ -1,3 +1,4 @@
+using SPADE;
 using Xunit;
 using API.Problems.P.P_DFA;
 using API.Interfaces;
@@ -94,16 +95,19 @@ public class DFA_Tests {
 
     [Fact]
     public void DFA_Rejects_NFA_Instance_With_Epsilon_Edge() {
-        // ε is not in the DFA alphabet {a,b}, so parsing an NFA instance must throw
+        // ε is not in the DFA alphabet {a,b}, so parsing an NFA instance must throw. The grammar checks each edge
+        // (p is N, s is A, q is N), so SPADE rejects it and names the symbol.
         string nfaInstance =
             "(({1,2,3},{a,b},{(1,a,2),(1,ε,2),(1,b,3),(2,a,2),(2,ε,3),(2,b,2),(3,a,2),(3,b,3)},1,{2}),a)";
-        Assert.Throws<InvalidOperationException>(() => new DFA(nfaInstance));
+        var e = Assert.Throws<SpadeParseException>(() => new DFA(nfaInstance));
+        Assert.Equal("Constraint s is A failed: ε is not a member", e.Message);
     }
 
     [Fact]
     public void DFA_Rejects_Edge_With_Symbol_Not_In_Alphabet() {
         string instance = "(({1,2},{a},{(1,c,2)},1,{2}),a)";
-        Assert.Throws<InvalidOperationException>(() => new DFA(instance));
+        var e = Assert.Throws<SpadeParseException>(() => new DFA(instance));
+        Assert.Equal("Constraint s is A failed: c is not a member", e.Message);
     }
 
     [Fact]
@@ -121,13 +125,15 @@ public class DFA_Tests {
     [Fact]
     public void DFA_Rejects_Edge_From_Unknown_Node() {
         string instance = "(({1,2},{a},{(9,a,2)},1,{2}),a)";
-        Assert.Throws<InvalidOperationException>(() => new DFA(instance));
+        var e = Assert.Throws<SpadeParseException>(() => new DFA(instance));
+        Assert.Equal("Constraint p is N failed: 9 is not a member", e.Message);
     }
 
     [Fact]
     public void DFA_Rejects_Edge_To_Unknown_Node() {
         string instance = "(({1,2},{a},{(1,a,9)},1,{2}),a)";
-        Assert.Throws<InvalidOperationException>(() => new DFA(instance));
+        var e = Assert.Throws<SpadeParseException>(() => new DFA(instance));
+        Assert.Equal("Constraint q is N failed: 9 is not a member", e.Message);
     }
 
     // -------------------------------------------------------------------------

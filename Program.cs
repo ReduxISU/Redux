@@ -58,18 +58,16 @@ var optionsMonitor = app.Services.GetRequiredService<IOptionsMonitor<QuantumSolv
 QuantumSolverSettingsGlobal.QuantumSolver = optionsMonitor.CurrentValue;
 QuantumSolverSettingsGlobal.HttpClientFactory = app.Services.GetRequiredService<IHttpClientFactory>();
 
-// Somewhat of a security concern. But since we are not doing POSTS im not concerned about it
-app.Use((context, next) => {
-    context.Response.Headers["Access-Control-Allow-Origin"] = "*";
-    return next.Invoke();
-});
-
+// Any site may call the API, without credentials: it has no logins or cookies. Allowing any origin together with
+// credentials, as before, is a combination the CORS spec forbids (#523).
 // app.UseHttpsRedirection();
 app.UseCors(x => x
+                .AllowAnyOrigin()
                 .AllowAnyMethod()
-                .AllowAnyHeader()
-                .SetIsOriginAllowed(origin => true) // allow any origin
-                .AllowCredentials()); // allow credentials
+                .AllowAnyHeader());
+
+// Refuse request bodies past the size cap before anything reads them (#523).
+app.UseMiddleware<API.Interfaces.RequestBodyLimit>();
 
 app.UseAuthorization();
 
