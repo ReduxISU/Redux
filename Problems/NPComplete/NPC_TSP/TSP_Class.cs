@@ -12,8 +12,8 @@ class TSP : IGraphProblem<TSPBruteForce, TSPVerifier, TSPDefaultVisualization, U
     // --- Fields ---
     public string problemName { get; } = "Traveling Salesperson";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Travelling_salesman_problem";
-    public string formalDefinition { get; } = "TSP = {<G,k> | G is a weighted graph where there is a path through every vertex whose weights add up to less than k}";
-    public string problemDefinition { get; } = "";
+    public string formalDefinition { get; } = "TSP = {<G,k> | G is a weighted undirected graph with a tour, a cycle that visits every vertex exactly once, whose edge weights add up to at most k}";
+    public string problemDefinition { get; } = "Traveling Salesperson is the problem of determining whether a weighted undirected graph has a tour, a cycle that visits every vertex exactly once and returns to the vertex it started from, whose edge weights add up to at most K.";
     public string inputDescription { get; } = "G, a weighted graph of cities, and k, a maximum tour weight";
     public string outputDescription { get; } = "The shortest tour visiting every city exactly once";
     public string[] contributors { get; } = { "Andrija Sevaljevic" };

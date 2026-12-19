@@ -42,7 +42,7 @@ jobs:
         run: dotnet pack Redux.Library/Redux.Library.csproj -c Release -o out
 
       - name: Upload NuGet artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ISU-Redux-NuGet-Package
           path: out/*.nupkg

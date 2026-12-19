@@ -33,7 +33,7 @@ namespace API.Interfaces;
 /// </code>
 /// </para>
 /// </summary>
-public sealed class MathematicalFunction {
+public sealed partial class MathematicalFunction {
     /// <summary>The expression itself, e.g. "2^n * n^2 * m".</summary>
     public string Function { get; }
 
@@ -94,7 +94,7 @@ public sealed class MathematicalFunction {
     /// expression grammar. Internal to <see cref="MathematicalFunction"/> — nothing
     /// outside this file needs to know NCalc is what evaluates the result.
     /// </summary>
-    private static class MathExpressionRewriter {
+    private static partial class MathExpressionRewriter {
         public readonly record struct Parsed(string NCalcSyntax, IReadOnlyList<string> VariableNames);
 
         public static void RegisterFunctions(Expression expression) {
