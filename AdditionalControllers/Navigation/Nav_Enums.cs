@@ -73,7 +73,7 @@ public class ProblemTypesController : ControllerBase {
 public class ProblemVariantsController : ControllerBase {
 #pragma warning restore CS1591
 
-    ///<summary>Returns every ProblemVariant wire value, sorted. The closed vocabulary of a Decision/Optimization facet filter.</summary>
+    ///<summary>Returns every ProblemVariant wire value, sorted. The closed vocabulary of the problem variant facet filter (Decision, Optimization, Counting).</summary>
     ///<response code="200">Returns a sorted string array of ProblemVariant member names</response>
 
     [ProducesResponseType(typeof(string[]), 200)]

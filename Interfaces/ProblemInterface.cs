@@ -26,6 +26,11 @@ interface IProblem {
     string sourceLink { get => ""; }
     string wikiName { get; }
     string defaultInstance { get; }
+    // Credit for defaultInstance: where it came from (paper, textbook, dataset, or author). Optional, so it
+    // defaults to ""; a default interface member is left out of /info, so a problem without one serializes
+    // as before. [JsonIgnore] as for problemLink.
+    [JsonIgnore]
+    string instanceSource { get => ""; }
     string instance { get; }
 
     // Format descriptors consumed by /ProblemProvider/info. Each should be a
@@ -50,7 +55,7 @@ interface IProblem {
     // problemTypes; the single problemType field is deprecated and holds the first of them.
     ProblemType problemType { get => ProblemType.Unclassified; }
 
-    // Declared, not derived (#616): Decision, Optimization, or both if the class supports both. Same
+    // Declared, not derived (#616): Decision, Optimization, Counting, or more than one if the class supports them. Same
     // tag-set shape as problemType, but written only as the list problemVariants. [JsonIgnore] as for
     // problemLink, so JSON written through an IProblem-typed member doesn't gain a single field.
     [JsonIgnore]
