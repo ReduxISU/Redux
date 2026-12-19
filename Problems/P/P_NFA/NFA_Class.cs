@@ -27,7 +27,10 @@ class NFA : IGraphProblem<NFASolver, NFAVerifier, NFAVisualization, WeightedDire
     // δ = (node, char edge value, node) //
     // q₀ = Start State //
     // F = Set of Accept State(s) //
-    public const string InstanceGrammar = "{((N,A,E,S,F),I) | N is set, A is set, E is N cross A cross N, S is string, F is set, I is string}";
+    // Each transition is one (from, symbol, to) triple. The symbol isn't tied to A in the grammar because an epsilon
+    // move ('ε', 'epsilon' or 'eps') is not in the alphabet; the constructor checks symbols. The nested definition reads
+    // the same with SPADE 0.1.2 and 0.2.0, where "E is N cross A cross N" would mean E is a single transition (#1114).
+    public const string InstanceGrammar = "{((N,A,E,S,F),I) | N is set, A is set, E subset {(p,s,q) | p is N, q is N}, S is string, F is set, I is string}";
     private static readonly string _defaultInstance = "(({1,2,3},{a,b},{(1,a,2),(1,ε,2),(1,b,3),(2,a,2),(2,ε,3),(2,b,2),(3,a,2),(3,b,3)},1,{2}),a)";
     public string defaultInstance { get; } = _defaultInstance;
     public string instance { get; set; } = string.Empty;
@@ -84,7 +87,7 @@ class NFA : IGraphProblem<NFASolver, NFAVerifier, NFAVisualization, WeightedDire
     public NFA(string instance) {
         this.instance = instance;
 
-        // ---- SPADE grammar: edges as ordered triples (cross) ----
+        // ---- SPADE grammar: edges as (from, symbol, to) triples ----
         StringParser NFA_Graph = new(InstanceGrammar);
 
         // Parse the Instance //
