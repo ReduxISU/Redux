@@ -345,6 +345,28 @@ public class ContributorProfile_Tests {
         }
     }
 
+    // #1139: the scan's placeholder bio is for whoever reviews its PR. The API sends no bio instead, which both
+    // frontends hide, and leaves a real bio alone. The text is written out (not ContributorPlaceholderBio's constants,
+    // which the scan tool also compiles, so the name is ambiguous here) and is what contributorInfo.json holds today.
+    [Theory]
+    [InlineData("Auto-detected by the contributor stats sync workflow (#565) -- bio, education, and major not yet filled in.", "")]
+    [InlineData("Auto-detected by the contributor stats sync workflow from a contributors list -- bio, education, and major not yet filled in.", "")]
+    [InlineData("Built the Knapsack DP solver.", "Built the Knapsack DP solver.")]
+    public void GetContributorProfile_HidesTheScansPlaceholderBio(string bio, string expected) {
+        var fixture = Path.Combine(Path.GetTempPath(), $"contributorInfo-{Guid.NewGuid():N}.json");
+        File.WriteAllText(fixture, JsonSerializer.Serialize(new Dictionary<string, object> {
+            ["Ada Lovelace"] = new { bio },
+        }));
+        try {
+            var controller = new ContributorProfileController { InfoFilePath = fixture };
+            var portfolio = (controller.GetContributorProfile("Ada Lovelace") as OkObjectResult)?.Value as ContributorPortfolio;
+            Assert.NotNull(portfolio);
+            Assert.Equal(expected, portfolio.Bio);
+        } finally {
+            File.Delete(fixture);
+        }
+    }
+
     // #456: the index of who built what is made once, not on every request.
     [Fact]
     public void ContributorIndex_IsBuiltOnce_AndEveryBuildableItemBuilds() {

@@ -56,7 +56,8 @@ public class ContributorProfileController : ControllerBase {
                 Email = contributorInfo?.Email ?? "Not specified",
                 Education = contributorInfo?.Education ?? "Not specified",
                 Major = contributorInfo?.Major ?? "Not specified",
-                Bio = contributorInfo?.Bio ?? "Not specified",
+                // The scan's placeholder is for reviewers, not visitors: send no bio, which both frontends hide (#1139).
+                Bio = ContributorPlaceholderBio.Is(contributorInfo?.Bio) ? "" : contributorInfo?.Bio ?? "Not specified",
                 GithubUsername = contributorInfo?.GithubUsername ?? "",
                 ReduxStats = contributorInfo?.ReduxStats,
                 ReduxGuiStats = contributorInfo?.ReduxGuiStats,
