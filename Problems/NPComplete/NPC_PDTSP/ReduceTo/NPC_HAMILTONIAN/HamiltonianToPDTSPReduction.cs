@@ -8,7 +8,7 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP> {
     public string reductionName { get; } = "Hamiltonian Vertex Splitting Reduction";
     public string reductionDefinition { get; } =
         "Splits a vertex of an undirected Hamiltonian Cycle instance into a depot with a pickup and a delivery.";
-    public string source { get; } = "Construction and proof in PROOF.md alongside this reduction.";
+    public string source { get; } = "A vertex-splitting adaptation of the Hamiltonian Circuit to Traveling Salesman reduction in Karp, Richard M. Reducibility among combinatorial problems. Complexity of computer computations. Springer, Boston, MA, 1972. 85-103.";
     public string sourceFile { get; } = SourceFile.Path();
     public string[] contributors { get; } = { "Quinton Smith" };
     public ReductionCost cost { get; } = ReductionCost.Linear;
@@ -32,6 +32,12 @@ class HamiltonianToPDTSPReduction : IReduction<HAMILTONIAN, PDTSP> {
     public HamiltonianToPDTSPReduction()
         : this(new HAMILTONIAN()) { }
 
+    // Why it works: the depot d of the source graph G is split into a pickup p and a delivery q, each joined to d and to
+    // every neighbor of d. In the target, d's only edges go to p and q, so a tour from d leaves through one and returns
+    // through the other, and the request (p before q) fixes it as d, p, ..., q, d. The middle p, ..., q visits every
+    // other vertex once using only edges of G - d, with its two ends joined to neighbors of d: exactly a Hamiltonian
+    // cycle of G with d cut out. Every edge costs 1, so the bound |V(G)| + 2 (one edge per target vertex) admits exactly
+    // the tours that visit each vertex once. A single-vertex G with a loop maps to the tour d, p, q, d.
     public PDTSP reduce() {
         var nodes = new List<string>(reductionFrom.nodes);
         if (nodes.Count == 0) {
