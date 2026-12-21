@@ -32,7 +32,9 @@ class KernelBruteForce : ISolver<KERNEL> {
         int[] vertices = problem.vertices.ToArray();
         int n = vertices.Length;
 
-        long nSubsets = (long)Math.Pow(2, n);
+        // 2^n subsets; past 62 vertices that is more than a long can count, so count up to long.MaxValue
+        // (what the old (long)Math.Pow(2, n) cast saturated to) and let the time limit stop the run (#1121).
+        long nSubsets = n >= 63 ? long.MaxValue : 1L << n;
 
         // Enumerate all 2^n subsets
         for (long candidate = 0; candidate < nSubsets; candidate++) {

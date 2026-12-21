@@ -427,6 +427,8 @@ public class ProblemProvider : ControllerBase {
             return SolveOutcome.Rejected(new { error = "no_verifier", received = verifier, detail = ex.Message });
         } catch (ExactSearchLimitExceededException ex) {
             return SolveOutcome.Rejected(ExactSearchLimitBody(ex));
+        } catch (Exception ex) when (Unwrap(ex) is OverflowException) {
+            return SolveOutcome.Rejected(NumberTooLargeBody());
         }
     }
 
@@ -448,9 +450,19 @@ public class ProblemProvider : ControllerBase {
     private static Exception Unwrap(Exception ex) =>
         ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
 
-    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error, or other input refused as it is, that we translate to HTTP 400.</summary>
+    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error, or other input refused as it is, that we translate to HTTP 400.
+    /// That includes an <see cref="OverflowException"/>: the API builds with checked arithmetic (#1121), so a number that outgrows its type
+    /// refuses the job instead of answering wrong.</summary>
     private static bool IsParseError(Exception ex) =>
-        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException or ReductionTooLargeException;
+        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException or ReductionTooLargeException
+            or OverflowException;
+
+    /// <summary>The 400 body for a computation whose numbers outgrew their type (#1121): the same for every endpoint.</summary>
+    private static object NumberTooLargeBody() => new {
+        error = "number_too_large",
+        detail = "A number in this computation grew too large for Redux to hold exactly, so it stopped rather than give a wrong answer.",
+        hint = "Try an instance with smaller numbers or fewer elements.",
+    };
 
     private static bool IsExactSearchLimitError(Exception ex) =>
         Unwrap(ex) is ExactSearchLimitExceededException;
@@ -492,6 +504,7 @@ public class ProblemProvider : ControllerBase {
             detail = t.Message,
             hint = "Try a smaller instance, or a different reduction path.",
         },
+        OverflowException => NumberTooLargeBody(),
         _ => throw ex,
     };
 

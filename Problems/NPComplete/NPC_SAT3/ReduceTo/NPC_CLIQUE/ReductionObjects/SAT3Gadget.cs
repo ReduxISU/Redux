@@ -70,7 +70,8 @@ public class SAT3Gadget : IGadget {
 
     override public int GetHashCode() {
 
-        return this._reductionType.GetHashCode() + this._problemType.GetHashCode() + this._gadgetString.GetHashCode();
+        // A hash may wrap around; the API builds with checked arithmetic (#1121), so say so.
+        return unchecked(this._reductionType.GetHashCode() + this._problemType.GetHashCode() + this._gadgetString.GetHashCode());
     }
 
 
