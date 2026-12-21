@@ -57,7 +57,8 @@ public class ProblemVariant_Tests : IClassFixture<AppFactory> {
         Assert.True(unexpected.Count == 0,
             $"Problem(s) still declared ProblemVariant.Unclassified: {string.Join(", ", unexpected)}. " +
             "Declare Decision if the instance carries a bound and the answer is yes/no, Optimization if it asks for " +
-            "the best value, or both if the class supports both (see Interfaces/ProblemVariant.cs).");
+            "the best value, Counting if it asks how many solutions there are, or more than one if the class supports " +
+            "them (see Interfaces/ProblemVariant.cs).");
     }
 
     [Fact]

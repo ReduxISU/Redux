@@ -26,7 +26,7 @@ class PartitionDefaultVisualization : IVisualization<PARTITION, API_SET> {
     public API_SET visualize(PARTITION partition) => API_SET.KeepingRepeats(partition.S);
     public API_JSON SolvedVisualization(PARTITION partition, string solution) {
         API_SET ec = visualize(partition);
-        // "{}" (no split exists) or anything else that is not two sides: there is no answer to draw.
+        // "{}" (no split exists) or anything else that is not two sides: there is no answer to draw (#817).
         int[]? side = PartitionVerifier.SidesByPosition(partition, solution);
         if (side == null || ec.data.list == null || ec.data.list.Count != side.Length) return ec;
 
