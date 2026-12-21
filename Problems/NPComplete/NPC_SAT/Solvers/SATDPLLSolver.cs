@@ -5,7 +5,7 @@ namespace API.Problems.NPComplete.NPC_SAT.Solvers;
 
 class SATDPLLSolver : ISolver<SAT> {
     public string solverName { get; } = "SAT DPLL";
-    public string solverDefinition { get; } = "Uses the paper's unit propagation and splitting, but omits its pure-literal rule. Splits on a literal in a shortest unresolved clause and returns a satisfying assignment if one exists.";
+    public string solverDefinition { get; } = "Uses unit propagation and splitting from the Davis–Logemann–Loveland algorithm but omits its pure-literal rule. Splits on a literal in a shortest unresolved clause and returns a satisfying assignment if one exists.";
     public string source { get; } = "M. Davis, G. Logemann, and D. Loveland, A machine program for theorem-proving, Communications of the ACM, vol. 5, no. 7, pp. 394-397, 1962, doi:10.1145/368273.368557.";
     public string sourceLink { get; } = "https://doi.org/10.1145/368273.368557";
     public string sourceFile { get; } = SourceFile.Path();

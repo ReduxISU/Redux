@@ -4,7 +4,7 @@ using API.Problems.NPComplete.NPC_SAT;
 namespace API.Problems.NPComplete.NPC_KERNEL.ReduceTo.NPC_SAT;
 
 class KernelReduceToSat : IReduction<KERNEL, SAT> {
-    public string reductionName { get; } = "Kernel to SAT";
+    public string reductionName { get; } = "Kernel CNF Encoding";
     public string reductionDefinition { get; } = "Variable x_v indicates membership in the kernel. Each arc forbids selecting both endpoints. Each vertex must be selected or have a selected outgoing neighbor.";
     public string source { get; } = "Direct CNF encoding of the kernel definition in V. Chvatal, Report CRM-300, 1973.";
     public string sourceLink { get; } = "https://users.encs.concordia.ca/~chvatal/kernel.html";
