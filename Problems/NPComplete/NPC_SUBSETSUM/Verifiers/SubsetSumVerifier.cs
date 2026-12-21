@@ -5,7 +5,7 @@ namespace API.Problems.NPComplete.NPC_SUBSETSUM.Verifiers;
 
 class SubsetSumVerifier : IVerifier<SUBSETSUM> {
 
-    public const string CertificateGrammar = "{K | K is set}";
+    public const string CertificateGrammar = "{K | K is multiset}";
     public const string CertificateExample = "{1,12,15}";
 
     // --- Fields ---
@@ -36,9 +36,8 @@ class SubsetSumVerifier : IVerifier<SUBSETSUM> {
             parser.parse(certificate);
             // Materialize inside the try: SPADE may parse a scalar (e.g. "101")
             // without error and only fail when the result is enumerated.
-            // SPADE checks the certificate; its numbers are then read from the text with every repeat kept, so {7,7} is
-            // two 7s (#628). TODO(#628): once SPADE releases "is multiset", use "{K | K is multiset}" instead.
-            elements = RepeatedElements.KeepRepeats(certificate, parser["K"]);
+            // K is a multiset (#628): {7,7} is two 7s.
+            elements = parser["K"].ToList();
         } catch (Exception ex) {
             throw new CertificateParseException(problem, certificate, ex.Message);
         }

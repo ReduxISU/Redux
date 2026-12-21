@@ -109,7 +109,8 @@ class SubsetSumToPartitionReduction : IReduction<SUBSETSUM, PARTITION> {
         if (!solves)
             throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat,
                 $"the subset is not drawn from S or does not add up to {reductionFrom.T}, so there is no split to map it to");
-        List<string> chosen = new SPADE.UtilCollection(problemFromSolution).ToList().Select(x => x.ToString()).ToList();
+        // Repeats kept (#628): {7,7} chooses both 7s of {7,7,1}.
+        List<string> chosen = new SPADE.UtilCollection(problemFromSolution).ElementsAsWritten().Select(x => x.ToString()).ToList();
         var rest = new List<string>(reductionFrom.S);
         foreach (string number in chosen)
             rest.Remove(number);

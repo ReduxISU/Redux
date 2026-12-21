@@ -21,9 +21,9 @@ namespace redux_tests;
 
 /// <summary>
 /// Partition, Subset Sum and Knapsack are defined on a multiset: a number (or item) written twice counts twice (#628).
-/// SPADE 0.1.2 reads their sets with one copy of each element, so Redux reads the elements again from the text
-/// (<see cref="RepeatedElements"/>). These tests pin that every repeat is kept, and that the solvers, verifiers, pictures
-/// and reductions treat two equal numbers as two numbers.
+/// Their grammars say "is multiset", so SPADE keeps every repeat, and certificates are read with
+/// <see cref="UtilCollectionMultisetExtension.ElementsAsWritten"/>. These tests pin that every repeat is kept, and that the
+/// solvers, verifiers, pictures and reductions treat two equal numbers as two numbers.
 /// </summary>
 public class RepeatedNumbers_Tests {
     // Partition's default before #938: 12 is written twice, so the numbers sum to 150 only if both are kept.
@@ -31,38 +31,36 @@ public class RepeatedNumbers_Tests {
 
 
     // -------------------------------------------------------------------------
-    // RepeatedElements
+    // Reading with repeats kept
     // -------------------------------------------------------------------------
 
     private static List<string> Read(string grammar, string key, string text) {
         StringParser parser = new(grammar);
         parser.parse(text);
-        return RepeatedElements.KeepRepeats(text, parser[key]).Select(e => e.ToString()).ToList();
+        return parser[key].ToList().Select(e => e.ToString()).ToList();
     }
 
     [Theory]
     [InlineData("{3,3,2,2}", new[] { "3", "3", "2", "2" })]
     [InlineData("{1,7,12,15,33,12,11,5,6,9,21,18}", new[] { "1", "7", "12", "15", "33", "12", "11", "5", "6", "9", "21", "18" })]
-    [InlineData("{ -1,-1 }", new[] { " -1", "-1 " })]          // whitespace is kept as SPADE keeps it
-    [InlineData("{3, 2, 3, 2}", new[] { "3", " 2", " 3", " 2" })]
-    [InlineData("{1,,2,}", new[] { "1", "2" })]               // empty pieces are skipped, as SPADE skips them
+    [InlineData("{3, 2, 3, 2}", new[] { "3", "2", "3", "2" })]
     [InlineData("{}", new string[0])]
-    public void KeepRepeats_Reads_Every_Copy_In_Order(string instance, string[] expected) {
+    public void Multiset_Grammar_Reads_Every_Copy_In_Order(string instance, string[] expected) {
         Assert.Equal(expected, Read(PARTITION.InstanceGrammar, "N", instance));
     }
 
     [Fact]
-    public void KeepRepeats_Reads_Repeated_Pairs() {
+    public void Multiset_Grammar_Reads_Repeated_Pairs() {
         Assert.Equal(new[] { "(1,2)", "(3,4)", "(1,2)" },
             Read(KNAPSACK.InstanceGrammar, "i", "({(1,2),(3,4),(1,2)},5,5)"));
     }
 
-    [Fact]
-    public void KeepRepeats_Falls_Back_To_Spade_When_The_Text_Does_Not_Match() {
-        // The text read must match SPADE's elements; when it cannot, SPADE's own (repeat-free) reading is kept.
-        UtilCollection parsed = new("{1,2}");
-        Assert.Equal(new[] { "1", "2" }, RepeatedElements.KeepRepeats("{1,3}", parsed).Select(e => e.ToString()));
-        Assert.Equal(new[] { "1", "2" }, RepeatedElements.KeepRepeats("no braces", parsed).Select(e => e.ToString()));
+    [Theory]
+    [InlineData("{7,7,1}", new[] { "7", "7", "1" })]   // a set read from text: its repeats come back
+    [InlineData("(7,7,1)", new[] { "7", "7", "1" })]   // a list already keeps them
+    [InlineData("{(1,2),(1,2)}", new[] { "(1,2)", "(1,2)" })]
+    public void ElementsAsWritten_Keeps_Repeats(string text, string[] expected) {
+        Assert.Equal(expected, new UtilCollection(text).ElementsAsWritten().Select(e => e.ToString()));
     }
 
     // -------------------------------------------------------------------------
@@ -118,7 +116,8 @@ public class RepeatedNumbers_Tests {
 
     [Fact]
     public void Partition_Whitespace_And_Negative_Numbers_Read_As_Before() {
-        Assert.Equal(new[] { " 1 ", " -2 ", "  3 " }, new PARTITION("{ 1 , -2 ,  3 }").S);
+        // SPADE 0.2.0 trims the spaces around each number, as CSharpAPI already reads it.
+        Assert.Equal(new[] { "1", "-2", "3" }, new PARTITION("{ 1 , -2 ,  3 }").S);
         Assert.ThrowsAny<Exception>(() => new PARTITION("{1,2,x}"));
         Assert.ThrowsAny<Exception>(() => new PARTITION("{}"));
     }
@@ -248,6 +247,15 @@ public class RepeatedNumbers_Tests {
         bool toAnswer = reread.defaultVerifier.verify(reread, new PartitionBruteForce().solve(reread));
         Assert.Equal(expected, fromAnswer);
         Assert.Equal(expected, toAnswer);
+    }
+
+    // #1120's answer mapping keeps both 7s: S = {7,7,1}, T = 14, sum 15, so Partition adds T+1 = 15 and sum-T+1 = 2.
+    [Fact]
+    public void SubsetSumToPartition_Maps_An_Answer_With_Repeats_To_Its_Split() {
+        var reduction = new SubsetSumToPartitionReduction("({7,7,1},14)");
+        string split = reduction.mapSolutions("{7,7}");
+        Assert.Equal("{(7,7,2),(1,15)}", split);
+        Assert.True(reduction.reductionTo.defaultVerifier.verify(reduction.reductionTo, split));
     }
 
     [Fact]

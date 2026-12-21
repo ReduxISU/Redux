@@ -1,4 +1,5 @@
 using API.Interfaces;
+using SPADE;
 
 namespace API.Problems.NPComplete.NPC_PARTITION.Verifiers;
 
@@ -32,17 +33,20 @@ class PartitionVerifier : IVerifier<PARTITION> {
     // PartitionBruteForce actually emits, which wraps that pair in an outer
     // "{...}". Try reading it as-is first (covers the solver's output); if that
     // isn't a single collection of two sides, wrap it in parens ourselves.
-    // The sides are read from the text, not with SPADE's sets, so a number written twice stays twice (#628): S is a
-    // multiset, and "{(3),(3)}" for {3,3} is two sides, not one. TODO(#628): once SPADE releases "is multiset", this can
-    // read the sides with SPADE again.
+    // Collections are read with repeats kept, so a number written twice stays twice (#628): S is a multiset, and
+    // "{(3),(3)}" for {3,3} is two sides, not one.
     private static List<List<string>>? ParseCertificate(string certificate) {
         foreach (string text in new[] { certificate, "(" + certificate + ")" }) {
-            List<string>? sides = RepeatedElements.CollectionElements(text);
-            if (sides == null || sides.Count != 2) continue;
-            List<string>? first = RepeatedElements.CollectionElements(sides[0]);
-            List<string>? second = RepeatedElements.CollectionElements(sides[1]);
-            if (first == null || second == null) continue;
-            return new List<List<string>> { first, second };
+            List<UtilCollection> sides;
+            try {
+                UtilCollection pair = new UtilCollection(text);
+                if (pair.IsValue()) continue;
+                sides = pair.ElementsAsWritten();
+            } catch (SpadeParseException) {
+                continue;
+            }
+            if (sides.Count != 2 || sides.Any(side => side.IsValue())) continue;
+            return sides.Select(side => side.ElementsAsWritten().Select(n => n.ToString()).ToList()).ToList();
         }
         return null;
     }

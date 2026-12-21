@@ -19,7 +19,7 @@ class SUBSETSUM : IProblem<SubsetSumBruteForce, SubsetSumVerifier, DummyVisualiz
     public string sourceFile { get; } = SourceFile.Path();
     public string sourceLink { get; } = "https://cgi.di.uoa.gr/~sgk/teaching/grad/handouts/karp.pdf";
     public string[] contributors { get; } = { "Garret Stouffer", "Caleb Eardley" };
-    public const string InstanceGrammar = "{(S,T) | S subset int, T is int}";
+    public const string InstanceGrammar = "{(S,T) | S is multiset, S subset int, T is int}";
     public static string _defaultInstance { get; } = "({1,7,12,15},28)";
     public string defaultInstance { get; } = _defaultInstance;
     public string instance { get; set; } = string.Empty;
@@ -77,9 +77,8 @@ class SUBSETSUM : IProblem<SubsetSumBruteForce, SubsetSumVerifier, DummyVisualiz
             parser.parse(instance);
             // Materialize inside the try: SPADE may parse without error and only
             // fail when the result is enumerated or a missing key is accessed.
-            // SPADE checks the instance; S is then read from the text with every repeat kept, since S is a multiset (#628).
-            // TODO(#628): once SPADE releases "is multiset", use "{(S,T) | S is multiset, S subset int, T is int}" instead.
-            parsedS = RepeatedElements.KeepRepeats(instance, parser["S"]).Select(x => x.ToString()).ToList();
+            // S is a multiset (#628): "is multiset" keeps every repeat, in the order written.
+            parsedS = parser["S"].ToList().Select(x => x.ToString()).ToList();
             tStr = parser["T"].ToString();
         } catch (Exception ex) {
             throw new ProblemParseException(problemName, instance, ex.Message);
