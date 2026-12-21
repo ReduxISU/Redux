@@ -580,7 +580,7 @@
     "email": "",
     "education": "",
     "major": "",
-    "bio": "Auto-detected by the contributor stats sync workflow from a contributors list -- bio, education, and major not yet filled in.",
+    "bio": "Credited co-contributor, with Alice Giola and Javier Rodriguez Lopez, on the Unrestricted Longest Path problem (#966): the problem, its solver, verifier, visualization and the reduction from Hamiltonian Cycle.",
     "githubUsername": "",
     "reduxStats": { "prsMerged": 0, "reviews": 0 },
     "reduxGuiStats": { "prsMerged": 0, "reviews": 0 }
