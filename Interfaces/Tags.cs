@@ -13,8 +13,8 @@ namespace API.Interfaces;
 /// Each member is a power of two, declared in ascending order, and the zero member means "none declared".
 /// <para>
 /// The API writes a tag set two ways. The list (<c>solverTypes: ["Greedy", "Heuristic"]</c>, added by
-/// <see cref="TagListJson"/>) holds every tag in the enum's declared order, so the same set always gives the
-/// same JSON. The old single field (<c>solverType</c>) is deprecated: it holds the first tag of that list
+/// <see cref="TagListJson"/>) holds every tag in the enum's order (<see cref="Names"/>), so the same set always
+/// gives the same JSON. The old single field (<c>solverType</c>) is deprecated: it holds the first tag of that list
 /// (see <see cref="TagJsonConverter{T}"/>), which for a one-tag item is exactly the value it had before, and it
 /// is removed once Redux_GUI and Redux_Frontend read the lists. <see cref="ProblemVariant"/> is new, so it has
 /// only the list.
@@ -31,19 +31,29 @@ internal static class Tags {
         [typeof(VisualizationType)] = true,
     };
 
-    // Per enum: the zero member's name and every other member as (bit, name), in declared order.
+    // Per enum: the zero member's name and every other member as (bit, name), in the enum's order (see Names).
     private static readonly ConcurrentDictionary<Type, (string None, (ulong Bit, string Name)[] Members)> _members = new();
 
     private static (string None, (ulong Bit, string Name)[] Members) MembersOf(Type type) =>
         _members.GetOrAdd(type, t => {
             // Enum.GetValues sorts by value; the members are declared in ascending order (Tags_Tests checks),
-            // so this is the declared order too.
-            var values = Enum.GetValues(t).Cast<Enum>().Select(v => (Bit: Convert.ToUInt64(v), Name: v.ToString())).ToList();
-            return (values.Single(v => v.Bit == 0).Name, values.Where(v => v.Bit != 0).ToArray());
+            // so this is the declared order too. A member's [Display(Order)], when the enum gives one, comes first.
+            var values = Enum.GetValues(t).Cast<Enum>()
+                .Select(v => (Bit: Convert.ToUInt64(v), Name: v.ToString(), Order: DisplayOrder(t, v.ToString())))
+                .ToList();
+            var members = values.Where(v => v.Bit != 0).OrderBy(v => v.Order).ThenBy(v => v.Bit).Select(v => (v.Bit, v.Name));
+            return (values.Single(v => v.Bit == 0).Name, members.ToArray());
         });
 
+    // The member's [Display(Order = n)], or int.MaxValue when it gives none, so such members keep their value order.
+    private static int DisplayOrder(Type type, string member) =>
+        type.GetField(member)?.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.DisplayAttribute), false)
+            .Cast<System.ComponentModel.DataAnnotations.DisplayAttribute>().FirstOrDefault()?.GetOrder() ?? int.MaxValue;
+
     /// <summary>
-    /// Every tag in <paramref name="value"/>, in the enum's declared order. An empty set gives the zero
+    /// Every tag in <paramref name="value"/>, in the enum's order: by each member's <c>[Display(Order)]</c> where the enum
+    /// gives one (<see cref="ComplexityClass"/> does, so its P/NP classes come first, Redux#1109), otherwise in declared
+    /// (value) order. The display order is the one TagVocabulary lists, so there is one order, not two. An empty set gives the zero
     /// member alone (e.g. <c>["Unclassified"]</c>), so the list is never empty and its first entry is
     /// always the deprecated single field's value.
     /// </summary>

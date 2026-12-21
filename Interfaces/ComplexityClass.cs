@@ -19,9 +19,10 @@ namespace API.Interfaces;
 /// minimum vertex cover. Declare only the tightest class of each implied pair (NP-Complete, not NP-Complete and NP),
 /// and at most one of P, P-Complete, NP, NP-Complete and NP-Hard, since any two of those are redundant or
 /// contradictory. NP and co-NP together are fine (NP ∩ co-NP, e.g. integer factorization).
-/// ComplexityClass_Tests checks each problem's set. The API lists the classes in value order as
-/// <c>complexityClasses</c>, and the deprecated single <c>complexityClass</c> field holds the first of them; the
-/// P/NP classes have the lowest values, so that field shows the P/NP class (<c>NPHard</c> for the example above).
+/// ComplexityClass_Tests checks each problem's set. The API lists the classes in display order (<c>Display.Order</c>,
+/// below) as <c>complexityClasses</c>, and the deprecated single <c>complexityClass</c> field holds the first of them;
+/// the P/NP classes come first in that order, so that field shows the P/NP class (<c>NPHard</c> for the example above,
+/// <c>PComplete</c> for <c>PComplete | BQP</c>, though BQP has the lower bit).
 /// </para>
 /// <para>
 /// The quantum members (<see cref="BQP"/>, <see cref="EQP"/>, <see cref="QMA"/>,

@@ -72,6 +72,28 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.Equal(new[] { "Unclassified" }, Tags.Names(ComplexityClass.Unclassified));
     }
 
+    // Corbin's case on #1112: PComplete has a higher bit than BQP, but the P/NP class leads both the list and the
+    // deprecated single field, because ComplexityClass orders by [Display(Order)], not by bit.
+    [Fact]
+    public void ComplexityClass_PutsThePNPClassFirstWhateverItsBit() {
+        Assert.True((ulong)ComplexityClass.BQP < (ulong)ComplexityClass.PComplete);
+        Assert.Equal(new[] { "PComplete", "BQP" }, Tags.Names(ComplexityClass.PComplete | ComplexityClass.BQP));
+        Assert.Equal("PComplete", Tags.First(ComplexityClass.PComplete | ComplexityClass.BQP));
+    }
+
+    // Every P/NP class comes before every other class, so the single field always shows the P/NP class when there is one.
+    [Fact]
+    public void ComplexityClass_EveryPNPClassComesBeforeEveryOtherClass() {
+        ComplexityClass[] pnp = [ComplexityClass.P, ComplexityClass.PComplete, ComplexityClass.NP,
+            ComplexityClass.NPComplete, ComplexityClass.NPHard];
+        foreach (ComplexityClass c in pnp) {
+            foreach (ComplexityClass other in Enum.GetValues<ComplexityClass>()) {
+                if (other == ComplexityClass.Unclassified || pnp.Contains(other)) continue;
+                Assert.Equal(c.ToString(), Tags.First(c | other));
+            }
+        }
+    }
+
     [Fact]
     public void ListName_IsThePluralOfTheSingleField() {
         Assert.Equal("solverTypes", Tags.ListName("solverType"));
