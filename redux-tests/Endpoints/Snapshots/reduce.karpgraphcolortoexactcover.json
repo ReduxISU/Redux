@@ -569,6 +569,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({a,b,c,d,e,f},{{a,b},{b,c},{c,a},{a,d},{b,e},{c,f},{d,e},{e,f},{f,d}}),3)",
     "certificateFormat": "Format: {c1,...,cK} | color classes partition N, no edge in E has both endpoints in the same class Example: {{a,f},{b,d},{c,e}}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -669,6 +672,9 @@
     "instanceFormat": "Format: {(U,S) | U is set, S subset {a | a subset U}} Example: ({1,2,3,4,5,6,7},{{1,4,7},{1,4},{4,5,7},{3,5,6},{2,3,6,7},{2,7}})",
     "certificateFormat": "Format: {T | T subset S, union of T = X, T pairwise disjoint} Example: {{1,4},{3,5,6},{2,7}}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "SetsAndPartitions",
     "problemTypes": [
       "SetsAndPartitions"
