@@ -93,7 +93,7 @@ class DFASolver : ISolver<DFA, ActiveStates> {
         }
 
         // Check If Last State Is Accept State //
-        // The answer is the run as a certificate DFAVerifier accepts ("1,2").
+        // The answer is the run as a certificate DFAVerifier accepts ("1,2") (#896).
         if (problem.acceptStates.Contains(currentNode)) {
             steps.Done(new ActiveStates([currentNode], consumed), true, $"The input is used up in {currentNode}, an accept state, so the DFA accepts.");
             return string.Join(",", nodePath);

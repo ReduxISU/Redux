@@ -111,7 +111,7 @@ class SSSP : IGraphProblem<SSSPSolver, SSSPVerifier, SSSPVisualization, UtilColl
         (string Pattern, bool IsDirected, bool IsWeighted)[] parseAttempts =
         {
             ("{(N,E) | N is set, E subset {(e,w) | e is N cross N, w is int}}", true, true),
-            ("{(N,E) | N is set, E subset {(e,w) | e is unorderedcross N, w is int}}", false, true),
+            ("{(N,E) | N is set, E subset {(e,w) | e is N unorderedcross N, w is int}}", false, true),
             ("{(N,E) | N is set, E subset N cross N}", true, false),
             ("{(N,E) | N is set, E subset N unorderedcross N}", false, false)
         };

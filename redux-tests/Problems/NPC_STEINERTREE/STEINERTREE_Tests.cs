@@ -66,10 +66,12 @@ public class STEINERTREE_Tests {
         Assert.False(small.defaultVerifier.verify(small, "{{1,2},{2,3},{1,3}}"));
     }
 
+    // The certificate is a set of edges, and an edge is a set of two nodes, so {2,1} is the same edge as {1,2}: SPADE
+    // 0.2.0 reads "{{1,2},{2,1}}" as the one-edge tree {{1,2}}, which is valid here (0.1.2 kept both and rejected it).
     [Fact]
-    public void STEINERTREE_verifier_rejects_repeated_edge() {
+    public void STEINERTREE_verifier_reads_a_reversed_copy_as_the_same_edge() {
         STEINERTREE steiner = new STEINERTREE("(({1,2},{{1,2}}),{1,2},2)");
-        Assert.False(steiner.defaultVerifier.verify(steiner, "{{1,2},{2,1}}"));
+        Assert.True(steiner.defaultVerifier.verify(steiner, "{{1,2},{2,1}}"));
     }
 
     [Fact]

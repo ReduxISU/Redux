@@ -119,7 +119,7 @@ public class KNAPSACK_Tests {
     // of none, and the second never ended.
     [Fact]
     public void BruteForce_ThirtyOneItems_StartsWithTheEmptySet() {
-        var first = new KnapsackBruteForce().possibleSolutions(31).First();
+        var first = new KnapsackBruteForce().possibleSolutions(31, "Knapsack").First();
         Assert.Equal(Enumerable.Repeat(0, 31), first);
         // The empty set is worth V = 0 and fits, so it is the answer. (W holds all 31 items too, so the old order answered
         // with all of them instead of looping forever.)
@@ -129,9 +129,9 @@ public class KNAPSACK_Tests {
 
     [Fact]
     public void BruteForce_Candidates_AreTheMasksInOrder_BitKPickingItemK() {
-        var candidates = new KnapsackBruteForce().possibleSolutions(3).Take(10).Select(c => string.Concat(c)).ToList();
+        var candidates = new KnapsackBruteForce().possibleSolutions(3, "Knapsack").Take(10).Select(c => string.Concat(c)).ToList();
         Assert.Equal(["000", "100", "010", "110", "001", "101", "011", "111"], candidates);
-        Assert.Equal([[]], new KnapsackBruteForce().possibleSolutions(0).ToList());
+        Assert.Equal([[]], new KnapsackBruteForce().possibleSolutions(0, "Knapsack").ToList());
     }
 
     // -------------------------------------------------------------------------

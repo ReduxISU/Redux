@@ -141,7 +141,7 @@ class NFASolver : ISolver<NFA, ActiveStates> {
         else
             steps.Done(ends, true, $"Accepted: {acceptPaths.Count} runs accept the input.");
 
-        // One accepting run per line, each a certificate NFAVerifier accepts ("1,2").
+        // One accepting run per line, each a certificate NFAVerifier accepts ("1,2") (#896).
         var sb = new StringBuilder();
         foreach (var p in acceptPaths) {
             sb.AppendLine(string.Join(",", p));

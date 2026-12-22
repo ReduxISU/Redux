@@ -122,28 +122,33 @@ class KarpExactCoverToSubsetSum : IReversibleReduction<EXACTCOVER, SUBSETSUM, Ch
         SUBSETSUM reducedSUBSETSUM = new SUBSETSUM();
 
         // Each set is a number in base d with one digit per element of X: a 1 where the set holds that element. d = |S| + 1
-        // keeps the digits apart however many sets are added (a digit sum never reaches d, so nothing carries); with no sets
-        // any base does, and base 1 has no digits, so it is at least 2.
+        // keeps the digits apart however many sets are added (a digit sum never reaches d, so nothing carries). With no sets
+        // d is 1: the target is then 1...1 in unary, |X|, which no subset of the empty S reaches (unless X is empty too).
         int r = reductionFrom.S.Count;
-        int d = Math.Max(r + 1, 2);
+        int d = r + 1;
         int digits = reductionFrom.X.Count;
 
-        // The numbers grow as d^|X|; Subset Sum holds ints. T, the sum of every digit's 1, is the largest number written and
-        // bounds every sum a solver or verifier adds up, so the instance is refused (400) when T does not fit.
-        long K;
+        // The target is the number whose |X| base-d digits are all 1, and every set's number is at most that, so when the
+        // target fits Subset Sum's numbers (int) they all do. It grows as (|S|+1)^|X|, so a modest instance can pass it;
+        // that is refused with reduction_too_large rather than written out in floating point (#927).
+        // Summed digit by digit rather than as (d^|X| - 1) / (d - 1): with no sets, d is 1 and that formula divides by
+        // zero, while the sum is |X|.
+        System.Numerics.BigInteger target = 0, digit = 1;
+        for (int i = 0; i < digits; i++, digit *= d)
+            target += digit;
+        if (target > int.MaxValue)
+            throw new ReductionTooLargeException(this, reducedSUBSETSUM.problemName,
+                $"Karp's encoding writes each set as a {digits}-digit number in base {d} (|X| = {digits}, |S| + 1 = {d}), "
+                + $"so the target would be {target:N0}, more than Subset Sum's largest number, {int.MaxValue:N0}.");
+        int K = (int)target;
+
+        // The value of each digit, d^i; every one is at most the target, so it fits.
         var place = new long[digits];
-        try {
-            long power = 1;
-            K = 0;
-            for (int i = 0; i < digits; i++) {
-                place[i] = power;
-                K = checked(K + power);
-                if (i < digits - 1) power = checked(power * d);
-            }
-        } catch (OverflowException) {
-            throw TooBig(digits, d);
+        long power = 1;
+        for (int i = 0; i < digits; i++) {
+            place[i] = power;
+            if (i < digits - 1) power *= d;
         }
-        if (K > int.MaxValue) throw TooBig(digits, d);
 
         List<string> subsetSumS = new List<string>();
         for (int j = 0; j < reductionFrom.S.Count; j++) {
@@ -151,13 +156,13 @@ class KarpExactCoverToSubsetSum : IReversibleReduction<EXACTCOVER, SUBSETSUM, Ch
             for (int i = 0; i < reductionFrom.X.Count; i++) {
                 if (reductionFrom.S[j].Contains(reductionFrom.X[i])) sum += place[i];
             }
-            subsetSumS.Add(sum.ToString());
+            subsetSumS.Add(sum.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         string instance = "({" + string.Join(",", subsetSumS) + "}," + K + ")";
 
         reducedSUBSETSUM.S = subsetSumS;
-        reducedSUBSETSUM.T = (int)K;
+        reducedSUBSETSUM.T = K;
         reducedSUBSETSUM.instance = instance;
 
         // One gadget per set, from the set to its item; each set is then one step.
@@ -177,17 +182,13 @@ class KarpExactCoverToSubsetSum : IReversibleReduction<EXACTCOVER, SUBSETSUM, Ch
         gadgets.Add(new Gadget(GadgetKind.Bound, elementIds, new List<string> { container }, note: $"T = {K}, a 1 in each of the {digits} digits"));
 
         // The closing step.
-        int t = (int)K;
+        int t = K;
         setSteps.Done(new BuildDelta { SourceFocus = elementIds.ToArray(), Nodes = [container], Gadgets = [bound], Bound = t }, true,
             $"The target T is {Digits(X, null)} in base {d} = {t}: a 1 for every element of X. At most {r} sets add to any digit and {r} < {d}, so nothing carries, and numbers add up to T exactly when their sets hold every element once.");
 
         reductionTo = reducedSUBSETSUM;
         return reducedSUBSETSUM;
     }
-
-    private ReductionInputException TooBig(int digits, int d) =>
-        new(this, _reductionFrom.instance, _reductionFrom.instanceFormat,
-            $"the sets become numbers with {digits} digits in base {d} (one digit per element of X, base |S| + 1), and the target T = 11...1 in base {d} is past Subset Sum's largest integer ({int.MaxValue}); use fewer elements or sets");
 
     /// <summary>
     /// Maps an Exact Cover answer to a Subset Sum answer: each chosen set becomes its number. The sets of an exact

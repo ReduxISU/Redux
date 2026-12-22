@@ -23,6 +23,8 @@ class MaxCutSolver : ISolver<MAXCUT, Groups> {
 
     public MaxCutSolver() { }
 
+    private const int MaxItems = 62;
+
     // How the steps show a split, given by its S side: S as group 0 and the rest as group 1 (the edges that cross are the cut).
     private static RunSteps<HashSet<string>, Groups> NewSteps(List<string> nodes, StepRecorder<Groups> rec) => new(rec,
         // What every picture shows: the split.
@@ -39,13 +41,15 @@ class MaxCutSolver : ISolver<MAXCUT, Groups> {
             steps.Done(new Groups([]), false, $"A graph needs at least two nodes to have a cut.");
             return "{}";
         }
+        // A long bit mask holds at most 62 items (1L << 63 is negative); an int mask stopped at 30 (#1028).
+        if (n > MaxItems) throw new ExactSearchLimitExceededException(problem.problemName, n, MaxItems);
 
         // Any split beats this, even one whose crossing edges weigh less than zero.
         int bestWeight = int.MinValue;
         HashSet<string> bestS = new();
 
-        int limit = 1 << n;
-        for (int mask = 1; mask < limit - 1; mask++) {
+        long limit = 1L << n;
+        for (long mask = 1; mask < limit - 1; mask++) {
             if (timerHasExpired) return SolveRun.TimedOutAnswer;
 
             HashSet<string> S = new();
@@ -75,10 +79,12 @@ class MaxCutSolver : ISolver<MAXCUT, Groups> {
         List<string> nodes = problem.nodes;
         int n = nodes.Count;
         if (n < 2) return 0;
+        // A long bit mask holds at most 62 items (1L << 63 is negative); an int mask stopped at 30 (#1028).
+        if (n > MaxItems) throw new ExactSearchLimitExceededException(problem.problemName, n, MaxItems);
 
         int bestWeight = int.MinValue; // as in solve(), so negative weights give the same maximum
-        int limit = 1 << n;
-        for (int mask = 1; mask < limit - 1; mask++) {
+        long limit = 1L << n;
+        for (long mask = 1; mask < limit - 1; mask++) {
             HashSet<string> S = new();
             for (int i = 0; i < n; i++)
                 if ((mask >> i & 1) == 1) S.Add(nodes[i]);

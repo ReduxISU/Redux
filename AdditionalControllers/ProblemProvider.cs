@@ -302,20 +302,21 @@ public partial class ProblemProvider : ControllerBase {
     /// arbitrary problem/interface object. <see cref="JsonSerializerOptions.IncludeFields"/> is enabled so that
     /// public fields (e.g. <c>ARCSET.K</c>, the <c>UtilCollectionGraph.Nodes</c>/<c>Edges</c> fields) are emitted,
     /// matching the previous Newtonsoft.Json output which serialized public fields by default. Also writes the
-    /// defaults a plain-IProblem problem inherits (<see cref="ProblemDefaultsJson"/>) and the tag lists
-    /// (<see cref="TagListJson"/>).
+    /// defaults a plain-IProblem problem inherits (<see cref="ProblemDefaultsJson"/>), the tag lists
+    /// (<see cref="TagListJson"/>), every solver's and reduction's complexity group (<see cref="ComplexityGroupJson"/>), and
+    /// every 64-bit integer as a string (<see cref="LongAsStringJson"/>).
     /// </summary>
     private static readonly JsonSerializerOptions ReflectedObjectJsonOptions =
-        TagListJson.Apply(ProblemDefaultsJson.Apply(new() {
+        LongAsStringJson.Apply(ComplexityGroupJson.Apply(TagListJson.Apply(ProblemDefaultsJson.Apply(new() {
             IncludeFields = true,
             // Every visualization also says which picture type it serves under format=frames (#841).
             TypeInfoResolver = PictureTypes.Resolver(),
-        }));
+        }))));
 
     // The reduce endpoint's options, one object so GuiView.Options makes its copy once. No IncludeFields and no
     // ProblemDefaultsJson (the reduction is written through IReduction, as it always was), but the tag lists, as
     // every response that carries a tag has them beside its single field.
-    private static readonly JsonSerializerOptions ReduceJsonOptions = TagListJson.Apply(new() { WriteIndented = true });
+    private static readonly JsonSerializerOptions ReduceJsonOptions = LongAsStringJson.Apply(TagListJson.Apply(new() { WriteIndented = true }));
 
 #pragma warning disable CS8603 // Possible null reference return.
     static IProblem Problem(string name) {
@@ -479,9 +480,9 @@ public partial class ProblemProvider : ControllerBase {
     private static Exception Unwrap(Exception ex) =>
         ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
 
-    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error we translate to HTTP 400.</summary>
+    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error, or other input refused as it is, that we translate to HTTP 400.</summary>
     private static bool IsParseError(Exception ex) =>
-        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException;
+        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException or ReductionTooLargeException;
 
     private static bool IsExactSearchLimitError(Exception ex) =>
         Unwrap(ex) is ExactSearchLimitExceededException;
@@ -516,6 +517,13 @@ public partial class ProblemProvider : ControllerBase {
                                            r.Reduction, r.ExpectedFormat, r.Received, r.Message, r.ProblemName),
         CertificateParseException c => ParseErrorBody("certificate_parse_error",
                                            c.Problem.problemName, c.Problem.certificateFormat, c.Received, c.Message),
+        ReductionTooLargeException t => new {
+            error = "reduction_too_large",
+            reduction = t.Reduction.GetType().Name,
+            problem = t.ProblemName,
+            detail = t.Message,
+            hint = "Try a smaller instance, or a different reduction path.",
+        },
         _ => throw ex,
     };
 

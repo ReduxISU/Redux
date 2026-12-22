@@ -370,7 +370,7 @@ public class BoardFrames_Endpoint_Tests : IClassFixture<AppFactory> {
     }
 
     [Theory]
-    [InlineData("sudokuvisualization", "1,0,0,0;0,0,3,0;0,4,0,0;0,0,0,2")]
+    // (A 4 x 4 grid is no longer here: Sudoku takes any n x n grid with n a perfect square since #1108.)
     [InlineData("sudokuvisualization", "0,0,0,1,0,0,2,0,3;0,2,0,0,4,0,5,0,6")]
     [InlineData("nqueensvisualization", "-1")]
     [InlineData("nqueensvisualization", "four")]

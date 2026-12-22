@@ -52,6 +52,16 @@ internal class ReductionInputException : Exception {
 // Thrown when an exact algorithm refuses an instance that exceeds its supported search size.
 // Controllers translate this to HTTP 400 without classifying it as an instance or certificate
 // parsing failure.
+/// <summary>
+/// A reduction whose target would hold numbers larger than the target problem can store (HTTP 400
+/// <c>reduction_too_large</c>). The input is well-formed; the reduction just can't write its answer (#927).
+/// </summary>
+internal class ReductionTooLargeException(IReduction reduction, string problemName, string detail) : Exception(detail) {
+    public IReduction Reduction { get; } = reduction;
+    /// <summary>The target problem, named here because the reduction is refused before its target exists.</summary>
+    public string ProblemName { get; } = problemName;
+}
+
 internal class ExactSearchLimitExceededException : Exception {
     public string ProblemName { get; }
     public int VariableCount { get; }

@@ -13,6 +13,8 @@ namespace redux_tests;
 // of sat_solver_answers.tsv, the mockup's examples, and five seeded random formulas (one past the 150-step cap, two
 // unsatisfiable). With each step's "tree" removed, the steps must hash the same, so no other picture changes. The one
 // change since is the Done caption of an answer with variables the search never set, which now names them free (#899).
+// The hashes were captured again when CSharpAPI's depth-first search (#716) replaced the best-first one (merge #1052): its
+// steps are a different search, recorded through the same SearchSteps.
 // The other tests check the tree links themselves.
 public class SearchTreeSat3_Tests {
     internal static IEnumerable<(string Solver, string Instance, int Count, string[] Hashes)> Rows() =>
@@ -101,7 +103,7 @@ public class SearchTreeSat3_Tests {
                         Assert.Equal(SearchNodeState.Pruned, node.State);
                         Assert.Matches(@"^C\d+ false$", node.Bound);
                         Assert.Contains($"clause {node.Bound![..^6]} ", step.Caption);
-                    } else if (step.Caption.EndsWith("so this branch is queued.", StringComparison.Ordinal)) {
+                    } else if (node.State == SearchNodeState.Queued) {
                         // Its note: how many clauses still have no true literal on this branch (#900).
                         Assert.Equal(SearchNodeState.Queued, node.State);
                         int left = ClausesLeft(instance, values);

@@ -44,13 +44,15 @@ internal static class RepeatedElements {
         List<UtilCollection> distinct = new List<UtilCollection>(parsedSet.ToList());
         if (written == null) return distinct;
 
-        // SPADE keeps the first copy of each element text, so the distinct texts written must be exactly its elements.
+        // SPADE keeps the first copy of each element text, so the distinct texts written must be exactly its elements. SPADE
+        // 0.2.0 trims the whitespace around an element (" 7" reads as 7), so the written texts are compared trimmed too.
         var byText = new Dictionary<string, UtilCollection>();
         foreach (UtilCollection element in distinct) {
-            if (!byText.TryAdd(element.ToString(), element)) return distinct;
+            if (!byText.TryAdd(element.ToString().Trim(), element)) return distinct;
         }
-        if (written.Distinct().Count() != byText.Count || written.Any(t => !byText.ContainsKey(t))) return distinct;
-        return written.Select(t => byText[t]).ToList();
+        var trimmed = written.Select(t => t.Trim()).ToList();
+        if (trimmed.Distinct().Count() != byText.Count || trimmed.Any(t => !byText.ContainsKey(t))) return distinct;
+        return trimmed.Select(t => byText[t]).ToList();
     }
 
     /// <summary>

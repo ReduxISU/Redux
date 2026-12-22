@@ -54,7 +54,10 @@
   "IntegerLinearProgrammingDefaultVisualization": "DynamicTable",
   "WeightedMax3SatVisualization": "BooleanSatisfiability",
   "MaxCutQAOAVisualization": "QuantumCircuitD3",
-  "WeightedMaxCliqueVisualization": "GraphD3"
+  "WeightedMaxCliqueVisualization": "GraphD3",
+  "AkariVisualization": "DynamicTable",
+  "MinesweeperDefaultVisualization": "DynamicTable",
+  "UnrestrictedLongestPathVisualization": "GraphD3"
  },
  "allVisualizations": {
   "ARCSET": [
@@ -201,6 +204,15 @@
   ],
   "WEIGHTEDMAXCLIQUE": [
    "WeightedMaxCliqueVisualization"
+  ],
+  "AKARI": [
+   "AkariVisualization"
+  ],
+  "MINESWEEPER": [
+   "MinesweeperDefaultVisualization"
+  ],
+  "UNRESTRICTEDLONGESTPATH": [
+   "UnrestrictedLongestPathVisualization"
   ]
  },
  "defaults": {
@@ -472,6 +484,21 @@
   "WEIGHTEDMAXCLIQUE": {
    "sourceFile": "Problems/NPHard/NPH_WEIGHTEDMAXCLIQUE/Visualizations/WeightedMaxCliqueVisualization.cs",
    "visualizationName": "Weighted Maximum Clique Visualization",
+   "visualizationType": "GraphD3"
+  },
+  "AKARI": {
+   "sourceFile": "Problems/NPComplete/NPC_AKARI/Visualizations/AkariVisualization.cs",
+   "visualizationName": "Akari Visualization",
+   "visualizationType": "DynamicTable"
+  },
+  "MINESWEEPER": {
+   "sourceFile": "Problems/NPComplete/NPC_MINESWEEPER/Visualizations/MinesweeperDefaultVisualization.cs",
+   "visualizationName": "Minesweeper Board Visualization",
+   "visualizationType": "DynamicTable"
+  },
+  "UNRESTRICTEDLONGESTPATH": {
+   "sourceFile": "Problems/NPComplete/NPC_UNRESTRICTEDLONGESTPATH/Visualizations/UnrestrictedLongestPathVisualization.cs",
+   "visualizationName": "Unrestricted Longest Path Visualization",
    "visualizationType": "GraphD3"
   }
  },
@@ -898,6 +925,18 @@
   "WeightedMaxCliqueVisualization": {
    "visualizationName": "Weighted Maximum Clique Visualization",
    "visualizationType": "GraphD3"
+  },
+  "AkariVisualization": {
+   "visualizationName": "Akari Visualization",
+   "visualizationType": "DynamicTable"
+  },
+  "MinesweeperDefaultVisualization": {
+   "visualizationName": "Minesweeper Board Visualization",
+   "visualizationType": "DynamicTable"
+  },
+  "UnrestrictedLongestPathVisualization": {
+   "visualizationName": "Unrestricted Longest Path Visualization",
+   "visualizationType": "GraphD3"
   }
  },
  "visualizationsCreated": {
@@ -942,7 +981,9 @@
   ],
   "Caleb%20Eardley": [],
   "Calvin%20Condie": [],
-  "Carter%20Luker": [],
+  "Carter%20Luker": [
+   "Akari Visualization"
+  ],
   "Cole%20Campbell": [],
   "Collin%20M%20Kress": [],
   "Corbin%20Hay": [
@@ -1038,7 +1079,8 @@
   "Pramesh%20Shah": [],
   "Prashant%20Aguragai": [],
   "Prashant%20Pant": [
-   "Integer Linear Programming Table"
+   "Integer Linear Programming Table",
+   "Minesweeper Board Visualization"
   ],
   "Pratham%20Khanal": [],
   "Pravesh%20Aryal": [
@@ -1087,6 +1129,15 @@
   ],
   "Val%20Kimbrough": [
    "Minimum Spanning Tree Visualization"
+  ],
+  "Alice%20Giola": [
+   "Unrestricted Longest Path Visualization"
+  ],
+  "Sadman%20Hasan": [
+   "Unrestricted Longest Path Visualization"
+  ],
+  "Javier%20Rodriguez%20Lopez": [
+   "Unrestricted Longest Path Visualization"
   ]
  }
 }

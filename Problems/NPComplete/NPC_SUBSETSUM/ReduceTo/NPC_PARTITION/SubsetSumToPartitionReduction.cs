@@ -176,11 +176,17 @@ class SubsetSumToPartitionReduction : IReversibleReduction<SUBSETSUM, PARTITION,
 
     /// <summary>
     /// Maps a Subset Sum answer to a Partition answer: the chosen numbers, which add up to T, go on one side with
-    /// sum - T + 1, and the rest of S, which adds up to sum - T, goes on the other with T + 1, so both sides add up to sum + 1.
-    /// A number S does not have (or has fewer times than the answer uses it) is a 400.
+    /// sum - T + 1, and the rest of S, which adds up to sum - T, goes on the other with T + 1, so both sides add up to sum + 1
+    /// (#817). Only a solution has a split to map to, so the answer is checked with Subset Sum's verifier first: anything
+    /// else is a 400 (#927). "{}" is the empty subset when T = 0, a solution like any other; otherwise it means none was
+    /// found, and maps to Partition's "{}".
     /// </summary>
     public string mapSolutions(string problemFromSolution) {
         string text = problemFromSolution.Trim();
+        bool none = text.Length == 0 || text.Replace(" ", "") == "{}";
+        if (none && !reductionFrom.defaultVerifier.verify(reductionFrom, "{}"))
+            return "{}";
+        if (none) text = "{}";
         if (text.Length < 2 || text[0] != '{' || text[^1] != '}')
             throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, $"'{problemFromSolution}' is not a set of numbers like {{1,12,15}}");
         List<string> chosen;
@@ -199,6 +205,15 @@ class SubsetSumToPartitionReduction : IReversibleReduction<SUBSETSUM, PARTITION,
                 throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, $"'{number}' is not a number of S");
             rest.RemoveAt(at);
         }
+        bool solves;
+        try {
+            solves = reductionFrom.defaultVerifier.verify(reductionFrom, text);
+        } catch (CertificateParseException ex) {
+            throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, ex.Message);
+        }
+        if (!solves)
+            throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat,
+                $"the subset does not add up to {reductionFrom.T}, so there is no split to map it to");
         int count = reductionTo.S.Count;
         chosen.Add(reductionTo.S[count - 1]);
         rest.Add(reductionTo.S[count - 2]);

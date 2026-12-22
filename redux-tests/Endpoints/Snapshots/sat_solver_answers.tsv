@@ -32,9 +32,9 @@ sat3backtrackingsolver	(!x1) & (x1 | !x1) & (x1 | x1 | !x1) & (x1 | !x1)	(x1:Fal
 sat3backtrackingsolver	(x3) & (x2)	(x3:True,x2:True)
 sat3backtrackingsolver	(!x1 | x1 | !x1) & (!x1 | !x1) & (x1) & (!x1 | !x1)	No Solution
 sat3backtrackingsolver	(!x1 | x1 | x3) & (x3 | x2) & (x3 | !x3 | x3) & (!x3) & (!x4) & (!x3 | !x3) & (x3)	No Solution
-sat3backtrackingsolver	(x1 | !x2) & (x1 | !x3 | x4) & (x1 | x3 | x3) & (!x1 | x5)	(x1:True,x5:True,x2:False,x3:False,x4:False)
+sat3backtrackingsolver	(x1 | !x2) & (x1 | !x3 | x4) & (x1 | x3 | x3) & (!x1 | x5)	(x1:True,x2:True,x3:True,x4:True,x5:True)
 sat3backtrackingsolver	(!x4) & (!x3 | !x1) & (!x3)	(x4:False,x3:False,x1:False)
-sat3backtrackingsolver	(x3) & (x1 | x3 | x1) & (x4)	(x3:True,x4:True,x1:False)
+sat3backtrackingsolver	(x3) & (x1 | x3 | x1) & (x4)	(x3:True,x1:True,x4:True)
 sat3backtrackingsolver	(!x1) & (!x1) & (!x1 | x1 | !x1)	(x1:False)
-sat3backtrackingsolver	(!x4 | x2 | x4) & (!x4 | x4) & (!x3) & (!x3 | x1 | x2) & (!x2 | !x4)	(x4:True,x3:False,x2:False,x1:False)
+sat3backtrackingsolver	(!x4 | x2 | x4) & (!x4 | x4) & (!x3) & (!x3 | x1 | x2) & (!x2 | !x4)	(x4:True,x2:False,x3:False,x1:False)
 sat3backtrackingsolver	(x1 | x1) & (x1 | !x1) & (!x1 | x1 | x1) & (x1 | !x1) & (x1 | x1 | x1) & (x1)	(x1:True)

@@ -502,15 +502,16 @@ public class ReductionView_SetNumber_Tests : IClassFixture<AppFactory> {
 
     // Numbers past an int: a 400 that says why, never a 500 or a number that wrapped around (#829, #830).
     [Theory]
-    [InlineData(EcToSs, "({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20},{{1,2},{3},{20}})", "20 digits in base 4")]
-    [InlineData(PartitionToCut, "{60000,50000}", "does not fit Weighted Cut's integers")]
-    [InlineData(SsToPartition, "({1},2147483647)", "must fit Partition's integers")]
-    public async Task NumbersPastAnInt_Are400_ThatSayWhy(string reduction, string instance, string detail) {
+    // Karp's Exact Cover encoding outgrows Subset Sum's numbers, so it is refused as reduction_too_large (#927).
+    [InlineData(EcToSs, "({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20},{{1,2},{3},{20}})", "20-digit number in base 4", "reduction_too_large")]
+    [InlineData(PartitionToCut, "{60000,50000}", "does not fit Weighted Cut's integers", "reduction_input_parse_error")]
+    [InlineData(SsToPartition, "({1},2147483647)", "must fit Partition's integers", "reduction_input_parse_error")]
+    public async Task NumbersPastAnInt_Are400_ThatSayWhy(string reduction, string instance, string detail, string error) {
         foreach (string endpoint in new[] { "reductionView", "buildSteps", "reduce" }) {
             var (status, body) = await Post($"{endpoint}?reduction={reduction}", instance);
             Assert.True(status == HttpStatusCode.BadRequest, $"{endpoint}: {body}");
             using var doc = JsonDocument.Parse(body);
-            Assert.Equal("reduction_input_parse_error", doc.RootElement.GetProperty("error").GetString());
+            Assert.Equal(error, doc.RootElement.GetProperty("error").GetString());
             Assert.Contains(detail, doc.RootElement.GetProperty("detail").GetString());
         }
     }
