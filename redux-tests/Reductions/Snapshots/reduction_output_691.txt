@@ -1565,6 +1565,9 @@
     "instanceFormat": "Boolean formula in 3-CNF. Clauses joined by \u0027\u0026\u0027, literals within a clause joined by \u0027|\u0027, negation prefix \u0027!\u0027 written directly before the name. Variable names start with a letter or \u0027_\u0027 and contain only letters, digits and \u0027_\u0027. When there are several clauses, each clause with more than one literal must be in parentheses. Each clause has at most 3 literals. Example: (x1 | x2 | x3) \u0026 (!x1 | !x2 | !x3) \u0026 (!x1 | x2 | x3) \u0026 (x1 | !x2 | x3)",
     "certificateFormat": "Comma-separated variable:Boolean pairs, optionally wrapped in parentheses. Booleans must be capitalized True/False (T/F also accepted); \u0027:\u0027 or \u0027=\u0027 may be used as the separator. List every variable you are assigning. Example: (x1:True,x2:False,x3:True)",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "Logic",
     "problemTypes": [
       "Logic"
@@ -1663,6 +1666,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -4182,6 +4188,9 @@
     "instanceFormat": "Boolean formula in 3-CNF. Clauses joined by \u0027\u0026\u0027, literals within a clause joined by \u0027|\u0027, negation prefix \u0027!\u0027 written directly before the name. Variable names start with a letter or \u0027_\u0027 and contain only letters, digits and \u0027_\u0027. When there are several clauses, each clause with more than one literal must be in parentheses. Each clause has at most 3 literals. Example: (x1 | x2 | x3) \u0026 (!x1 | !x2 | !x3) \u0026 (!x1 | x2 | x3) \u0026 (x1 | !x2 | x3)",
     "certificateFormat": "Comma-separated variable:Boolean pairs, optionally wrapped in parentheses. Booleans must be capitalized True/False (T/F also accepted); \u0027:\u0027 or \u0027=\u0027 may be used as the separator. List every variable you are assigning. Example: (x1:True,x2:False,x3:True)",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "Logic",
     "problemTypes": [
       "Logic"
@@ -4280,6 +4289,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -5885,6 +5897,9 @@
     "instanceFormat": "Boolean formula in 3-CNF. Clauses joined by \u0027\u0026\u0027, literals within a clause joined by \u0027|\u0027, negation prefix \u0027!\u0027 written directly before the name. Variable names start with a letter or \u0027_\u0027 and contain only letters, digits and \u0027_\u0027. When there are several clauses, each clause with more than one literal must be in parentheses. Each clause has at most 3 literals. Example: (x1 | x2 | x3) \u0026 (!x1 | !x2 | !x3) \u0026 (!x1 | x2 | x3) \u0026 (x1 | !x2 | x3)",
     "certificateFormat": "Comma-separated variable:Boolean pairs, optionally wrapped in parentheses. Booleans must be capitalized True/False (T/F also accepted); \u0027:\u0027 or \u0027=\u0027 may be used as the separator. List every variable you are assigning. Example: (x1:True,x2:False,x3:True)",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "Logic",
     "problemTypes": [
       "Logic"
@@ -5983,6 +5998,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -6878,6 +6896,9 @@
     "instanceFormat": "Boolean formula in 3-CNF. Clauses joined by \u0027\u0026\u0027, literals within a clause joined by \u0027|\u0027, negation prefix \u0027!\u0027 written directly before the name. Variable names start with a letter or \u0027_\u0027 and contain only letters, digits and \u0027_\u0027. When there are several clauses, each clause with more than one literal must be in parentheses. Each clause has at most 3 literals. Example: (x1 | x2 | x3) \u0026 (!x1 | !x2 | !x3) \u0026 (!x1 | x2 | x3) \u0026 (x1 | !x2 | x3)",
     "certificateFormat": "Comma-separated variable:Boolean pairs, optionally wrapped in parentheses. Booleans must be capitalized True/False (T/F also accepted); \u0027:\u0027 or \u0027=\u0027 may be used as the separator. List every variable you are assigning. Example: (x1:True,x2:False,x3:True)",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "Logic",
     "problemTypes": [
       "Logic"
@@ -6976,6 +6997,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -8371,6 +8395,9 @@
     "instanceFormat": "Boolean formula in 3-CNF. Clauses joined by \u0027\u0026\u0027, literals within a clause joined by \u0027|\u0027, negation prefix \u0027!\u0027 written directly before the name. Variable names start with a letter or \u0027_\u0027 and contain only letters, digits and \u0027_\u0027. When there are several clauses, each clause with more than one literal must be in parentheses. Each clause has at most 3 literals. Example: (x1 | x2 | x3) \u0026 (!x1 | !x2 | !x3) \u0026 (!x1 | x2 | x3) \u0026 (x1 | !x2 | x3)",
     "certificateFormat": "Comma-separated variable:Boolean pairs, optionally wrapped in parentheses. Booleans must be capitalized True/False (T/F also accepted); \u0027:\u0027 or \u0027=\u0027 may be used as the separator. List every variable you are assigning. Example: (x1:True,x2:False,x3:True)",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "Logic",
     "problemTypes": [
       "Logic"
@@ -8469,6 +8496,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -9886,6 +9916,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -9990,6 +10023,9 @@
     "instanceFormat": "Graph and target cover size, shaped as ((nodes, edges), k). Nodes are a brace-delimited comma-separated list {n1,n2,...}; edges are a brace-delimited list of undirected pairs {{n1,n2},{n2,n3},...} drawn from the node set; k is the required vertex-cover size. Example: (({a,b,c,d},{{a,b},{a,c},{a,d}}),1)",
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -10433,6 +10469,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -10537,6 +10576,9 @@
     "instanceFormat": "Graph and target cover size, shaped as ((nodes, edges), k). Nodes are a brace-delimited comma-separated list {n1,n2,...}; edges are a brace-delimited list of undirected pairs {{n1,n2},{n2,n3},...} drawn from the node set; k is the required vertex-cover size. Example: (({a,b,c,d},{{a,b},{a,c},{a,d}}),1)",
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -10928,6 +10970,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -11032,6 +11077,9 @@
     "instanceFormat": "Graph and target cover size, shaped as ((nodes, edges), k). Nodes are a brace-delimited comma-separated list {n1,n2,...}; edges are a brace-delimited list of undirected pairs {{n1,n2},{n2,n3},...} drawn from the node set; k is the required vertex-cover size. Example: (({a,b,c,d},{{a,b},{a,c},{a,d}}),1)",
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -11370,6 +11418,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -11474,6 +11525,9 @@
     "instanceFormat": "Graph and target cover size, shaped as ((nodes, edges), k). Nodes are a brace-delimited comma-separated list {n1,n2,...}; edges are a brace-delimited list of undirected pairs {{n1,n2},{n2,n3},...} drawn from the node set; k is the required vertex-cover size. Example: (({a,b,c,d},{{a,b},{a,c},{a,d}}),1)",
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -11875,6 +11929,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -11979,6 +12036,9 @@
     "instanceFormat": "Graph and target cover size, shaped as ((nodes, edges), k). Nodes are a brace-delimited comma-separated list {n1,n2,...}; edges are a brace-delimited list of undirected pairs {{n1,n2},{n2,n3},...} drawn from the node set; k is the required vertex-cover size. Example: (({a,b,c,d},{{a,b},{a,c},{a,d}}),1)",
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -12567,6 +12627,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({a,b,c,d,e,f,g},{{a,b},{b,c},{c,a},{a,d},{d,e},{e,a},{f,e},{f,d},{g,b},{g,a}}),3)",
     "certificateFormat": "Format: independent set of exactly K node names | no two joined by an edge in E Example: {c,d,g}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -12665,6 +12728,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -13194,6 +13260,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({a,b,c,d,e,f,g},{{a,b},{b,c},{c,a},{a,d},{d,e},{e,a},{f,e},{f,d},{g,b},{g,a}}),3)",
     "certificateFormat": "Format: independent set of exactly K node names | no two joined by an edge in E Example: {c,d,g}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -13292,6 +13361,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -13692,6 +13764,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({a,b,c,d,e,f,g},{{a,b},{b,c},{c,a},{a,d},{d,e},{e,a},{f,e},{f,d},{g,b},{g,a}}),3)",
     "certificateFormat": "Format: independent set of exactly K node names | no two joined by an edge in E Example: {c,d,g}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -13790,6 +13865,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -14135,6 +14213,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({a,b,c,d,e,f,g},{{a,b},{b,c},{c,a},{a,d},{d,e},{e,a},{f,e},{f,d},{g,b},{g,a}}),3)",
     "certificateFormat": "Format: independent set of exactly K node names | no two joined by an edge in E Example: {c,d,g}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -14233,6 +14314,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -14639,6 +14723,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({a,b,c,d,e,f,g},{{a,b},{b,c},{c,a},{a,d},{d,e},{e,a},{f,e},{f,d},{g,b},{g,a}}),3)",
     "certificateFormat": "Format: independent set of exactly K node names | no two joined by an edge in E Example: {c,d,g}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -14737,6 +14824,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"

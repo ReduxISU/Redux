@@ -183,6 +183,9 @@
     "instanceFormat": "Format: {(S,T) | S subset int, T is int} Example: ({1,7,12,15},28)",
     "certificateFormat": "Format: {K | K is set} Example: {1,12,15}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "SetsAndPartitions",
     "problemTypes": [
       "SetsAndPartitions"
@@ -280,6 +283,9 @@
     "instanceFormat": "Format: {N | N subset int} (a multiset of positive integers S; a number written twice counts twice) Example: {3,5,7,8,9,10}",
     "certificateFormat": "Format: (S1),(S2) | S1,S2 partition S exactly (each element used once), sum(S1) = sum(S2) Example: (5,7,9),(3,8,10)",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "SetsAndPartitions",
     "problemTypes": [
       "SetsAndPartitions"

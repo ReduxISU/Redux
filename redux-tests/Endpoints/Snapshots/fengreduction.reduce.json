@@ -145,6 +145,9 @@
     "instanceFormat": "Format: {(S,T) | S subset int, T is int} Example: ({1,7,12,15},28)",
     "certificateFormat": "Format: {K | K is set} Example: {1,12,15}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "SetsAndPartitions",
     "problemTypes": [
       "SetsAndPartitions"
@@ -242,6 +245,9 @@
     "instanceFormat": "Format: {(i, w, v) | i subset int cross int, w is int, v is int} (i is a set of (w1,v1),(w2,v2),... weight/value item pairs) Example: ({(10,60),(20,100),(30,120)},50,220)",
     "certificateFormat": "Format: {(weight,value),...} subset i | total weight \u003C= W, total value \u003E= V Example: {(20,100),(30,120)}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "MathematicalProgramming",
     "problemTypes": [
       "MathematicalProgramming"

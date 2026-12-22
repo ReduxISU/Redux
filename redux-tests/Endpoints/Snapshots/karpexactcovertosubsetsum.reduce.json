@@ -134,6 +134,9 @@
     "instanceFormat": "Format: {(U,S) | U is set, S subset {a | a subset U}} Example: ({1,2,3,4,5,6,7},{{1,4,7},{1,4},{4,5,7},{3,5,6},{2,3,6,7},{2,7}})",
     "certificateFormat": "Format: {T | T subset S, union of T = X, T pairwise disjoint} Example: {{1,4},{3,5,6},{2,7}}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "SetsAndPartitions",
     "problemTypes": [
       "SetsAndPartitions"
@@ -235,6 +238,9 @@
     "instanceFormat": "Format: {(S,T) | S subset int, T is int} Example: ({1,7,12,15},28)",
     "certificateFormat": "Format: {K | K is set} Example: {1,12,15}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "SetsAndPartitions",
     "problemTypes": [
       "SetsAndPartitions"
