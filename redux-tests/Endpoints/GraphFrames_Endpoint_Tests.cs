@@ -26,6 +26,15 @@ public class GraphFrames_Endpoint_Tests : IClassFixture<AppFactory> {
         return (response.StatusCode, (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Replace("\r\n", "\n"));
     }
 
+    // Frames responses are written on one line (#909): indentation was over half of a large picture's bytes.
+    [Fact]
+    public async Task FramesResponse_IsNotIndented() {
+        var (status, body) = await Visualize("visualization=CliqueDefaultVisualization&solver=CliqueBruteForce&format=frames", new API.Problems.NPComplete.NPC_CLIQUE.CLIQUE().defaultInstance);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.DoesNotContain('\n', body);
+        Assert.True(JsonDocument.Parse(body).RootElement.GetProperty("frames").GetArrayLength() > 0);
+    }
+
     private static readonly HashSet<string> Vocabulary = new() {
         "Background", "ElementHighlight", "Solution", "Rejected", "Untraveled", "Covered", "Blocked",
     };
