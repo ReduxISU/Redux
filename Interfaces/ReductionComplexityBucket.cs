@@ -31,6 +31,10 @@ namespace API.Interfaces;
 /// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
 /// a member's summary adds only what a developer needs beyond that.
 /// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ReductionComplexityBucket>))]
 public enum ReductionComplexityBucket {
