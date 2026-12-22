@@ -223,13 +223,22 @@ public class WeightedMaxCliqueSolver_Tests {
         }
     }
 
+    // A 1 ms limit races the search, so either outcome may happen on a given machine (#1035): stopped, with the
+    // time-out answer, or finished, with the whole graph. Never the best clique found so far. The test above covers the
+    // stopped path without a clock, and BranchAndBound_InterruptedAfterSearchStarts_ReturnsNoIncumbentCertificate stops
+    // a search known to be under way.
     [Fact]
     public void ReduxTimer_InterruptsExhaustiveSearchInProgress() {
         ISolver solver = new WeightedMaxCliqueBruteForceSolver();
         var problem = Instance(Enumerable.Repeat(1L, 20).ToArray(), CompleteEdges(20));
         SolveRun run = solver.Run(problem.instance, false, TimeSpan.FromMilliseconds(1));
-        Assert.True(run.TimedOut);
-        Assert.Equal(SolveRun.TimedOutAnswer, run.Answer);
+        if (run.TimedOut) {
+            Assert.Equal(SolveRun.TimedOutAnswer, run.Answer);
+            return;
+        }
+        var result = AssertCertificate(problem, run.Answer);
+        Assert.Equal(20, result.Weight);
+        Assert.Equal(20, result.Vertices.Length);
     }
 
     [Fact]

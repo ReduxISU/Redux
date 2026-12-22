@@ -54,7 +54,7 @@ interface IReduction {
 
     // Same shape as `cost` above, on two further independent axes: `reductionType` is HOW
     // the transformation is constructed, `complexityBucket` is how long constructing it
-    // takes. Kept as separate members rather than folded into `cost` because a reduction
+    // takes (on the scale shared with solvers it is ComplexityGroups.Of(IReduction), #1098). Kept as separate members rather than folded into `cost` because a reduction
     // can be cheap on one axis and expensive on another — see the class docs on each enum.
     // reductionType is a tag set (see Tags): declare every technique the construction uses. The JSON
     // lists them as reductionTypes; the single reductionType field is deprecated and holds the first.
