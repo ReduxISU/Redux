@@ -43,6 +43,12 @@ public class SETCOVER_Tests {
         Assert.Equal(2, problem.K);
     }
 
+    [Fact]
+    public void SETCOVER_Grammar_Says_K_Is_An_Integer() {
+        Assert.Contains("K is int", new SETCOVER().instanceFormat);
+        Assert.ThrowsAny<Exception>(() => new SETCOVER("({1,2},{{1},{2}},two)"));
+    }
+
     // ----- Solver + Verifier round trip ----- //
 
     [Fact]

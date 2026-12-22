@@ -16,9 +16,9 @@ class KNAPSACK : IProblem<KnapsackBruteForce, KnapsackVerifier, DummyVisualizati
 
     public string formalDefinition { get; } = "KNAPSACK = {<H, W, V> | H is a set of items (w,v) and there is a subset of items in H whose collective weight is less than or equal to W and whose collective value is equal or greater than V.}";
 
-    public string problemDefinition { get; } = "The 0-1 KNAPSACK decision problem is given a knapsack with a maximum capacity W and target value V and a set of n items x_1, x_2,... x_n with weights w_1,w_2,... w_n and values v_1,v_2,... v_n find the combination of singular items that provide at least V total value while weighing at most W in total. ";
+    public string problemDefinition { get; } = "The 0-1 KNAPSACK decision problem is given a knapsack with a maximum capacity W and target value V and a set of n items x_1, x_2,... x_n with weights w_1,w_2,... w_n and values v_1,v_2,... v_n find the combination of singular items that provide at least V total value while weighing at most W in total.";
 
-    public string inputDescription { get; } = "A set of items with weights and values, and a weight capacity W";
+    public string inputDescription { get; } = "H, a set of items with weights and values, W, a weight capacity, and V, a target value";
     public string outputDescription { get; } = "True or False, whether a subset of items exists with weight at most W and value at least V";
 
     public string source { get; } = "Karp, Richard M. Reducibility among combinatorial problems. Complexity of computer computations. Springer, Boston, MA, 1972. 85-103.";
@@ -34,7 +34,7 @@ class KNAPSACK : IProblem<KnapsackBruteForce, KnapsackVerifier, DummyVisualizati
     private static readonly string _defaultInstance = "({(10,60),(20,100),(30,120)},50,220)";
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } =
-        $"Format: {InstanceGrammar} (i is a set of (w1,v1),(w2,v2),... weight/value item pairs) Example: {_defaultInstance}";
+        $"Format: {InstanceGrammar} (i is a set of (w1,v1),(w2,v2),... weight/value item pairs, w is the capacity W, v is the target value V) Example: {_defaultInstance}";
     public string certificateFormat { get; } =
         $"Format: {KnapsackVerifier.CertificateGrammar} Example: {KnapsackVerifier.CertificateExample}";
 
