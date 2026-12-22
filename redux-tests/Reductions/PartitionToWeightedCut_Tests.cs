@@ -40,13 +40,12 @@ public class PartitionToWeightedCut_Tests : IClassFixture<AppFactory> {
         Assert.True(Verifies(red.reductionTo, mapped), mapped);
     }
 
+    // An even total that fits keeps the target it always had: K = 22^2 / 4 = 121.
     [Fact]
-    public void DefaultInstance_KeepsItsTarget() {
-        // Partition reads the default's two 12s as one, so 11 numbers summing to 138: K = 138^2 / 4 = 4761, as before.
-        var red = new WEIGHTEDCUTReduction();
-        Assert.StartsWith("(({1,2,3,4,5,6,7,8,9,10,11},{({1,2},7),({1,3},12),", red.reductionTo.instance);
-        Assert.EndsWith(",({10,11},378)}),4761)", red.reductionTo.instance);
-        Assert.Equal(55, red.reductionTo.edges.Count);
+    public void EvenTotal_KeepsItsTarget() {
+        var red = new WEIGHTEDCUTReduction("{4,5,6,7}");
+        Assert.Equal("(({1,2,3,4},{({1,2},20),({1,3},24),({1,4},28),({2,3},30),({2,4},35),({3,4},42)}),121)", red.reductionTo.instance);
+        Assert.Equal(6, red.reductionTo.edges.Count);
     }
 
     // #830: with an odd total no split is even, and K is one more than the best split's cut, so no cut reaches it.
