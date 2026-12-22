@@ -15,6 +15,11 @@
     <InternalsVisibleTo Include="redux-tests" />
   </ItemGroup>
 
+  <!-- The placeholder bios it writes; the API compiles the same file to hide them (#1139). -->
+  <ItemGroup>
+    <Compile Include="../../AdditionalControllers/Navigation/ContributorPlaceholderBio.cs" Link="ContributorPlaceholderBio.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Octokit" Version="14.0.0" />
   </ItemGroup>
