@@ -18,6 +18,9 @@ using API.Interfaces;
 // static class here either: unlike VisualizationTypeCatalog, there is no per-class-name
 // lookup to share the class with, so a bare `Enum.GetNames` call inline in each controller
 // action is the whole implementation.
+//
+// These lists carry names only. Each value's label, description and group are served for every tag enum at once by
+// /Navigation/TagVocabulary (Nav_TagVocabulary.cs).
 
 // Get the closed vocabulary of ComplexityClass wire values.
 [ApiController]
@@ -70,7 +73,7 @@ public class ProblemTypesController : ControllerBase {
 public class ProblemVariantsController : ControllerBase {
 #pragma warning restore CS1591
 
-    ///<summary>Returns every ProblemVariant wire value, sorted. The closed vocabulary of a Decision/Optimization facet filter.</summary>
+    ///<summary>Returns every ProblemVariant wire value, sorted. The closed vocabulary of the problem variant facet filter (Decision, Optimization, Counting).</summary>
     ///<response code="200">Returns a sorted string array of ProblemVariant member names</response>
 
     [ProducesResponseType(typeof(string[]), 200)]
@@ -145,7 +148,9 @@ public class SolverTypesController : ControllerBase {
     }
 }
 
-// Get the closed vocabulary of SolverComplexityBucket wire values.
+// Get the closed vocabulary of SolverComplexityBucket wire values. SolverComplexityBucket is superseded by ComplexityGroup
+// (#1098), served with labels by /Navigation/TagVocabulary; this list stays for Redux_Frontend until it reads that
+// (TagVocabulary.Superseded), and its names are what a solver's complexityBucket field sends.
 [ApiController]
 [Route("Navigation/[controller]")]
 [Tags("- Navigation (Enums)")]

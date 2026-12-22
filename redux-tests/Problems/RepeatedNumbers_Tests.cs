@@ -43,12 +43,18 @@ public class RepeatedNumbers_Tests {
     [Theory]
     [InlineData("{3,3,2,2}", new[] { "3", "3", "2", "2" })]
     [InlineData("{1,7,12,15,33,12,11,5,6,9,21,18}", new[] { "1", "7", "12", "15", "33", "12", "11", "5", "6", "9", "21", "18" })]
-    [InlineData("{ -1,-1 }", new[] { " -1", "-1 " })]          // whitespace is kept as SPADE keeps it
-    [InlineData("{3, 2, 3, 2}", new[] { "3", " 2", " 3", " 2" })]
-    [InlineData("{1,,2,}", new[] { "1", "2" })]               // empty pieces are skipped, as SPADE skips them
+    [InlineData("{ -1,-1 }", new[] { "-1", "-1" })]            // SPADE 0.2.0 trims the whitespace around an element
+    [InlineData("{3, 2, 3, 2}", new[] { "3", "2", "3", "2" })]
     [InlineData("{}", new string[0])]
     public void KeepRepeats_Reads_Every_Copy_In_Order(string instance, string[] expected) {
         Assert.Equal(expected, Read(PARTITION.InstanceGrammar, "N", instance));
+    }
+
+    // SPADE 0.2.0 (merged from CSharpAPI, #1052) refuses an empty element instead of skipping it, so such text never reaches
+    // KeepRepeats.
+    [Fact]
+    public void An_Empty_Element_Is_Refused_By_SPADE() {
+        Assert.Throws<SPADE.SpadeParseException>(() => Read(PARTITION.InstanceGrammar, "N", "{1,,2,}"));
     }
 
     [Fact]
@@ -118,7 +124,7 @@ public class RepeatedNumbers_Tests {
 
     [Fact]
     public void Partition_Whitespace_And_Negative_Numbers_Read_As_Before() {
-        Assert.Equal(new[] { " 1 ", " -2 ", "  3 " }, new PARTITION("{ 1 , -2 ,  3 }").S);
+        Assert.Equal(new[] { "1", "-2", "3" }, new PARTITION("{ 1 , -2 ,  3 }").S);   // trimmed, as SPADE 0.2.0 reads them
         Assert.ThrowsAny<Exception>(() => new PARTITION("{1,2,x}"));
         Assert.ThrowsAny<Exception>(() => new PARTITION("{}"));
     }

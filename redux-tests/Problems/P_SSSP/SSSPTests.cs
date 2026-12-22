@@ -1,5 +1,7 @@
 using API.Interfaces;
+using API.Interfaces.JSON_Objects;
 using API.Interfaces.JSON_Objects.Graphs;
+using API.Interfaces.JSON_Objects.Tables;
 using API.Problems.P.P_SPSP;
 using API.Problems.P.P_SSSP;
 using API.Problems.P.P_SSSP.Solvers;
@@ -375,5 +377,24 @@ public class SSSP_Tests {
         Assert.True(new SSSPVerifier().verify(problem, answer));
         Assert.False(new SSSPVerifier().verify(problem, "{}"));
         Assert.True(new SSSPVerifier().verify(new SSSP("({},{})"), "{}"));
+    }
+
+    // The table picture's solved view is its last frame (#718): the run's frames end on the finished table, with every
+    // vertex known, its final cost and predecessor, and no row highlighted. SolvedVisualization adds nothing after it.
+    [Fact]
+    public void SSSPTableVisualization_Frames_End_On_The_Solved_Table() {
+        SSSP problem = new SSSP();
+        var visualization = new SSSPTableVisualization();
+        var typedSteps = ((ISolver<SSSP>)new SSSPSolver()).GetSteps(problem);
+
+        var frames = visualization.StepsVisualization(problem, typedSteps);
+        var last = Assert.IsType<API_TableJSON>(frames[^1]);
+
+        var cost = last.rows.ToDictionary(r => r.id, r => r.cells["costPredecessor"]);
+        Assert.Equal(new Dictionary<string, string> { ["1"] = "0", ["2"] = "4,1", ["3"] = "2,1", ["4"] = "7,2", ["5"] = "9,3" }, cost);
+        Assert.Equal(["1", "3", "2", "4", "5"], last.rows.OrderBy(r => r.cells["order"]).Select(r => r.id));
+        Assert.All(last.rows, r => Assert.Equal("\u2705", r.cells["known"]));
+        Assert.All(last.rows, r => Assert.Null(r.cellColors));
+        Assert.IsType<API_empty>(((IVisualization)visualization).SolvedVisualization(problem.instance, new SSSPSolver().solve(problem)));
     }
 }

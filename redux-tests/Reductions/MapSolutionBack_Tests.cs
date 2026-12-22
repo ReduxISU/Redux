@@ -126,6 +126,10 @@ public class MapSolutionBack_Tests : IClassFixture<AppFactory> {
         ["SatToCircuitSatReduction"] = "came from CSharpAPI without one",
         ["Sat3ToCircuitSatReduction"] = "came from CSharpAPI without one",
         ["CircuitSatToSatReduction"] = "came from CSharpAPI without one",
+        // The reductions students added on CSharpAPI after the step framework branched off (merged in by #1052).
+        ["ChvatalReduceToKernel"] = "came from CSharpAPI without one",
+        ["HamiltonianToPDTSPReduction"] = "came from CSharpAPI without one",
+        ["HamiltonianCycleToUnrestrictedLongestPath"] = "came from CSharpAPI without one",
     };
 
     [Fact]

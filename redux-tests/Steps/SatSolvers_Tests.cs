@@ -16,7 +16,9 @@ namespace redux_tests;
 // Endpoints/Snapshots/sat_solver_answers.tsv holds what each solver returned (solver, instance, answer; tab separated) BEFORE
 // it recorded steps, on its default instance and on hand-made and 12 seeded random formulas (satisfiable and not). Five brute
 // force rows changed with #754, which made the solver try the all-false assignment first: each now holds that all-false answer,
-// which those formulas accept but the old counter skipped. The three
+// which those formulas accept but the old counter skipped. Three 3SAT backtracking rows changed when CSharpAPI's depth-first
+// search (#716) replaced the best-first one (#1052): it decides the variables in order of first appearance, so it can reach a
+// different satisfying assignment. The three
 // randomized 3SAT solvers (PPZ, Schoning, WalkSAT) are not here: they give a different answer on every run unless given a seed
 // (they record steps and take a seed since #932; see WalkSat_Tests, Schoning_Tests and Ppz_Tests).
 public class SatSolvers_Tests {
@@ -235,11 +237,11 @@ public class SatSolvers_Tests {
         Assert.Equal("Try x1 = True.", steps[0].Caption);
         Assert.Equal(["v:x1"], steps[0].Focus);
         Assert.Equal(StepEvent.Accept, steps[1].Event);
-        Assert.Equal("Keep x1 = True: no clause has every literal false yet, so this branch is queued.", steps[1].Caption);
-        Assert.Equal("Try x1 = False.", steps[2].Caption);
-        Assert.Equal("Try x2 = True after x1 = True.", steps[4].Caption);
-        Assert.Equal(new Assignment([new("x1", "True"), new("x2", "True")]), steps[4].Partial);
-        Assert.Equal("Keep x2 = True: every clause now has a true literal.", steps[5].Caption);
+        Assert.Equal("Keep x1 = True: no clause has every literal false yet, so the search goes on to x2.", steps[1].Caption);
+        // Depth-first (#716): it goes on to x2 under x1 = True before it ever tries x1 = False.
+        Assert.Equal("Try x2 = True after x1 = True.", steps[2].Caption);
+        Assert.Equal(new Assignment([new("x1", "True"), new("x2", "True")]), steps[2].Partial);
+        Assert.Equal("Keep x2 = True: every clause now has a true literal.", steps[3].Caption);
         // The variable nobody needed is filled in as False, as the answer says, on the Done step.
         Assert.Equal(new Assignment([new("x1", "True"), new("x2", "True"), new("x3", "False")]), steps[^1].Partial);
         Assert.Equal("Every clause has a true literal under x1 = True, x2 = True. x3 is free (either value works), so the answer sets it to False.", steps[^1].Caption);
@@ -253,9 +255,9 @@ public class SatSolvers_Tests {
         Assert.Equal(["v:x2", "c3"], reject.Focus);
         Assert.Equal(new Assignment([new("x1", "True"), new("x2", "True")]), reject.Partial);   // the value tried is in the partial, so the clause shows
         var back = steps.First(s => s.Event == StepEvent.Backtrack);
-        Assert.Equal("Neither value of the last variable works. Go back to x1 = False, the most promising branch still open: x2 is next.", back.Caption);
-        Assert.Equal(new Assignment([new("x1", "False")]), back.Partial);
-        Assert.Equal(["v:x2"], back.Focus);
+        Assert.Equal("Neither value of x2 works. Go back to the start: every branch under x1 = True failed, so x1 = False is next.", back.Caption);
+        Assert.Equal(new Assignment([]), back.Partial);
+        Assert.Equal(["v:x1"], back.Focus);
         Assert.Equal(StepEvent.Done, steps[^1].Event);
         Assert.False(steps[^1].Ok);
         Assert.Equal("Every branch was rejected, so there is no solution.", steps[^1].Caption);

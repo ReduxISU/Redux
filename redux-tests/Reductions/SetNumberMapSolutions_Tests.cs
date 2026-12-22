@@ -68,15 +68,16 @@ public class SetNumberMapSolutions_Tests : IClassFixture<AppFactory> {
     }
 
     // #829: 20 elements in base 4 make T = (4^20 - 1) / 3, past the largest int; it is a 400 that says so, not an overflow.
+    // Since #927 it is refused as reduction_too_large, the error every reduction that outgrows its target answers with.
     [Theory]
-    [InlineData("({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20},{{1,2},{3},{20}})", "20 digits in base 4")]
-    [InlineData("({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70},{{1},{2},{3},{4},{5},{6},{7},{8},{9}})", "70 digits in base 10")]
+    [InlineData("({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20},{{1,2},{3},{20}})", "20-digit number in base 4")]
+    [InlineData("({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70},{{1},{2},{3},{4},{5},{6},{7},{8},{9}})", "70-digit number in base 10")]
     public async Task NumbersPastAnInt_Are400(string instance, string detail) {
         foreach (string endpoint in new[] { "reduce", "mapSolution" }) {
             var (status, body) = await Post($"{endpoint}?reduction=KarpExactCoverToSubsetSum&solution=%7B%7D", instance);
             Assert.True(status == HttpStatusCode.BadRequest, body);
             using var doc = JsonDocument.Parse(body);
-            Assert.Equal("reduction_input_parse_error", doc.RootElement.GetProperty("error").GetString());
+            Assert.Equal("reduction_too_large", doc.RootElement.GetProperty("error").GetString());
             Assert.Contains(detail, doc.RootElement.GetProperty("detail").GetString());
         }
     }
@@ -88,10 +89,11 @@ public class SetNumberMapSolutions_Tests : IClassFixture<AppFactory> {
         Assert.Equal("({5,16,268435456},357913941)", red.reductionTo.instance);
     }
 
-    // #829: with no sets the base was 1 and T came out NaN; any base of 2 or more keeps the digits apart.
+    // #829: with no sets the base was 1 and T came out NaN. Since #927 T is summed digit by digit, so with no sets (base 1)
+    // it is |X|, which no subset of the empty S reaches unless X is empty too.
     [Theory]
     [InlineData("({1},{})", "({},1)", false)]
-    [InlineData("({1,2},{})", "({},3)", false)]
+    [InlineData("({1,2},{})", "({},2)", false)]
     [InlineData("({},{})", "({},0)", true)]
     public void ExactCoverToSubsetSum_NoSets_Reduces(string instance, string target, bool hasAnswer) {
         var red = Build("KarpExactCoverToSubsetSum", instance);

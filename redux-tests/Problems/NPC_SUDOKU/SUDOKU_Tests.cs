@@ -367,7 +367,7 @@ public class SUDOKU_Tests {
         SUDOKU problem = new SUDOKU();
         Assert.NotNull(problem.certificateFormat);
         Assert.NotEmpty(problem.certificateFormat);
-        Assert.Contains("3x3 block", problem.certificateFormat);
+        Assert.Contains("√n x √n block", problem.certificateFormat);
     }
 
     [Fact]
@@ -444,18 +444,62 @@ public class SUDOKU_Tests {
 
     #endregion
 
-    #region 9x9 enforcement (#705)
+    #region General n x n grids
+
+    private static string Blank(int n) =>
+        string.Join(";", Enumerable.Repeat(string.Join(",", Enumerable.Repeat("0", n)), n));
 
     [Theory]
-    [InlineData("0,0,0,0;0,0,0,0;0,0,0,0;0,0,0,0")] // 4x4
-    [InlineData("1,2,3,4;3,4,1,2;2,1,4,3;4,3,2,1")] // complete 4x4
-    [InlineData("0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0")] // 16x16
-    [InlineData("0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0")] // too few rows
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(9)]
+    [InlineData(16)]
+    public void SUDOKU_Parser_Accepts_PerfectSquareSizes(int n) {
+        var problem = new SUDOKU(Blank(n));
+        Assert.Equal(n, problem.grid.Length);
+        Assert.All(problem.grid, row => Assert.Equal(n, row.Length));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(8)]
+    [InlineData(10)]
+    public void SUDOKU_Parser_Rejects_NonPerfectSquareSizes(int n) {
+        Assert.Throws<API.Interfaces.ProblemParseException>(() => new SUDOKU(Blank(n)));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(16)]
+    public void SudokuSolver_OtherSizes_Output_Passes_Verifier(int n) {
+        // A solved grid with every third cell blanked.
+        int b = (int)Math.Sqrt(n);
+        string instance = string.Join(";", Enumerable.Range(0, n).Select(r =>
+            string.Join(",", Enumerable.Range(0, n).Select(c =>
+                (r * n + c) % 3 == 0 ? 0 : (r * b + r / b + c) % n + 1))));
+        var problem = new SUDOKU(instance);
+        string solution = _solver.solve(problem);
+        Assert.NotEqual("{}", solution);
+        Assert.True(_verifier.verify(problem, solution));
+    }
+
+    [Theory]
+    [InlineData("1,2,3,4;3,4,1,2;2,1,4,3;4,3,2,1", true)]
+    [InlineData("1,2,3,4;2,1,4,3;3,4,1,2;4,3,2,1", false)] // rows and columns fine, 2x2 blocks repeat
+    [InlineData("1,2,3,4;3,4,1,2;2,1,4,3;4,3,2,5", false)] // value above n
+    public void SudokuVerifier_ChecksFourByFourCertificates(string certificate, bool expected) {
+        var problem = new SUDOKU(Blank(4));
+        Assert.Equal(expected, _verifier.verify(problem, certificate));
+    }
+
+    [Theory]
+    [InlineData("0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0")] // 2 rows of 9
     [InlineData("0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0")] // ragged row
-    [InlineData("0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0")] // too many rows
+    [InlineData("0,0,0,0;0,0,0,0;0,0,0,0;0,0,0,5")] // value above n
     [InlineData("")]
     [InlineData("not a grid")]
-    public void SUDOKU_Parser_Rejects_NonNineByNine(string instance) {
+    public void SUDOKU_Parser_Rejects_MalformedGrids(string instance) {
         Assert.Throws<API.Interfaces.ProblemParseException>(() => new SUDOKU(instance));
     }
 
@@ -482,7 +526,7 @@ public class SUDOKU_Tests {
     [InlineData("6,4,8,1,9,5,2,7,3;3,2,1,7,4,8,5,9,6")] // too few rows
     [InlineData("6,4,8,1,9,5,2,7;3,2,1,7,4,8,5,9,6;9,7,5,3,2,6,4,8,1;5,9,2,6,7,1,8,3,4;8,6,7,4,3,2,1,5,9;1,3,4,8,5,9,6,2,7;2,1,9,5,6,3,7,4,8;7,5,6,9,8,4,3,1,2;4,8,3,2,1,7,9,6,5")] // ragged
     [InlineData("6,4,8,1,9,5,2,7,3,1;3,2,1,7,4,8,5,9,6;9,7,5,3,2,6,4,8,1;5,9,2,6,7,1,8,3,4;8,6,7,4,3,2,1,5,9;1,3,4,8,5,9,6,2,7;2,1,9,5,6,3,7,4,8;7,5,6,9,8,4,3,1,2;4,8,3,2,1,7,9,6,5")] // long row
-    [InlineData("1,2,3,4;3,4,1,2;2,1,4,3;4,3,2,1")] // 4x4
+    [InlineData("1,2,3,4;3,4,1,2;2,1,4,3;4,3,2,1")] // valid 4x4, wrong size for a 9x9 instance
     [InlineData("")]
     [InlineData("garbage")]
     [InlineData("6,4,x,1,9,5,2,7,3;3,2,1,7,4,8,5,9,6;9,7,5,3,2,6,4,8,1;5,9,2,6,7,1,8,3,4;8,6,7,4,3,2,1,5,9;1,3,4,8,5,9,6,2,7;2,1,9,5,6,3,7,4,8;7,5,6,9,8,4,3,1,2;4,8,3,2,1,7,9,6,5")]
@@ -492,10 +536,14 @@ public class SUDOKU_Tests {
     }
 
     [Fact]
-    public void SUDOKU_Text_Describes_9x9_And_Solved_Grid() {
+    public void SUDOKU_Text_Describes_NByN_And_Solved_Grid() {
         var problem = new SUDOKU();
-        Assert.DoesNotContain("n×n", problem.formalDefinition);
-        Assert.Contains("9×9", problem.formalDefinition);
+        Assert.Contains("n×n", problem.formalDefinition);
+        Assert.DoesNotContain("9×9", problem.formalDefinition);
+        Assert.Contains("n x n", problem.problemDefinition);
+        Assert.Contains("n x n", problem.inputDescription);
+        Assert.Contains("n x n", problem.outputDescription);
+        Assert.Contains("perfect square", problem.instanceFormat);
         Assert.DoesNotContain("True or False", problem.outputDescription);
         Assert.Contains("solved", problem.outputDescription);
     }

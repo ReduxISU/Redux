@@ -194,12 +194,13 @@ Every problem implements the members in [Interfaces/ProblemInterface.cs](../../I
 | `sourceFile` | The repo-relative path of this class's source file. The template sets it to `SourceFile.Path()`; leave that line as it is, because the compiler fills in the path. | `SourceFile.Path()` |
 | `sourceLink` | A link to that citation. Optional in the interface (it defaults to `""`), but the template has it; fill it in. | the Karp PDF link |
 | `defaultInstance` | A reasonably sized example instance. Used by the tests and the GUI. It **must** parse. | `"({1,7,12,15},28)"` |
+| `instanceSource` | Credit for `defaultInstance`: the paper, textbook, dataset, or person it came from. Optional (it defaults to `""`); fill it in when the instance was taken from somewhere. | `"<author>, <title>, <year>"` |
 | `instance` | The instance string this object was built from. The constructor sets it. | set in the constructor |
 | `instanceFormat` | One sentence plus a real example that tells a human, the GUI, or an AI agent how to write an instance. Returned inside every parse-error response. | `"Format: {(S,T) \| S subset int, T is int} Example: ({1,7,12,15},28)"` |
 | `certificateFormat` | The same, for the certificate the **default verifier** accepts. | built from the verifier's `CertificateGrammar` and `CertificateExample` |
 | `complexityClass` | The complexity class you declare (see below). | `ComplexityClass.NPComplete` |
 | `problemType` | The subject areas you declare (see below). | `ProblemType.SetsAndPartitions` |
-| `problemVariant` | Decision, optimization, or both (see below). | `ProblemVariant.Decision` |
+| `problemVariant` | Decision, optimization, counting, or more than one (see below). | `ProblemVariant.Decision` |
 | `contributors` | Full names of the people who wrote it (see below). | `{ "Garret Stouffer", "Caleb Eardley" }` |
 | `wikiName` | Deprecated, but still required by the interface. Set it to an empty string. | `""` |
 | `defaultSolver`, `defaultVerifier`, `defaultVisualization` | The defaults. **Do not declare them** in a new problem: the interface supplies them from the `[DefaultFor]` classes (or the placeholders). Older problems such as the worked example declare them, for example `new SubsetSumBruteForce()`. | not declared |
@@ -210,7 +211,7 @@ Your class also needs the **fields that hold the parsed instance** (here a list 
 
 - `complexityClass`: pick from [Interfaces/ComplexityClass.cs](../../Interfaces/ComplexityClass.cs): `P`, `NPComplete`, `NPHard`, `NP`, or one of the quantum classes. It is a public correctness claim the API serves to callers, so check the literature.
 - `problemType`: pick the subject area from [Interfaces/ProblemType.cs](../../Interfaces/ProblemType.cs) (for example `GraphTheory`, `SetsAndPartitions`, `Logic`). Use `Miscellaneous` only when nothing else fits. If several fit, declare each, joined with `|`: `ProblemType.GraphTheory | ProblemType.NetworkDesign`. There is no main one, and the order you write them in doesn't matter.
-- `problemVariant`: `Decision` if the instance carries a bound (like `K`) and the answer is yes/no, which the verifier checks; `Optimization` if the problem asks for the best value or object; `ProblemVariant.Decision | ProblemVariant.Optimization` only if your class really supports both. See [Interfaces/ProblemVariant.cs](../../Interfaces/ProblemVariant.cs).
+- `problemVariant`: `Decision` if the instance carries a bound (like `K`) and the answer is yes/no, which the verifier checks; `Optimization` if the problem asks for the best value or object; `Counting` if it asks how many solutions there are (the #P kind); `ProblemVariant.Decision | ProblemVariant.Optimization` (or another combination) only if your class really supports each one. See [Interfaces/ProblemVariant.cs](../../Interfaces/ProblemVariant.cs).
 
 The API returns each of these as a list in the enum's order (`problemTypes`, `problemVariants`). The old single `problemType` field is still there for older clients, holding the first of the list; it is deprecated, so new code should read the list.
 

@@ -58,7 +58,7 @@ class SAT3 : IProblem<Sat3BacktrackingSolver, SAT3Verifier, Sat3DefaultVisualiza
 
     // The parsed instance. Internal so it stays out of the serialized problem JSON.
     // Note: clauses/literals still have public setters for older callers; code that assigns
-    // them directly (KarpSATToSAT3, SAT3PQObject) does not update this.
+    // them directly (KarpSATToSAT3) does not update this.
     internal CnfFormula formula { get; private set; }
 
 

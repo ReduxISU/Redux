@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -15,6 +16,10 @@ namespace API.Interfaces;
 /// values are powers of two in declared order; the API lists them in that order as <c>visualizationTypes</c>, and the
 /// deprecated single <c>visualizationType</c> field holds the first of them. See <see cref="Tags"/>.
 /// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [Flags]
 [JsonConverter(typeof(TagJsonConverter<VisualizationType>))]
@@ -22,26 +27,35 @@ public enum VisualizationType {
     /// <summary>No renderer is claimed. The GUI shows an explicit "not renderable" state.</summary>
     Unimplemented = 0,
     /// <summary>Force-directed D3 graph.</summary>
+    [Display(Name = "Graph (D3)", Description = "Draws the instance as a graph of nodes and edges, laid out with D3.")]
     GraphD3 = 1 << 0,
     /// <summary>TikZ/LaTeX-rendered graph.</summary>
+    [Display(Name = "Graph (LaTeX)", Description = "Draws the instance as a graph typeset with LaTeX.")]
     GraphLaTeX = 1 << 1,
-    /// <summary>D3 set/family-of-sets view.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Name = "Set (D3)", Description = "Draws a set or a family of sets with D3.")]
     SetD3 = 1 << 2,
-    /// <summary>CNF clause view.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "Shows a Boolean formula in conjunctive normal form (CNF), clause by clause.")]
     BooleanSatisfiability = 1 << 3,
-    /// <summary>D3-drawn quantum circuit.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Name = "Quantum Circuit (D3)", Description = "Draws a quantum circuit with D3.")]
     QuantumCircuitD3 = 1 << 4,
-    /// <summary>QASM circuit rendered by Q.js.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Name = "Quantum Circuit (Q.js)", Description = "Draws a quantum circuit from its QASM code with the Q.js library.")]
     QuantumCircuitQjs = 1 << 5,
-    /// <summary>Pump scheduling timeline.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "Shows a pump schedule as a timeline.")]
     PumpSchedule = 1 << 6,
-    /// <summary>Step-table view backed by API_TableJSON.</summary>
+    /// <summary>Backed by API_TableJSON.</summary>
+    [Display(Description = "Shows a table that fills in step by step, such as a dynamic-programming table.")]
     DynamicTable = 1 << 7,
     /// <summary>
-    /// The shared Graph picture: a static payload plus one frame of named states per solver step. Reported only
+    /// A static payload plus one frame of named states per solver step. Reported only
     /// in the <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; visualizations keep reporting their legacy
     /// type (<see cref="GraphD3"/>, <see cref="GraphLaTeX"/>) in /info so old frontends are unaffected.
     /// </summary>
+    [Display(Description = "The shared graph picture: the graph drawn once, with the state of each node and edge at every solver step.")]
     Graph = 1 << 8,
     /// <summary>
     /// The Grouped Graph picture (the clause graph of SAT and 3SAT): literals grouped into one cluster per clause, a static
@@ -49,6 +63,7 @@ public enum VisualizationType {
     /// of the <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy
     /// <see cref="BooleanSatisfiability"/>.
     /// </summary>
+    [Display(Description = "The clause graph of a Boolean formula: one group of literals per clause, with the value of each literal at every solver step.")]
     GroupedGraph = 1 << 9,
     /// <summary>
     /// The Reduction View: problem A and problem B side by side, the gadget map between them, and three phases of frames
@@ -56,6 +71,7 @@ public enum VisualizationType {
     /// <see cref="Graph"/> it is reported only by its own endpoint (<c>/ProblemProvider/reductionView</c>, as <c>type</c>);
     /// /info is unaffected.
     /// </summary>
+    [Display(Description = "Two problems side by side: how one is built from the other, the target solved, and its answer mapped back.")]
     Reduction = 1 << 10,
     /// <summary>
     /// The Bipartite Graph picture (Set Cover, Exact Cover, Exact Hitting Set): elements in one column, sets in the other, an
@@ -63,6 +79,7 @@ public enum VisualizationType {
     /// reported only as the <c>type</c> of the <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps
     /// the legacy <see cref="SetD3"/>.
     /// </summary>
+    [Display(Description = "Elements in one column and sets in the other, joined where an element belongs to a set, with the sets a solver picks.")]
     BipartiteGraph = 1 << 11,
     /// <summary>
     /// The Automaton picture (DFA, NFA): states layered from the start state, merged transition arrows, an input tape, a
@@ -70,6 +87,7 @@ public enum VisualizationType {
     /// named states per solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the
     /// <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy <see cref="GraphLaTeX"/>.
     /// </summary>
+    [Display(Description = "Draws a DFA or NFA as states and arrows, with the input tape and the states the run is in at every step.")]
     Automaton = 1 << 12,
     /// <summary>
     /// The Layered Graph picture (Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components,
@@ -77,6 +95,7 @@ public enum VisualizationType {
     /// static payload plus one frame of named states per solver step. Like <see cref="Graph"/> it is reported only as the
     /// <c>type</c> of the <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy type.
     /// </summary>
+    [Display(Description = "A directed graph drawn in layers from left to right, with its back edges marked, as a solver works through it.")]
     LayeredGraph = 1 << 13,
     /// <summary>
     /// The Flow Network picture (Minimum S-T Cut): the source on the left, the sink on the right, every edge with its flow
@@ -84,6 +103,7 @@ public enum VisualizationType {
     /// plus one frame of named states per solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the
     /// <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy <see cref="GraphD3"/>.
     /// </summary>
+    [Display(Description = "A flow network from source to sink, with each edge's flow and capacity, the augmenting paths and the final cut.")]
     FlowNetwork = 1 << 14,
     /// <summary>
     /// The Packing picture (Partition, Subset Sum, Knapsack, Bin Packing): items in a pool and containers drawn to scale with
@@ -91,6 +111,7 @@ public enum VisualizationType {
     /// solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response of
     /// <c>/ProblemProvider/visualize</c>; /info keeps the legacy <see cref="SetD3"/>.
     /// </summary>
+    [Display(Description = "Items and containers drawn to scale, showing which container each item goes into.")]
     Packing = 1 << 15,
     /// <summary>
     /// The Table picture: rows and columns of text cells drawn in HTML, in one of three shapes: a dynamic-programming grid
@@ -99,6 +120,7 @@ public enum VisualizationType {
     /// Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response of
     /// <c>/ProblemProvider/visualize</c>; /info keeps the legacy type (<see cref="DynamicTable"/>).
     /// </summary>
+    [Display(Description = "A table of rows and columns whose cells fill in and change as the solver works.")]
     Table = 1 << 16,
     /// <summary>
     /// The Board picture (Sudoku, N-Queens): a grid of squares, the instance's clues, the digits and pieces a solver puts
@@ -106,6 +128,7 @@ public enum VisualizationType {
     /// states per solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c>
     /// response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy type.
     /// </summary>
+    [Display(Description = "A grid of squares, such as a Sudoku or a chessboard, with the clues and the pieces or digits a solver places.")]
     Board = 1 << 17,
     /// <summary>
     /// The Schedule picture (Job Sequencing, both Pump Scheduling problems): time runs left to right, drawn to scale. Jobs as
@@ -114,6 +137,7 @@ public enum VisualizationType {
     /// only as the <c>type</c> of the <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps the
     /// legacy type.
     /// </summary>
+    [Display(Description = "A timeline drawn to scale: jobs as bars with their deadlines, or pumps switched on and off hour by hour.")]
     Schedule = 1 << 18,
     /// <summary>
     /// The Tripartite Matching picture (3-Dimensional Matching): the elements of X, Y and Z in three columns, each triple of
@@ -122,6 +146,7 @@ public enum VisualizationType {
     /// <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response of
     /// <c>/ProblemProvider/visualize</c>; /info keeps the legacy type.
     /// </summary>
+    [Display(Description = "The elements of three sets in three columns, each triple a line through its elements, and the triples a solver picks.")]
     TripartiteMatching = 1 << 19,
     /// <summary>
     /// The Geometry picture (Convex Hull): points drawn to scale on real axes, the hulls a solver builds and merges, the chain
@@ -129,6 +154,7 @@ public enum VisualizationType {
     /// states per solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c>
     /// response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy type.
     /// </summary>
+    [Display(Description = "Points drawn to scale on real axes, with the shapes, such as a convex hull, that a solver builds from them.")]
     Geometry = 1 << 20,
     /// <summary>
     /// The Code Tree picture (Lossless Data Compression): a Huffman tree growing bottom-up from the characters, merge by
@@ -136,6 +162,7 @@ public enum VisualizationType {
     /// per solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response
     /// of <c>/ProblemProvider/visualize</c>; /info keeps the legacy type.
     /// </summary>
+    [Display(Description = "A code tree, such as a Huffman tree, built merge by merge, with each character's code.")]
     CodeTree = 1 << 21,
     /// <summary>
     /// The Quantum Circuit picture (Deutsch, Deutsch-Jozsa, Bernstein-Vazirani, Simon's Problem, Unstructured Search, Prime
@@ -145,6 +172,7 @@ public enum VisualizationType {
     /// <c>format=frames</c> response of <c>/ProblemProvider/visualize</c>; /info keeps the legacy type
     /// (<see cref="QuantumCircuitD3"/>, <see cref="QuantumCircuitQjs"/>).
     /// </summary>
+    [Display(Description = "One wire per qubit and the gates applied to them, column by column, with the outcome probabilities.")]
     QuantumCircuit = 1 << 22,
     /// <summary>
     /// The Search Tree picture, a second view of a backtracking or branch-and-bound solver: the tree of choices it made,
@@ -152,6 +180,7 @@ public enum VisualizationType {
     /// per solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response
     /// of <c>/ProblemProvider/visualize</c>; /info keeps the legacy type.
     /// </summary>
+    [Display(Description = "The tree of choices a backtracking or branch-and-bound solver makes, with the branches it cuts and the path to its answer.")]
     SearchTree = 1 << 23,
     /// <summary>
     /// The Formula picture (SAT, 3SAT), a second view next to the Grouped Graph: the CNF formula as it is written, clause
@@ -160,6 +189,7 @@ public enum VisualizationType {
     /// <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response of
     /// <c>/ProblemProvider/visualize</c>; /info keeps the legacy <see cref="BooleanSatisfiability"/>.
     /// </summary>
+    [Display(Description = "A Boolean formula written out clause by clause, with the value of each variable as a solver assigns it.")]
     Formula = 1 << 24,
     /// <summary>
     /// The Nested Set picture (Set Cover, Exact Cover, Exact Hitting Set), a second view next to the Bipartite Graph: every
@@ -168,5 +198,6 @@ public enum VisualizationType {
     /// solver step. Like <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response of
     /// <c>/ProblemProvider/visualize</c>; /info keeps the legacy <see cref="SetD3"/>.
     /// </summary>
+    [Display(Description = "Each set drawn as a region around its elements, or as a list, with the sets a solver picks.")]
     NestedSet = 1 << 25,
 }

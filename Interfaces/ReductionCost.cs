@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -18,17 +19,25 @@ namespace API.Interfaces;
 /// coexist on classes that already carry the old field without colliding or being
 /// confused with it.
 /// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ReductionCost>))]
 public enum ReductionCost {
     /// <summary>No cost has been declared for this reduction yet.</summary>
     Unclassified = 0,
-    /// <summary>Output instance size is O(n) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "The new instance's size grows at most in proportion to the original's: O(n).")]
     Linear,
-    /// <summary>Output instance size is O(n^2) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "The new instance's size grows at most with the square of the original's: O(n^2).")]
     Quadratic,
-    /// <summary>Output instance size is O(n^3) in input instance size.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "The new instance's size grows at most with the cube of the original's: O(n^3).")]
     Cubic,
-    /// <summary>Output instance size is O(n^k) in input instance size, for some k &gt; 3.</summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "The new instance's size grows as a polynomial of degree higher than 3 in the original's: O(n^k) for some k > 3.")]
     HigherPolynomial,
 }

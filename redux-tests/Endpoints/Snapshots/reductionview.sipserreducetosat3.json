@@ -6,7 +6,7 @@
   "solver": "3SAT Backtracking",
   "source": {
     "problem": "Clique",
-    "instance": "(({x1_0,!x2_0,x3_0,!x1_1,x3_1,x1_1,x2_2,!x3_2,!x1_2},{{x1_0,x3_1},{x1_0,x1_1},{x1_0,x2_2},{x1_0,!x3_2},{!x2_0,!x1_1},{!x2_0,x3_1},{!x2_0,x1_1},{!x2_0,!x3_2},{!x2_0,!x1_2},{x3_0,!x1_1},{x3_0,x3_1},{x3_0,x1_1},{x3_0,x2_2},{x3_0,!x1_2},{!x1_1,!x2_0},{!x1_1,x3_0},{!x1_1,x2_2},{!x1_1,!x3_2},{!x1_1,!x1_2},{x3_1,x1_0},{x3_1,!x2_0},{x3_1,x3_0},{x3_1,x2_2},{x3_1,!x1_2},{x1_1,x1_0},{x1_1,!x2_0},{x1_1,x3_0},{x1_1,x2_2},{x1_1,!x3_2},{x2_2,x1_0},{x2_2,x3_0},{x2_2,!x1_1},{x2_2,x3_1},{x2_2,x1_1},{!x3_2,x1_0},{!x3_2,!x2_0},{!x3_2,!x1_1},{!x3_2,x1_1},{!x1_2,!x2_0},{!x1_2,x3_0},{!x1_2,!x1_1},{!x1_2,x3_1}}),3)",
+    "instance": "(({x1_0,!x2_0,x3_0,!x1_1,x3_1,x1_1,x2_2,!x3_2,!x1_2},{{x1_0,x3_1},{x1_0,x1_1},{x1_0,x2_2},{x1_0,!x3_2},{!x2_0,!x1_1},{!x2_0,x3_1},{!x2_0,x1_1},{!x2_0,!x3_2},{!x2_0,!x1_2},{x3_0,!x1_1},{x3_0,x3_1},{x3_0,x1_1},{x3_0,x2_2},{x3_0,!x1_2},{!x1_1,x2_2},{!x1_1,!x3_2},{!x1_1,!x1_2},{x3_1,x2_2},{x3_1,!x1_2},{x1_1,x2_2},{x1_1,!x3_2}}),3)",
     "picture": {
       "type": "Graph",
       "payload": {
@@ -786,7 +786,7 @@
     {
       "phase": "solve",
       "event": "Accept",
-      "caption": "Keep x1 = True: no clause has every literal false yet, so this branch is queued.",
+      "caption": "Keep x1 = True: no clause has every literal false yet, so the search goes on to x2.",
       "step": 1,
       "sourceFocus": [],
       "targetFocus": [
@@ -828,92 +828,8 @@
     {
       "phase": "solve",
       "event": "Try",
-      "caption": "Try x1 = False.",
-      "step": 2,
-      "sourceFocus": [],
-      "targetFocus": [
-        "v:x1"
-      ],
-      "source": {
-        "nodes": {},
-        "edges": {},
-        "phantoms": []
-      },
-      "target": {
-        "nodes": {
-          "c0-0": {
-            "state": "False"
-          },
-          "c1-0": {
-            "state": "ElementHighlight"
-          },
-          "c1-2": {
-            "state": "False"
-          },
-          "c2-2": {
-            "state": "ElementHighlight"
-          }
-        },
-        "groups": {
-          "c1": {
-            "state": "Covered"
-          },
-          "c2": {
-            "state": "Covered"
-          }
-        },
-        "assignment": {
-          "v:x1": false
-        }
-      }
-    },
-    {
-      "phase": "solve",
-      "event": "Accept",
-      "caption": "Keep x1 = False: no clause has every literal false yet, so this branch is queued.",
-      "step": 3,
-      "sourceFocus": [],
-      "targetFocus": [
-        "v:x1"
-      ],
-      "source": {
-        "nodes": {},
-        "edges": {},
-        "phantoms": []
-      },
-      "target": {
-        "nodes": {
-          "c0-0": {
-            "state": "False"
-          },
-          "c1-0": {
-            "state": "ElementHighlight"
-          },
-          "c1-2": {
-            "state": "False"
-          },
-          "c2-2": {
-            "state": "ElementHighlight"
-          }
-        },
-        "groups": {
-          "c1": {
-            "state": "Covered"
-          },
-          "c2": {
-            "state": "Covered"
-          }
-        },
-        "assignment": {
-          "v:x1": false
-        }
-      }
-    },
-    {
-      "phase": "solve",
-      "event": "Try",
       "caption": "Try x2 = True after x1 = True.",
-      "step": 4,
+      "step": 2,
       "sourceFocus": [],
       "targetFocus": [
         "v:x2"
@@ -965,7 +881,7 @@
       "phase": "solve",
       "event": "Accept",
       "caption": "Keep x2 = True: every clause now has a true literal.",
-      "step": 5,
+      "step": 3,
       "sourceFocus": [],
       "targetFocus": [
         "v:x2"
@@ -1017,7 +933,7 @@
       "phase": "solve",
       "event": "Accept",
       "caption": "Every clause has a true literal under x1 = True, x2 = True. x3 is free (either value works), so the answer sets it to False.",
-      "step": 6,
+      "step": 4,
       "sourceFocus": [],
       "targetFocus": [],
       "source": {

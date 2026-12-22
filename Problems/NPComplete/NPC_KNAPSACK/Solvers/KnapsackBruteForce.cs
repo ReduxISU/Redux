@@ -26,19 +26,17 @@ class KnapsackBruteForce : ISolver<KNAPSACK, Placement> {
 
     public MathematicalFunction timeComplexity { get; } = new("2^|i| * |i|", ", |i| = number of items; each of the 2^|i| subsets is built and checked");
 
-    // Every subset of len items, as 0/1 per item, in mask order: 0, 1, 2, ... with bit k picking item k. Counted with one
-    // digit per item, not an int mask, so there is no limit on the number of items.
-    public IEnumerable<List<int>> possibleSolutions(int len) {
-        int[] bits = new int[len];
-        while (true) {
-            yield return bits.ToList();
-            int k = 0;
-            while (k < len && bits[k] == 1) {
-                bits[k] = 0;
-                k++;
-            }
-            if (k == len) yield break;
-            bits[k] = 1;
+    private const int MaxItems = 62;
+
+    // Every 0/1 choice of len items, item b taken when bit b of i is set. A long mask holds at most 62 items
+    // (1L << 63 is negative); the int mask this replaced went wrong past 30 (#1028).
+    public IEnumerable<List<int>> possibleSolutions(int len, string problemName) {
+        if (len > MaxItems) throw new ExactSearchLimitExceededException(problemName, len, MaxItems);
+        for (long i = 0; i < (1L << len); i++) {
+            List<int> solution = new List<int>(len);
+            for (int b = 0; b < len; b++)
+                solution.Add((int)((i >> b) & 1));
+            yield return solution;
         }
     }
     // --- Methods Including Constructors ---
@@ -59,7 +57,7 @@ class KnapsackBruteForce : ISolver<KNAPSACK, Placement> {
         List<UtilCollection> items = knapsack.items.ToList();
         var steps = NewSteps(rec);
         int tried = 0;
-        foreach (List<int> possibleSolution in possibleSolutions(items.Count())) {
+        foreach (List<int> possibleSolution in possibleSolutions(items.Count(), knapsack.problemName)) {
             if (timerHasExpired) return SolveRun.TimedOutAnswer; // stop at the time limit
             // Written out by position, not added to a SPADE set, so two identical items can both be taken.
             List<string> chosen = new List<string>();

@@ -198,17 +198,20 @@ class SipserReduceToCliqueStandard : IReversibleReduction<SAT3, CLIQUE, Assignme
 
         // The edges and the contradictory pairs, bucketed by the pair of clauses they join (the edge rules and the steps use them).
         SortedDictionary<(int, int), PairBucket> byPair = new();
-        foreach (UtilCollection node1 in nodes)
-            foreach (UtilCollection node2 in nodes) {
-                if (node1.Equals(node2)) continue;
+        // Each pair of nodes once (j > i): an edge is a set, so {a,b} and {b,a} are the same edge.
+        List<UtilCollection> nodeList = nodes.ToList();
+        for (int i = 0; i < nodeList.Count; i++)
+            for (int j = i + 1; j < nodeList.Count; j++) {
+                UtilCollection node1 = nodeList[i], node2 = nodeList[j];
                 if (fromSameClause(node1, node2)) continue; //no edges between nodes of the same clause
                 bool inverse = isInverse(node1, node2);
                 int c1 = clauseOf(node1.ToString()), c2 = clauseOf(node2.ToString());
-                // Every pair of nodes is visited twice; keep the visit that matches the edge's direction in the target.
-                if (c1 < c2) {
-                    if (!byPair.TryGetValue((c1, c2), out var bucket)) byPair[(c1, c2)] = bucket = new(new(), new());
-                    (inverse ? bucket.Skipped : bucket.Edges).Add((node1.ToString(), node2.ToString()));
-                }
+                // Each pair is visited once, so it is bucketed from its earlier clause to its later one (same-clause pairs were
+                // skipped above), the edge's direction in the target.
+                var (early, late) = c1 < c2 ? (node1, node2) : (node2, node1);
+                var key = (Math.Min(c1, c2), Math.Max(c1, c2));
+                if (!byPair.TryGetValue(key, out var bucket)) byPair[key] = bucket = new(new(), new());
+                (inverse ? bucket.Skipped : bucket.Edges).Add((early.ToString(), late.ToString()));
                 if (inverse) continue; //no edges between literals that are always opposite of eachother
 
                 UtilCollection edge = new("{}");

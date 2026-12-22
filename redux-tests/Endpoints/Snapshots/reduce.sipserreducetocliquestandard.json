@@ -1573,7 +1573,7 @@
     ],
     "defaultSolver": {
       "solverName": "3SAT Backtracking",
-      "solverDefinition": "This is a O(2^n) solution algorithm for the 3SAT problem which implements a back tracking algorithm to find an exact assignment boolean assignment of variables to satisfy the problem instance.",
+      "solverDefinition": "Depth-first backtracking: assigns the variables one at a time, in the order they first appear, trying True before False, and backs up as soon as a clause has all its literals false. It stops as soon as every clause has a true literal, setting any variable it has not reached to False. It finds a satisfying assignment whenever one exists, in O(2^n) time in the worst case.",
       "source": "",
       "sourceFile": "Problems/NPComplete/NPC_SAT3/Solvers/Sat3BacktrackingSolver.cs",
       "contributors": [
@@ -1620,7 +1620,7 @@
       ],
       "solver": {
         "solverName": "3SAT Backtracking",
-        "solverDefinition": "This is a O(2^n) solution algorithm for the 3SAT problem which implements a back tracking algorithm to find an exact assignment boolean assignment of variables to satisfy the problem instance.",
+        "solverDefinition": "Depth-first backtracking: assigns the variables one at a time, in the order they first appear, trying True before False, and backs up as soon as a clause has all its literals false. It stops as soon as every clause has a true literal, setting any variable it has not reached to False. It finds a satisfying assignment whenever one exists, in O(2^n) time in the worst case.",
         "source": "",
         "sourceFile": "Problems/NPComplete/NPC_SAT3/Solvers/Sat3BacktrackingSolver.cs",
         "contributors": [
@@ -1658,7 +1658,7 @@
     "sourceFile": "Problems/NPComplete/NPC_CLIQUE/CLIQUE_Class.cs",
     "wikiName": "",
     "defaultInstance": "(({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
-    "instance": "(({x1_0,x2_0,x3_0,!x1_1,!x2_1,!x3_1,!x1_2,x2_2,x3_2,x1_3,!x2_3,x3_3},{{x1_0,!x2_1},{x1_0,!x3_1},{x1_0,x2_2},{x1_0,x3_2},{x1_0,x1_3},{x1_0,!x2_3},{x1_0,x3_3},{x2_0,!x1_1},{x2_0,!x3_1},{x2_0,!x1_2},{x2_0,x2_2},{x2_0,x3_2},{x2_0,x1_3},{x2_0,x3_3},{x3_0,!x1_1},{x3_0,!x2_1},{x3_0,!x1_2},{x3_0,x2_2},{x3_0,x3_2},{x3_0,x1_3},{x3_0,!x2_3},{x3_0,x3_3},{!x1_1,x2_0},{!x1_1,x3_0},{!x1_1,!x1_2},{!x1_1,x2_2},{!x1_1,x3_2},{!x1_1,!x2_3},{!x1_1,x3_3},{!x2_1,x1_0},{!x2_1,x3_0},{!x2_1,!x1_2},{!x2_1,x3_2},{!x2_1,x1_3},{!x2_1,!x2_3},{!x2_1,x3_3},{!x3_1,x1_0},{!x3_1,x2_0},{!x3_1,!x1_2},{!x3_1,x2_2},{!x3_1,x1_3},{!x3_1,!x2_3},{!x1_2,x2_0},{!x1_2,x3_0},{!x1_2,!x1_1},{!x1_2,!x2_1},{!x1_2,!x3_1},{!x1_2,!x2_3},{!x1_2,x3_3},{x2_2,x1_0},{x2_2,x2_0},{x2_2,x3_0},{x2_2,!x1_1},{x2_2,!x3_1},{x2_2,x1_3},{x2_2,x3_3},{x3_2,x1_0},{x3_2,x2_0},{x3_2,x3_0},{x3_2,!x1_1},{x3_2,!x2_1},{x3_2,x1_3},{x3_2,!x2_3},{x3_2,x3_3},{x1_3,x1_0},{x1_3,x2_0},{x1_3,x3_0},{x1_3,!x2_1},{x1_3,!x3_1},{x1_3,x2_2},{x1_3,x3_2},{!x2_3,x1_0},{!x2_3,x3_0},{!x2_3,!x1_1},{!x2_3,!x2_1},{!x2_3,!x3_1},{!x2_3,!x1_2},{!x2_3,x3_2},{x3_3,x1_0},{x3_3,x2_0},{x3_3,x3_0},{x3_3,!x1_1},{x3_3,!x2_1},{x3_3,!x1_2},{x3_3,x2_2},{x3_3,x3_2}}),4)",
+    "instance": "(({x1_0,x2_0,x3_0,!x1_1,!x2_1,!x3_1,!x1_2,x2_2,x3_2,x1_3,!x2_3,x3_3},{{x1_0,!x2_1},{x1_0,!x3_1},{x1_0,x2_2},{x1_0,x3_2},{x1_0,x1_3},{x1_0,!x2_3},{x1_0,x3_3},{x2_0,!x1_1},{x2_0,!x3_1},{x2_0,!x1_2},{x2_0,x2_2},{x2_0,x3_2},{x2_0,x1_3},{x2_0,x3_3},{x3_0,!x1_1},{x3_0,!x2_1},{x3_0,!x1_2},{x3_0,x2_2},{x3_0,x3_2},{x3_0,x1_3},{x3_0,!x2_3},{x3_0,x3_3},{!x1_1,!x1_2},{!x1_1,x2_2},{!x1_1,x3_2},{!x1_1,!x2_3},{!x1_1,x3_3},{!x2_1,!x1_2},{!x2_1,x3_2},{!x2_1,x1_3},{!x2_1,!x2_3},{!x2_1,x3_3},{!x3_1,!x1_2},{!x3_1,x2_2},{!x3_1,x1_3},{!x3_1,!x2_3},{!x1_2,!x2_3},{!x1_2,x3_3},{x2_2,x1_3},{x2_2,x3_3},{x3_2,x1_3},{x3_2,!x2_3},{x3_2,x3_3}}),4)",
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",

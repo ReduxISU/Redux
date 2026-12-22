@@ -27,6 +27,8 @@ namespace redux_tests;
 //   their own visualizations, and their entries were added by hand then.
 // - Weighted Max Clique (#1008) and Max Cut's QAOA circuit (#1026) are the same: they merged into CSharpAPI in Nov 2026 with
 //   their own visualizations, and their entries were added by hand when CSharpAPI was merged in for #1052.
+// - Akari (Carter Luker), Minesweeper Consistency (#1020) and Unrestricted Longest Path are the same: they merged into
+//   CSharpAPI in Dec 2026 with their own visualizations, and their entries were added by hand in the same #1052 merge.
 public class GuiSnapshot_Endpoint_Tests : IClassFixture<AppFactory> {
     private readonly HttpClient _client;
 

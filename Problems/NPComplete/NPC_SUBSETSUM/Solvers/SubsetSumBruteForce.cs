@@ -31,6 +31,8 @@ class SubsetSumBruteForce : ISolver<SUBSETSUM, Placement> {
 
     }
 
+    private const int MaxItems = 62;
+
     // Written out by position, not added to a SPADE set, so a number S has twice can be picked twice: {7,7}.
     private static string SubsetToCertificate(bool[] picked, List<string> S) {
         List<string> chosen = new List<string>();
@@ -42,7 +44,8 @@ class SubsetSumBruteForce : ISolver<SUBSETSUM, Placement> {
     }
 
     // Moves to the next subset in mask order (bit i picks item i), like adding 1 to the mask. Returns false once every
-    // subset has been seen. A bool per item, not an int mask, so there is no limit on the number of items.
+    // subset has been seen. A bool per item, not an int mask, so the counting itself has no limit (Solve still refuses past
+    // MaxItems, as the other subset brute forces do).
     private static bool NextSubset(bool[] picked) {
         for (int i = 0; i < picked.Length; i++) {
             picked[i] = !picked[i];
@@ -64,6 +67,9 @@ class SubsetSumBruteForce : ISolver<SUBSETSUM, Placement> {
 
     public string Solve(SUBSETSUM subsetSum, StepRecorder<Placement> rec) {
         int n = subsetSum.S.Count;
+        // Past 62 items the 2^n subsets could never all be tried; refuse with the exact-search-limit error, as the other
+        // subset brute forces do (#1028).
+        if (n > MaxItems) throw new ExactSearchLimitExceededException(subsetSum.problemName, n, MaxItems);
 
         // Enumerate every subset in bitmask order (mask 1, 2, 3, ...) so that all 2^n subsets -- including
         // the singleton {S[0]} -- are tested exactly once. Mask 0 (the empty subset)

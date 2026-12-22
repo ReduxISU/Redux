@@ -446,6 +446,11 @@ public class BuildSteps_Tests : IClassFixture<AppFactory> {
         ["SatToCircuitSatReduction"] = "CircuitSAT has no picture yet",
         ["Sat3ToCircuitSatReduction"] = "CircuitSAT has no picture yet",
         ["CircuitSatToSatReduction"] = "CircuitSAT has no picture yet",
+        // The reductions students added on CSharpAPI after the step framework branched off (merged in by #1052).
+        ["SATToAkariReduction"] = "came from CSharpAPI without them",
+        ["ChvatalReduceToKernel"] = "came from CSharpAPI without them",
+        ["HamiltonianToPDTSPReduction"] = "came from CSharpAPI without them",
+        ["HamiltonianCycleToUnrestrictedLongestPath"] = "came from CSharpAPI without them",
     };
 
     [Fact]

@@ -77,7 +77,8 @@ public class ComputePrecheck_Tests {
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
         "binpacking", "changemaking", "circuitsat", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
-        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "nqueens", "partition", "primefactor",
+        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "akari", "nqueens", "partition",
+        "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
@@ -89,6 +90,28 @@ public class ComputePrecheck_Tests {
         var covered = GraphProblems().Select(row => row.Data).Concat(OtherReportingProblems).ToHashSet();
         Assert.Subset(reporting, covered); // every covered problem reports its measures
         Assert.Subset(covered, reporting); // and no other problem does yet
+    }
+
+    [Fact]
+    public void MaximumValueKnapsack_ReportsItsItems_CountingDuplicates() {
+        var problem = (IProblem)Activator.CreateInstance(ProblemProvider.Problems["maximumvalueknapsack"], "(((10,60),(10,60),(20,100)),50)")!;
+        Assert.Equal([SizeMeasure.Count("i", 3)], problem.SizeMeasures());
+    }
+
+    // Of Maximum-Value Knapsack's solvers only Modified Greedy is checked: brute force answers past its own 20 items with
+    // 400 exact_search_limit_exceeded, and branch and bound prunes its search (#1049).
+    [Fact]
+    public void MaximumValueKnapsack_ChecksModifiedGreedy_AndLeavesTheExactSolversToTheirOwnLimits() {
+        Assert.Equal("it enforces its own exact-search limit (at most 20 items), refused with HTTP 400 exact_search_limit_exceeded",
+            ComputePrecheck.SkipReason(ProblemProvider.Solvers["maximumvalueknapsackbruteforcesolver"]));
+        Assert.Equal("it prunes its search (SolverType.Backtracking), so its worst-case Big-O says little about its running time",
+            ComputePrecheck.SkipReason(ProblemProvider.Solvers["maximumvalueknapsackbranchandboundsolver"]));
+        var greedy = ProblemProvider.Solvers["maximumvalueknapsackmodifiedgreedysolver"];
+        Assert.Null(ComputePrecheck.SkipReason(greedy));
+        var estimate = ComputePrecheck.Evaluate(greedy, "(((10,60),(20,100),(30,120)),50)", ThirtySeconds, null);
+        Assert.NotNull(estimate);
+        Assert.Equal([SizeMeasure.Count("i", 3)], estimate.Measures);
+        Assert.False(estimate.TooLarge);
     }
 
     [Fact]
@@ -304,6 +327,10 @@ public class ComputePrecheck_Tests {
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "GraphColoringBacktracking", "ThreeDimensionalMatchingBacktracking",
+        "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
+        "UnrestrictedLongestPathBacktracking",
+        "KernelBacktracking", "KernelDPLL",
+        "AkariBacktracking", "AkariConstraintPropagation",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
@@ -319,18 +346,15 @@ public class ComputePrecheck_Tests {
         "NFASolver", // d = largest out-degree of a state (NFA reports no measures)
         "NFASubsetSolver", // NFA reports no measures
         "PumpSchedulingCMSolver", "PumpSchedulingEMSolver", // B = tank buckets, from the capacity inside T (no measures)
-        // SUDOKU's grid is always 9 x 9, so its Big-O, n^(n^2) at n = 9, is one constant for every instance and would
-        // refuse them all; SUDOKU reports no measures.
+        // SUDOKU's worst-case Big-O, n^(n^2), is already about 10^77 at the standard n = 9, so the precheck would refuse
+        // puzzles that pruning solves quickly; SUDOKU reports no measures.
         "SudokuSolver",
         "DummySolver", // the placeholder solver of IProblem
-        // Problems added after this precheck that report no size measures yet.
-        "MaximumValueKnapsackBranchAndBoundSolver", "MaximumValueKnapsackBruteForceSolver",
-        "MaximumValueKnapsackModifiedGreedySolver", // MAXIMUMVALUEKNAPSACK
         // Exact solvers with their own size limit (ExactSearchLimit), refused with HTTP 400 exact_search_limit_exceeded
         // before the Big-O could matter.
         "WeightedMax3SatBranchAndBoundSolver", "WeightedMaxSatBranchAndBoundSolver",
         "WeightedMax3SatBruteForceSolver", "WeightedMaxSatBruteForceSolver",
-        "ChangeMakingDP", "ChangeMakingMemo",
+        "ChangeMakingDP", "ChangeMakingMemo", "MaximumValueKnapsackBruteForceSolver",
     };
 
     private static Dictionary<string, string> ActualSkipped() =>
@@ -609,7 +633,7 @@ public class ComputePrecheck_Tests {
         foreach (var (name, type) in ProblemProvider.Solvers) {
             if (ComputePrecheck.SkipReason(type) != null) continue;
             var solver = (ISolver)Activator.CreateInstance(type)!;
-            if (solver.complexityBucket != SolverComplexityBucket.Exponential) continue; // a fast solver on no edges is ~0
+            if (ComplexityGroups.Of(solver) != ComplexityGroup.Exponential) continue; // a fast solver on no edges is ~0
             var function = solver.timeComplexity!;
             if (!function.VariableNames.Contains("E") || function.VariableNames.Any(v => !values.ContainsKey(v))) continue;
             double steps = function.Evaluate(function.VariableNames.Select(v => (v, values[v])).ToArray());
