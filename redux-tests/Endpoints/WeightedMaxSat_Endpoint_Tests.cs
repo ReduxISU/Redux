@@ -78,6 +78,16 @@ public class WeightedMaxSat_Endpoint_Tests : IClassFixture<AppFactory> {
         await AssertLimitResponse(response);
     }
 
+    // The size limit is checked before the certificate is read (#983).
+    [Fact]
+    public async Task Verify_OverLimitWithAnUnreadableCertificate_ReportsTheLimit() {
+        var response = await _client.PostAsJsonAsync(
+            "/ProblemProvider/verify?verifier=weightedmaxsatoptimalityverifier",
+            new { Certificate = "nonsense", ProblemInstance = LargeInstance }, TestContext.Current.CancellationToken);
+
+        await AssertLimitResponse(response);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("weightedmaxsatbranchandboundsolver")]
