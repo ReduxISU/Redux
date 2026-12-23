@@ -16,6 +16,8 @@ class WeightedMaxSatOptimalityVerifier : IVerifier<WEIGHTEDMAXSAT> {
     public WeightedMaxSatOptimalityVerifier() { }
 
     public bool verify(WEIGHTEDMAXSAT problem, string certificateText) {
+        // First, so an instance too big to check is refused before any time goes into its certificate (#983).
+        WeightedMaxSatExactSearchLimit.ThrowIfExceeded(problem.variables.Count);
         var solutionVerifier = new WeightedMaxSatSolutionVerifier();
         if (!solutionVerifier.verify(problem, certificateText)) return false;
         var parsed = WeightedMaxSatSolutionVerifier.ParseCertificate(problem, certificateText);
