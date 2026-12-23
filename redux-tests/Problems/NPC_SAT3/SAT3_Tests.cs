@@ -153,17 +153,39 @@ public class SAT3_Tests {
         Assert.True(verifier.verify(sat3, certificate));
     }
 
+    // #716: variables are told apart by their whole name. The old solver counted by the last character, so x1 and y1
+    // were one variable.
+    [Theory]
+    [InlineData("(x1) & (!y1)", "(x1:True,y1:False)")]
+    [InlineData("(a1 | b1) & (!a1) & (!b1 | c1)", "(a1:False,b1:True,c1:True)")]
+    [InlineData("(!x2 | x1) & (x2)", "(x2:True,x1:True)")]
+    public void SAT3_Backtracking_Tells_Variables_Apart_By_Whole_Name(string instance, string expected) =>
+        Assert.Equal(expected, new Sat3BacktrackingSolver().solve(new SAT3(instance)));
+
+    // #716: on random formulas the solver answers exactly when some assignment satisfies, and its answer does.
+    [Fact]
+    public void SAT3_Backtracking_Agrees_With_Exhaustive_Search_On_Random_Formulas() {
+        var random = new Random(716);
+        for (int trial = 0; trial < 300; trial++) {
+            int vars = 1 + trial % 7, clauseCount = 1 + random.Next(4 * vars + 2);
+            var clauses = Enumerable.Range(0, clauseCount).Select(_ => "(" + string.Join(" | ",
+                Enumerable.Range(0, 1 + random.Next(3)).Select(_ => (random.Next(2) == 0 ? "!" : "") + "v" + random.Next(1, vars + 1))) + ")");
+            var sat3 = new SAT3(string.Join(" & ", clauses));
+            var names = sat3.clauses.SelectMany(c => c).Select(l => l.TrimStart('!')).Distinct().ToList();
+            bool satisfiable = Enumerable.Range(0, 1 << names.Count).Any(mask => sat3.clauses.All(c => c.Any(l =>
+                ((mask >> names.IndexOf(l.TrimStart('!'))) & 1) == 1 != l.StartsWith('!'))));
+
+            string answer = new Sat3BacktrackingSolver().solve(sat3);
+            if (satisfiable)
+                Assert.True(new SAT3Verifier().verify(sat3, answer), $"{sat3.instance} -> {answer}");
+            else
+                Assert.Equal("No Solution", answer);
+        }
+    }
+
     // -------------------------------------------------------------------------
-    // BUG: solver returns a partial certificate (unassigned variables omitted)
-    //
-    // When all clauses contain x1, setting x1=True satisfies the formula
-    // immediately. The backtracking solver stops and returns varStates, which
-    // only contains the variables it actually assigned — so x2 and x3 are
-    // absent from the certificate string.
-    //
-    // Fix: in Sat3BacktrackingSolver.solve(), after findSolution() returns,
-    // iterate over sat3.literals and add any variable not already in the
-    // solution dictionary with a default value of false.
+    // The certificate names every variable, even ones no clause needed (an older
+    // version of the solver stopped early and left them out).
     // -------------------------------------------------------------------------
 
     [Fact]
