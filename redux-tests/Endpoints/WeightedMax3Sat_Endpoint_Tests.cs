@@ -129,6 +129,12 @@ public class WeightedMax3Sat_Endpoint_Tests : IClassFixture<AppFactory> {
         await AssertLimitResponse(response);
     }
 
+    // The size limit is checked before the certificate is read (#983).
+    [Fact]
+    public async Task Verify_OverLimitWithAnUnreadableCertificate_ReportsTheLimit() {
+        await AssertLimitResponse(await Verify("weightedmax3satoptimalityverifier", LargeInstance, "nonsense"));
+    }
+
     [Fact]
     public async Task ApproximationAndSolutionVerification_AcceptTwentyOneVariables() {
         var response = await PostInstance(
