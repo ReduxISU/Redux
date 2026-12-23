@@ -15,9 +15,9 @@ class ChangeMakingMemo : ISolver<CHANGEMAKING> {
     public string[] contributors { get; } = { "Jason L. Wright" };
     public bool timerHasExpired { get; set; }
     // Declared, not derived. The same recurrence as ChangeMakingDP, evaluated top-down with a memo
-    // instead of bottom-up (#1011 adds a Memoization tag); pseudo-polynomial, Polynomial bucket by the
-    // same convention.
-    public SolverType solverType { get; } = SolverType.DynamicProgramming;
+    // instead of bottom-up, so it is both (#1011); pseudo-polynomial, Polynomial bucket by the same
+    // convention.
+    public SolverType solverType { get; } = SolverType.DynamicProgramming | SolverType.Memoization;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Polynomial;
     public MathematicalFunction timeComplexity { get; } = new("|C| * X", ", |C| = number of coin values, X = target amount");
     public MathematicalFunction spaceComplexity { get; } = new("X", ", X = target amount");
