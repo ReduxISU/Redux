@@ -20,11 +20,11 @@ class PARTITION : IProblem<PartitionBruteForce, PartitionVerifier, PartitionDefa
     public string sourceFile { get; } = SourceFile.Path();
     public string sourceLink { get; } = "https://cgi.di.uoa.gr/~sgk/teaching/grad/handouts/karp.pdf";
     public string[] contributors { get; } = { "Andrija Sevaljevic" };
-    public const string InstanceGrammar = "{N | N subset int}";
+    public const string InstanceGrammar = "{N | N is multiset, N subset int}";
     private static string _defaultInstance = "{3,5,7,8,9,10}";
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } =
-        $"Format: {InstanceGrammar} (a set of positive integers S; duplicate values in the input collapse to one) Example: {_defaultInstance}";
+        $"Format: {InstanceGrammar} (a multiset of positive integers S; a number written twice counts twice) Example: {_defaultInstance}";
     public string certificateFormat { get; } =
         $"Format: {PartitionVerifier.CertificateGrammar} Example: {PartitionVerifier.CertificateExample}";
     public string instance { get; set; } = string.Empty;
@@ -61,6 +61,7 @@ class PARTITION : IProblem<PartitionBruteForce, PartitionVerifier, PartitionDefa
 
         StringParser partition = new(InstanceGrammar);
         partition.parse(instance);
+        // S is a multiset (#628): "is multiset" keeps every repeat, in the order written.
         S = partition["N"].ToList().Select(node => node.ToString()).ToList();
         if (S.Count == 0)
             throw new ProblemParseException("Partition", instance, "expected a non-empty set of integers");
