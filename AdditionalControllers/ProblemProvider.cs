@@ -338,12 +338,13 @@ public class ProblemProvider : ControllerBase {
     // a failure there is not necessarily bad input. When the constructor throws anything other than
     // a parse exception, re-parse the instance with the source problem's own constructor: if that
     // fails the input was malformed (ReductionInputException -> 400); if it succeeds the failure is
-    // inside the reduction itself and propagates unchanged.
+    // inside the reduction itself and propagates unchanged. An overflow is re-parsed too (#1121): a number in the instance
+    // too long for its type is malformed input, while one from the reduction's own arithmetic is number_too_large.
     static IReduction Reduction(string name, string instance) {
         Type type = Reductions[name.ToLower()];
         try {
             return (IReduction)Activator.CreateInstance(type, instance)!;
-        } catch (Exception ex) when (ex is not OutOfMemoryException && !IsParseError(ex)) {
+        } catch (Exception ex) when (ex is not OutOfMemoryException && (!IsParseError(ex) || Unwrap(ex) is OverflowException)) {
             IReduction? template = null;
             try { template = Activator.CreateInstance(type) as IReduction; } catch { /* no default instance to describe */ }
             if (template != null) {

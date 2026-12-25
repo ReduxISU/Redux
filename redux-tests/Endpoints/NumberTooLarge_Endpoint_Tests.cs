@@ -39,6 +39,19 @@ public class NumberTooLarge_Endpoint_Tests(AppFactory factory) : IClassFixture<A
     public async Task Reduce_PastIntRange_Answers400_NumberTooLarge(string path) =>
         AssertNumberTooLarge(await Post400(path, "{46341,46342}"));
 
+    // K = 2147483648 cannot be read as an int, so the instance is malformed: nothing was computed that could grow too large.
+    [Theory]
+    [InlineData("reduce?reduction=KarpReduceSAT")]
+    [InlineData("gadgets?reduction=KarpReduceSAT")]
+    [InlineData("mapSolution?reduction=KarpReduceSAT&solution={}")]
+    [InlineData("mapSolutionBack?reduction=KarpReduceSAT&solution={}")]
+    [InlineData("visualizeReduction?reduction=KarpReduceSAT&solution={}")]
+    public async Task Reduce_InstanceNumberTooLongToRead_IsAnInputParseError(string path) {
+        var body = await Post400(path, "(({a},{}),2147483648)");
+        Assert.Equal("reduction_input_parse_error", body.GetProperty("error").GetString());
+        Assert.Equal("(({a},{}),2147483648)", body.GetProperty("received").GetString());
+    }
+
     // The certificate's sum passes int.MaxValue.
     [Fact]
     public async Task Verify_PastIntRange_Answers400_NumberTooLarge() =>
