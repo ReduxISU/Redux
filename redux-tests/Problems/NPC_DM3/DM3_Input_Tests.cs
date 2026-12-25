@@ -1,5 +1,6 @@
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_DM3;
+using API.Problems.NPComplete.NPC_DM3.Solvers;
 using Xunit;
 
 namespace redux_tests;
@@ -18,6 +19,8 @@ public class DM3_Input_Tests {
     [InlineData("{a}{b}{c}{a,,c}")]                // a blank name
     [InlineData("{}{}{}")]                         // empty sets
     [InlineData("{a,}{b}{c}{a,b,c}")]              // a blank name in X
+    [InlineData("{ }{b}{c}")]                      // a name that is only a space
+    [InlineData("{a}{b,\t}{c}{a,b,c}")]            // a name that is only a tab
     [InlineData("{a}{b}")]                         // no Z
     public void DM3_Triple_Outside_XYZ_Or_Blank_Name_Is_A_Parse_Error(string instance) {
         Assert.Throws<ProblemParseException>(() => new DM3(instance));
@@ -39,4 +42,11 @@ public class DM3_Input_Tests {
             Assert.Contains(t[2], problem.Z);
         });
     }
+
+    // Fewer triples than X has elements means no matching. With none at all, the solver used to read M[0] and crash.
+    [Theory]
+    [InlineData("{a}{b}{c}")]                      // no triples at all
+    [InlineData("{a,d}{b,e}{c,f}{a,b,c}")]         // one triple for two elements
+    public void DM3_Too_Few_Triples_Has_No_Matching(string instance) =>
+        Assert.Equal("{}", new ThreeDimensionalMatchingBruteForce().solve(new DM3(instance)));
 }

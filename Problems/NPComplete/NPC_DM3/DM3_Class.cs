@@ -105,7 +105,7 @@ class DM3 : IProblem<ThreeDimensionalMatchingBruteForce, GenericVerifierDM3, Dum
     // verifier read them as triples.
     private void Validate(string instanceInput) {
         foreach (var (name, set) in new[] { ("X", _X), ("Y", _Y), ("Z", _Z) })
-            if (set.Count == 0 || set.Any(string.IsNullOrEmpty))
+            if (set.Count == 0 || set.Any(string.IsNullOrWhiteSpace))
                 throw new ProblemParseException("DM3", instanceInput, $"{name} must name at least one element, and no name may be blank");
         for (int i = 0; i < _M.Count; i++) {
             var t = _M[i];
