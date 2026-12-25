@@ -12,6 +12,7 @@ public class WEIGHTEDCUTReduction_Text_Tests {
         string text = new WEIGHTEDCUTReduction().reductionDefinition;
         Assert.Contains("Partition to Weighted Cut", text);
         Assert.Contains("product", text);
+        Assert.Contains("weighing exactly K", text); // what Weighted Cut's verifier checks
         Assert.DoesNotContain("Graph Coloring", text);
         Assert.DoesNotContain("Clique Cover", text);
     }
