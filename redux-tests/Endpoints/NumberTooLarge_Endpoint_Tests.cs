@@ -27,17 +27,17 @@ public class NumberTooLarge_Endpoint_Tests(AppFactory factory) : IClassFixture<A
         Assert.False(string.IsNullOrEmpty(body.GetProperty("hint").GetString()));
     }
 
-    // The solver checks each split with Partition's verifier, whose sums pass int.MaxValue.
+    // The solver checks each choice with Knapsack's verifier, whose total weight passes int.MaxValue.
     [Fact]
     public async Task Solve_PastIntRange_Answers400_NumberTooLarge() =>
-        AssertNumberTooLarge(await Post400("solve?solver=PartitionBruteForce", "{2147483647,2147483646,1}"));
+        AssertNumberTooLarge(await Post400("solve?solver=KnapsackBruteForce", "({(2147483647,1),(1,1)},5,2)"));
 
-    // Partition -> Weighted Cut multiplies pairs of elements: 46,341 x 46,342 passes int.MaxValue (#830).
+    // Subset Sum -> Partition adds up S, which passes int.MaxValue.
     [Theory]
-    [InlineData("reduce?reduction=WEIGHTEDCUTReduction")]
-    [InlineData("visualizeReduction?reduction=WEIGHTEDCUTReduction&solution={}")]
+    [InlineData("reduce?reduction=SubsetSumToPartitionReduction")]
+    [InlineData("visualizeReduction?reduction=SubsetSumToPartitionReduction&solution={}")]
     public async Task Reduce_PastIntRange_Answers400_NumberTooLarge(string path) =>
-        AssertNumberTooLarge(await Post400(path, "{46341,46342}"));
+        AssertNumberTooLarge(await Post400(path, "({2147483647,1},5)"));
 
     // K = 2147483648 cannot be read as an int, so the instance is malformed: nothing was computed that could grow too large.
     [Theory]
@@ -52,11 +52,11 @@ public class NumberTooLarge_Endpoint_Tests(AppFactory factory) : IClassFixture<A
         Assert.Equal("(({a},{}),2147483648)", body.GetProperty("received").GetString());
     }
 
-    // The certificate's sum passes int.MaxValue.
+    // The certificate's total weight passes int.MaxValue.
     [Fact]
     public async Task Verify_PastIntRange_Answers400_NumberTooLarge() =>
-        AssertNumberTooLarge(await Post400("verify?verifier=SubsetSumVerifier",
-            new { problemInstance = "({2147483647,1},5)", certificate = "{2147483647,1}" }));
+        AssertNumberTooLarge(await Post400("verify?verifier=KnapsackVerifier",
+            new { problemInstance = "({(2147483647,1),(1,1)},5,2)", certificate = "{(2147483647,1),(1,1)}" }));
 }
 
 /// <summary>#1121: an overflow from reading a number too long for its type is still malformed input; one from arithmetic is not.</summary>
