@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
@@ -176,6 +177,11 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         ["visualizationType"] = typeof(VisualizationType),
     };
 
+    // The order a list must follow: each member's [Display(Order)] where the enum gives one (ComplexityClass does), otherwise
+    // its value. Read from the attributes here rather than through Tags, so the check stays independent of the code it checks.
+    private static List<string> EnumOrder(Type type) =>
+        Enum.GetNames(type).OrderBy(n => type.GetField(n)!.GetCustomAttribute<DisplayAttribute>()?.GetOrder() ?? int.MaxValue).ToList();
+
     // Every object in the tree that carries a tag: its single field (if any) is one name with no comma, has the
     // list beside it and equals the list's first entry, and the list is non-empty, known names, strictly in enum order.
     private static void CheckTags(JsonElement element, string path, List<string> failures, ref int checkedLists) {
@@ -199,7 +205,7 @@ public class Tags_Tests : IClassFixture<AppFactory> {
 
             checkedLists++;
             var names = list.EnumerateArray().Select(n => n.GetString()!).ToList();
-            var order = Enum.GetNames(type).ToList();
+            var order = EnumOrder(type);
             if (names.Count == 0 || names.Any(n => !order.Contains(n)))
                 failures.Add($"{path}.{Tags.ListName(single)} = [{string.Join(", ", names)}] is empty or has an unknown name.");
             else if (!names.Zip(names.Skip(1)).All(p => order.IndexOf(p.First) < order.IndexOf(p.Second)))
@@ -210,6 +216,19 @@ public class Tags_Tests : IClassFixture<AppFactory> {
 
         foreach (var property in element.EnumerateObject())
             CheckTags(property.Value, $"{path}.{property.Name}", failures, ref checkedLists);
+    }
+
+    // PComplete has the higher bit but the earlier display order, so this list is right as written and wrong reversed.
+    [Fact]
+    public void CheckTags_FollowsDisplayOrderNotBitOrder() {
+        AssertTags(JsonSerializer.SerializeToElement(
+            new Classed { complexityClass = ComplexityClass.PComplete | ComplexityClass.BQP }, WithLists), "PComplete | BQP");
+
+        var failures = new List<string>();
+        int checkedLists = 0;
+        CheckTags(JsonDocument.Parse("""{"complexityClass":"BQP","complexityClasses":["BQP","PComplete"]}""").RootElement,
+            "", failures, ref checkedLists);
+        Assert.Contains("not in enum order", Assert.Single(failures));
     }
 
     private async Task<JsonDocument> GetJson(string url) {
