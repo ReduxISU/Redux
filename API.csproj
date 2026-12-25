@@ -8,6 +8,9 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- <NoWarn>$(NoWarn);1591</NoWarn> -->
+    <!-- #1121: int/long arithmetic that passes its range throws OverflowException instead of wrapping into a
+         wrong answer. Code that wraps on purpose (hash codes, seeded random mixing) says so with unchecked. -->
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
 
 
