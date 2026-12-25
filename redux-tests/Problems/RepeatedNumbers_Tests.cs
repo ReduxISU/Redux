@@ -250,10 +250,16 @@ public class RepeatedNumbers_Tests {
     }
 
     // #1120's answer mapping keeps both 7s: S = {7,7,1}, T = 14, sum 15, so Partition adds T+1 = 15 and sum-T+1 = 2.
-    [Fact]
-    public void SubsetSumToPartition_Maps_An_Answer_With_Repeats_To_Its_Split() {
+    // The verifier compares numbers by value, so 07 is a 7 of S and must be taken out of the other side too.
+    [Theory]
+    [InlineData("{7,7}")]
+    [InlineData("{07,7}")]
+    [InlineData("{7,07}")]
+    [InlineData("{007,+7}")]
+    public void SubsetSumToPartition_Maps_An_Answer_With_Repeats_To_Its_Split(string answer) {
         var reduction = new SubsetSumToPartitionReduction("({7,7,1},14)");
-        string split = reduction.mapSolutions("{7,7}");
+        Assert.True(reduction.reductionFrom.defaultVerifier.verify(reduction.reductionFrom, answer));
+        string split = reduction.mapSolutions(answer);
         Assert.Equal("{(7,7,2),(1,15)}", split);
         Assert.True(reduction.reductionTo.defaultVerifier.verify(reduction.reductionTo, split));
     }
