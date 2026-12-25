@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
@@ -7,8 +8,9 @@ using Xunit;
 namespace redux_tests;
 #pragma warning disable CS1591
 
-// Guards for tag sets (#914, #842): ProblemType, ProblemVariant, SolverType, ReductionType and
-// VisualizationType are [Flags] enums, written as a list in enum order (problemTypes, solverTypes, ...)
+// Guards for tag sets (#914, #842, Redux#1109): ProblemType, ProblemVariant, ComplexityClass, SolverType,
+// ReductionType and VisualizationType are [Flags] enums, written as a list in enum order (problemTypes,
+// complexityClasses, solverTypes, ...)
 // next to a deprecated single field that holds the first tag. See Interfaces/Tags.cs.
 [Trait("Category", "Metadata")]
 public class Tags_Tests : IClassFixture<AppFactory> {
@@ -60,6 +62,43 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.Equal("Greedy", Tags.First(SolverType.Approximation | SolverType.Greedy));
         Assert.Equal("Restriction", Tags.First(ReductionType.ComponentDesign | ReductionType.Restriction));
         Assert.Equal("GraphTheory", Tags.First(ProblemType.Logic | ProblemType.GraphTheory));
+        Assert.Equal("NPHard", Tags.First(ComplexityClass.APXComplete | ComplexityClass.NPHard));
+    }
+
+    // Never the comma-joined "NPHard, APXComplete" that ComplexityClass.ToString() gives.
+    [Fact]
+    public void Names_OfTwoComplexityClassesAreBothNamesInEnumOrder() {
+        Assert.Equal(new[] { "NPHard", "APXComplete" }, Tags.Names(ComplexityClass.APXComplete | ComplexityClass.NPHard));
+        Assert.Equal(new[] { "NP", "CoNP" }, Tags.Names(ComplexityClass.CoNP | ComplexityClass.NP));
+        Assert.Equal(new[] { "Unclassified" }, Tags.Names(ComplexityClass.Unclassified));
+    }
+
+    // Corbin's case on #1112: PComplete has a higher bit than BQP, but the P/NP class leads both the list and the
+    // deprecated single field, because ComplexityClass orders by [Display(Order)], not by bit.
+    [Fact]
+    public void ComplexityClass_PutsThePNPClassFirstWhateverItsBit() {
+        Assert.True((ulong)ComplexityClass.BQP < (ulong)ComplexityClass.PComplete);
+        Assert.Equal(new[] { "PComplete", "BQP" }, Tags.Names(ComplexityClass.PComplete | ComplexityClass.BQP));
+        Assert.Equal("PComplete", Tags.First(ComplexityClass.PComplete | ComplexityClass.BQP));
+    }
+
+    // Every P/NP class comes before every other class, so the single field always shows the P/NP class when there is one.
+    [Fact]
+    public void ComplexityClass_EveryPNPClassComesBeforeEveryOtherClass() {
+        ComplexityClass[] pnp = [ComplexityClass.P, ComplexityClass.PComplete, ComplexityClass.NP,
+            ComplexityClass.NPComplete, ComplexityClass.NPHard];
+        foreach (ComplexityClass c in pnp) {
+            foreach (ComplexityClass other in Enum.GetValues<ComplexityClass>()) {
+                if (other == ComplexityClass.Unclassified || pnp.Contains(other)) continue;
+                Assert.Equal(c.ToString(), Tags.First(c | other));
+            }
+        }
+    }
+
+    [Fact]
+    public void ListName_IsThePluralOfTheSingleField() {
+        Assert.Equal("solverTypes", Tags.ListName("solverType"));
+        Assert.Equal("complexityClasses", Tags.ListName("complexityClass"));
     }
 
     // ── Serialization ─────────────────────────────────────────────────────────
@@ -68,6 +107,11 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         public string name { get; init; } = "";
         public SolverType solverType { get; init; }
         public ProblemVariant problemVariant { get; init; }
+        public int after { get; init; }
+    }
+
+    private sealed class Classed {
+        public ComplexityClass complexityClass { get; init; }
         public int after { get; init; }
     }
 
@@ -84,6 +128,20 @@ public class Tags_Tests : IClassFixture<AppFactory> {
 
         Assert.Equal(
             """{"name":"x","solverType":"Heuristic","solverTypes":["Heuristic","Stochastic"],"problemVariants":["Decision","Optimization"],"after":1}""",
+            json);
+    }
+
+    // A problem in two classes (Redux#1109): the single field Redux_GUI reads stays the P/NP class, and the
+    // list holds both.
+    [Fact]
+    public void Json_TwoComplexityClassesWriteTheFirstAsTheSingleFieldAndBothAsComplexityClasses() {
+        var json = JsonSerializer.Serialize(new Classed {
+            complexityClass = ComplexityClass.APXComplete | ComplexityClass.NPHard,
+            after = 1,
+        }, WithLists);
+
+        Assert.Equal(
+            """{"complexityClass":"NPHard","complexityClasses":["NPHard","APXComplete"],"after":1}""",
             json);
     }
 
@@ -110,15 +168,19 @@ public class Tags_Tests : IClassFixture<AppFactory> {
 
     // ── Live endpoints ────────────────────────────────────────────────────────
 
-    private static readonly string[] SingleFields = { "problemType", "solverType", "reductionType", "visualizationType" };
-
     private static readonly Dictionary<string, Type> EnumOf = new() {
         ["problemType"] = typeof(ProblemType),
         ["problemVariant"] = typeof(ProblemVariant),
+        ["complexityClass"] = typeof(ComplexityClass),
         ["solverType"] = typeof(SolverType),
         ["reductionType"] = typeof(ReductionType),
         ["visualizationType"] = typeof(VisualizationType),
     };
+
+    // The order a list must follow: each member's [Display(Order)] where the enum gives one (ComplexityClass does), otherwise
+    // its value. Read from the attributes here rather than through Tags, so the check stays independent of the code it checks.
+    private static List<string> EnumOrder(Type type) =>
+        Enum.GetNames(type).OrderBy(n => type.GetField(n)!.GetCustomAttribute<DisplayAttribute>()?.GetOrder() ?? int.MaxValue).ToList();
 
     // Every object in the tree that carries a tag: its single field (if any) is one name with no comma, has the
     // list beside it and equals the list's first entry, and the list is non-empty, known names, strictly in enum order.
@@ -136,24 +198,37 @@ public class Tags_Tests : IClassFixture<AppFactory> {
                 failures.Add($"{path}.{single} = \"{singleValue.GetString()}\" contains a comma.");
             if (single == "problemVariant" && hasSingle)
                 failures.Add($"{path} has a single problemVariant field; it is written only as problemVariants.");
-            if (!element.TryGetProperty(single + "s", out var list)) {
-                if (hasSingle) failures.Add($"{path}.{single} has no {single}s list beside it.");
+            if (!element.TryGetProperty(Tags.ListName(single), out var list)) {
+                if (hasSingle) failures.Add($"{path}.{single} has no {Tags.ListName(single)} list beside it.");
                 continue;
             }
 
             checkedLists++;
             var names = list.EnumerateArray().Select(n => n.GetString()!).ToList();
-            var order = Enum.GetNames(type).ToList();
+            var order = EnumOrder(type);
             if (names.Count == 0 || names.Any(n => !order.Contains(n)))
-                failures.Add($"{path}.{single}s = [{string.Join(", ", names)}] is empty or has an unknown name.");
+                failures.Add($"{path}.{Tags.ListName(single)} = [{string.Join(", ", names)}] is empty or has an unknown name.");
             else if (!names.Zip(names.Skip(1)).All(p => order.IndexOf(p.First) < order.IndexOf(p.Second)))
-                failures.Add($"{path}.{single}s = [{string.Join(", ", names)}] is not in enum order.");
+                failures.Add($"{path}.{Tags.ListName(single)} = [{string.Join(", ", names)}] is not in enum order.");
             if (hasSingle && names.Count > 0 && singleValue.GetString() != names[0])
-                failures.Add($"{path}.{single} = \"{singleValue.GetString()}\" but {single}s starts with \"{names[0]}\".");
+                failures.Add($"{path}.{single} = \"{singleValue.GetString()}\" but {Tags.ListName(single)} starts with \"{names[0]}\".");
         }
 
         foreach (var property in element.EnumerateObject())
             CheckTags(property.Value, $"{path}.{property.Name}", failures, ref checkedLists);
+    }
+
+    // PComplete has the higher bit but the earlier display order, so this list is right as written and wrong reversed.
+    [Fact]
+    public void CheckTags_FollowsDisplayOrderNotBitOrder() {
+        AssertTags(JsonSerializer.SerializeToElement(
+            new Classed { complexityClass = ComplexityClass.PComplete | ComplexityClass.BQP }, WithLists), "PComplete | BQP");
+
+        var failures = new List<string>();
+        int checkedLists = 0;
+        CheckTags(JsonDocument.Parse("""{"complexityClass":"BQP","complexityClasses":["BQP","PComplete"]}""").RootElement,
+            "", failures, ref checkedLists);
+        Assert.Contains("not in enum order", Assert.Single(failures));
     }
 
     private async Task<JsonDocument> GetJson(string url) {
@@ -303,6 +378,9 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.DoesNotContain(SolverTypeCatalog.SolverTypeByClassName.Value.Values, v => v.Contains(','));
         Assert.DoesNotContain(ReductionTypeCatalog.ReductionTypeByClassName.Value.Values, v => v.Contains(','));
         Assert.DoesNotContain(VisualizationTypeCatalog.ByClassName.Value.Values, v => v.Contains(','));
+        Assert.DoesNotContain(ComplexityClassCatalog.ByClassName.Value.Values, v => v.Contains(','));
+        Assert.All(ComplexityClassCatalog.AllByClassName.Value,
+            kv => Assert.Equal(kv.Value[0], ComplexityClassCatalog.ByClassName.Value[kv.Key]));
     }
 
     // #1011: a top-down dynamic program declares both DynamicProgramming and Memoization, and the API lists both.

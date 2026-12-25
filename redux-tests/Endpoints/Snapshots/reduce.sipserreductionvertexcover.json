@@ -164,6 +164,9 @@
     "instanceFormat": "Format: {((N,E),K) | N is set, E subset N unorderedcross N, K is int} Example: (({1,2,3,4,5,6},{{4,1},{1,2},{4,3},{3,2},{2,4},{5,2},{3,5},{5,4},{3,6},{6,4},{1,6}}),4)",
     "certificateFormat": "Format: {K | K is set} Example: {2,3,4,5}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
@@ -268,6 +271,9 @@
     "instanceFormat": "Graph and target cover size, shaped as ((nodes, edges), k). Nodes are a brace-delimited comma-separated list {n1,n2,...}; edges are a brace-delimited list of undirected pairs {{n1,n2},{n2,n3},...} drawn from the node set; k is the required vertex-cover size. Example: (({a,b,c,d},{{a,b},{a,c},{a,d}}),1)",
     "certificateFormat": "Comma-separated node names, optionally wrapped in braces. Must name nodes from the instance\u0027s node set such that every edge has at least one endpoint in the set (a vertex cover). Example: {a}",
     "complexityClass": "NPComplete",
+    "complexityClasses": [
+      "NPComplete"
+    ],
     "problemType": "GraphTheory",
     "problemTypes": [
       "GraphTheory"
