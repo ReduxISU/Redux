@@ -11,10 +11,10 @@ class CLIQUE : IGraphProblem<CliqueBruteForce, CliqueVerifier, CliqueDefaultVisu
     // --- Fields ---
     public string problemName { get; } = "Clique";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Clique";
-    public string formalDefinition { get; } = "Clique = {<G, k> | G is an graph that has a set of k mutually adjacent nodes}";
-    public string problemDefinition { get; } = "A clique is the problem of uncovering a subset of vertices in an undirected graph G = (V, E) such that every two distinct vertices are adjacent";
-    public string inputDescription { get; } = "G, a graph, and k, the size of clique to find";
-    public string outputDescription { get; } = "True or False, whether G contains a clique of size k";
+    public string formalDefinition { get; } = "Clique = {<G, k> | G is a graph that has a set of at least k mutually adjacent nodes}";
+    public string problemDefinition { get; } = "The Clique problem asks whether an undirected graph G has a set of at least k nodes in which every two nodes are joined by an edge.";
+    public string inputDescription { get; } = "G, a graph, and k, the clique size to look for";
+    public string outputDescription { get; } = "True or False, whether G contains a clique of at least k nodes";
     public string source { get; } = "Karp, Richard M. Reducibility among combinatorial problems. Complexity of computer computations. Springer, Boston, MA, 1972. 85-103.";
     // Virtual so subclasses can report their own file.
     public virtual string sourceFile { get; } = SourceFile.Path();
@@ -24,7 +24,7 @@ class CLIQUE : IGraphProblem<CliqueBruteForce, CliqueVerifier, CliqueDefaultVisu
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } = $"Format: {InstanceGrammar} Example: {_defaultInstance}";
     public string certificateFormat { get; } =
-        $"Format: {CliqueVerifier.CertificateGrammar} Example: {CliqueVerifier.CertificateExample}";
+        $"Format: {CliqueVerifier.CertificateGrammar} (C lists exactly K nodes; a larger clique always contains one of size K) Example: {CliqueVerifier.CertificateExample}";
     public string instance { get; set; } = string.Empty;
     public string wikiName { get; } = "";
     private List<string> _nodes = new List<string>();

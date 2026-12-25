@@ -13,7 +13,7 @@ class STEINERTREE : IGraphProblem<SteinerTreeBruteForce, SteinerTreeVerifier, St
     public string problemName { get; } = "Steiner Tree";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Steiner_tree_problem";
     public string formalDefinition { get; } = "Steiner = {<G,R,k> | G has a subtree with at most k edges containing the set of nodes in R}";
-    public string problemDefinition { get; } = "Steiner tree problem in graphs requires a tree with the fewest edges that contains all terminals";
+    public string problemDefinition { get; } = "Given a graph G, a set R of its nodes called terminals, and a number k, the Steiner tree problem asks whether G has a tree with at most k edges that contains every terminal.";
     public string inputDescription { get; } = "G, a graph, R, a set of terminal nodes, and k, a bound on the number of edges";
     public string outputDescription { get; } = "True or False, whether G has a tree with at most k edges containing every node in R";
     public string source { get; } = "Karp, Richard M. Reducibility among combinatorial problems. Complexity of computer computations. Springer, Boston, MA, 1972. 85-103.";
