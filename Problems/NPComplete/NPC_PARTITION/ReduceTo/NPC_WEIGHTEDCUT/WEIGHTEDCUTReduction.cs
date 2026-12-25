@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using API.Interfaces;
+using API.Problems.NPComplete.NPC_PARTITION.Verifiers;
 using API.Problems.NPComplete.NPC_WEIGHTEDCUT;
 
 namespace API.Problems.NPComplete.NPC_PARTITION.ReduceTo.NPC_WEIGHTEDCUT;
@@ -125,36 +126,16 @@ class WEIGHTEDCUTReduction : IReduction<PARTITION, WEIGHTEDCUT> {
 
     /// <summary>
     /// Maps a Partition answer to a Weighted Cut answer (#740): node i is the i-th number of S, so the cut between the two
-    /// sides is every edge {i,j} whose numbers are on different sides, with its weight. The two sides must hold every number
-    /// of S once; anything else is a 400.
+    /// sides is every edge {i,j} whose numbers are on different sides, with its weight. Partition's verifier reads and checks
+    /// the answer, so what counts as one is decided there alone: anything it does not accept, sides with different sums
+    /// included, is a 400, since the cut would not weigh K.
     /// </summary>
     public string mapSolutions(string reductionFromSolution) {
-        List<List<string>> sides;
-        try {
-            SPADE.UtilCollection pair;
-            try {
-                pair = new SPADE.UtilCollection(reductionFromSolution);
-                pair.assertCount(2);
-            } catch {
-                pair = new SPADE.UtilCollection("(" + reductionFromSolution + ")");
-                pair.assertCount(2);
-            }
-            sides = pair.ToList().Select(group => group.ToList().Select(x => x.ToString()).ToList()).ToList();
-        } catch (Exception ex) when (ParseGuard.IsCertificateParseFailure(ex)) {
-            throw new ReductionInputException(this, reductionFromSolution, reductionFrom.certificateFormat, $"'{reductionFromSolution}' is not two sides like (1,7),(8)", ex);
-        }
-        var side = new int?[reductionFrom.S.Count];
-        for (int s = 0; s < 2; s++) {
-            foreach (string number in sides[s]) {
-                int i = Enumerable.Range(0, reductionFrom.S.Count).FirstOrDefault(k => reductionFrom.S[k] == number && side[k] == null, -1);
-                if (i < 0)
-                    throw new ReductionInputException(this, reductionFromSolution, reductionFrom.certificateFormat, $"'{number}' is not a number of S, or is on the sides twice");
-                side[i] = s;
-            }
-        }
-        int missing = Array.IndexOf(side, null);
-        if (missing >= 0)
-            throw new ReductionInputException(this, reductionFromSolution, reductionFrom.certificateFormat, $"'{reductionFromSolution}' leaves out the number {reductionFrom.S[missing]}");
+        int[]? side = reductionFrom.defaultVerifier.verify(reductionFrom, reductionFromSolution)
+            ? PartitionVerifier.SidesByPosition(reductionFrom, reductionFromSolution) : null;
+        if (side == null)
+            throw new ReductionInputException(this, reductionFromSolution, reductionFrom.certificateFormat,
+                $"'{reductionFromSolution}' is not a split of S into two sides like (1,7),(8) that hold every number of S once and have equal sums");
         var cut = reductionTo.edges.Where(e => side[int.Parse(e.source) - 1] != side[int.Parse(e.destination) - 1])
             .Select(e => $"({{{e.source},{e.destination}}},{e.weight})");
         return "{" + string.Join(",", cut) + "}";

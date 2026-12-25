@@ -31,6 +31,7 @@ public class PartitionToWeightedCut_Tests : IClassFixture<AppFactory> {
     [Theory]
     [InlineData("{1,2,3}", "(3),(1,2)", "{({1,3},3),({2,3},6)}")]
     [InlineData("{4,5,6,7}", "{(4,7),(5,6)}", "{({1,2},20),({1,3},24),({2,4},35),({3,4},42)}")]
+    [InlineData("{4,5,6,7}", "(4,07),(5,6)", "{({1,2},20),({1,3},24),({2,4},35),({3,4},42)}")] // 07 is 7, as Partition's verifier reads it
     [InlineData("{30000,20000,10000}", "(30000),(20000,10000)", "{({1,2},600000000),({1,3},300000000)}")]
     public void CorrectPartitionAnswer_MapsToACorrectWeightedCutAnswer(string instance, string answer, string expected) {
         var red = new WEIGHTEDCUTReduction(instance);
@@ -86,7 +87,10 @@ public class PartitionToWeightedCut_Tests : IClassFixture<AppFactory> {
     [InlineData("(1,2),(3,3)")]
     [InlineData("(1,2),(9)")]
     [InlineData("nonsense")]
-    public async Task PartitionAnswerThatIsNotASplitOfS_Is400(string answer) {
+    [InlineData("(1),(2,3)")]     // every number once, but the sides add up to 1 and 5
+    [InlineData("{(1),(2,3)}")]
+    [InlineData("(),(1,2,3)")]
+    public async Task PartitionAnswerThatIsNotAnEvenSplitOfS_Is400(string answer) {
         var (status, body) = await Post("mapSolution?reduction=weightedcutreduction&solution=" + Uri.EscapeDataString(answer), "{1,2,3}");
         Assert.True(status == HttpStatusCode.BadRequest, body);
     }
