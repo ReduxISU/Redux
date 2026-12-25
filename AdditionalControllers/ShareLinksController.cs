@@ -37,7 +37,7 @@ public class ShareLinksController : ControllerBase {
     /// </summary>
     /// <response code="201">The link was made (or found again): <c>{"id", "createdAt", "expiresAt"}</c>, with a <c>Location</c> of <c>/ShareLinks/{id}</c>.</response>
     /// <response code="400"><c>share_invalid</c>: the body is not valid JSON, <c>view</c> is not an object, it has no <c>problem</c> name, it names a problem, solver, verifier or reduction this server doesn't have (see <see cref="ShortLinkNames"/>), or it has a number too large to save.</response>
-    /// <response code="413"><c>share_too_large</c>: the body is bigger than <c>ShortLinks:MaxViewBytes</c> (1 MiB by default).</response>
+    /// <response code="413"><c>share_too_large</c>: the body is bigger than <c>ShortLinks:MaxViewBytes</c> (1 MiB by default). Past <c>ComputeLimits:MaxRequestBodyBytes</c>, which caps every request first, it is <c>request_too_large</c>.</response>
     /// <response code="429"><c>share_rate_limited</c>: this address made too many links this hour; see the <c>Retry-After</c> header.</response>
     /// <response code="503"><c>short_links_unavailable</c>: no link database is set up, or it could not be reached.</response>
     [HttpPost]
