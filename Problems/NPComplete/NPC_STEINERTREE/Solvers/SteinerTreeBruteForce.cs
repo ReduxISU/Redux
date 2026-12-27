@@ -35,9 +35,9 @@ class SteinerTreeBruteForce : ISolver<STEINERTREE, EdgeSet> {
 
     }
 
-    // Moves combination to the next combination of its size from 0..size-1, in lexicographic order. Returns false,
-    // leaving it unchanged, when it is already the last one (an empty combination has no next one).
-    private bool nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
@@ -114,7 +114,7 @@ class SteinerTreeBruteForce : ISolver<STEINERTREE, EdgeSet> {
                 else
                     steps.Reject((combination, unreached),
                         $"Try edges {string.Join(", ", combination.Select(c => GraphSubsetFrames.EdgeId(steiner.edges[c].Key, steiner.edges[c].Value)))}: the edges form more than one piece.");
-            } while (nextComb(combination, steiner.edges.Count));
+            } while (NextCombination(combination, steiner.edges.Count));
 
         }
         steps.Done(new EdgeSet([]), false, $"Checked {tried} candidate edge sets. None of them connects every terminal using at most {steiner.K} edges.");

@@ -1,7 +1,6 @@
 ﻿using API.Interfaces;
 using API.Interfaces.Graphs.GraphParser;
 using API.Interfaces.Graphs;
-using System.Numerics;
 using API.Interfaces.Steps;
 using API.Problems.NPComplete.NPC_NODESET.Visualizations;
 
@@ -32,14 +31,6 @@ class NodeSetBruteForce : ISolver<NODESET, NodeSet> {
     public NodeSetBruteForce() {
 
     }
-    // BigInteger, not long: 21! no longer fits in a long, and an overflowed count skipped every combination.
-    private BigInteger factorial(BigInteger x) {
-        BigInteger y = 1;
-        for (BigInteger i = 1; i <= x; i++) {
-            y *= i;
-        }
-        return y;
-    }
     //Function below turns index list into certificate
     private string indexListToCertificate(List<int> indecies, List<string> nodes) {
         string certificate = "";
@@ -50,18 +41,19 @@ class NodeSetBruteForce : ISolver<NODESET, NodeSet> {
         return "{" + certificate + "}";
     }
 
-    // helper function to go through possible combinations
-    private List<int> nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
                 for (int j = i + 1; j < combination.Count; j++) {
                     combination[j] = combination[j - 1] + 1;
                 }
-                return combination;
+                return true;
             }
         }
-        return combination;
+        return false;
     }
     // How the steps show a candidate: the indices of the nodes it removes.
     private static RunSteps<List<int>, NodeSet> NewSteps(StepRecorder<NodeSet> rec, List<string> nodes) => new(rec,
@@ -92,9 +84,9 @@ class NodeSetBruteForce : ISolver<NODESET, NodeSet> {
             for (int j = 0; j <= i; j++) {
                 combination.Add(j);
             }
-            BigInteger reps = factorial(nodeSet.nodes.Count) / (factorial(i + 1) * factorial(nodeSet.nodes.Count - i - 1));
-            for (BigInteger k = 0; k < reps; k++) {
-                if (timerHasExpired) return SolveRun.TimedOutAnswer;
+            if (i + 1 > nodeSet.nodes.Count) break; // no set has more nodes than the graph
+            do {
+                if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
                 string certificate = indexListToCertificate(combination, nodeSet.nodes);
                 tried++;
                 if (nodeSet.defaultVerifier.verify(nodeSet, certificate)) {
@@ -104,9 +96,7 @@ class NodeSetBruteForce : ISolver<NODESET, NodeSet> {
                     return certificate;
                 }
                 steps.Reject(combination, $"Try removing {certificate}: the cycle {cycle!([], combination.Select(c => nodeSet.nodes[c]))} is still there.");
-                combination = nextComb(combination, nodeSet.nodes.Count);
-
-            }
+            } while (NextCombination(combination, nodeSet.nodes.Count));
         }
         // Removing nothing failed above, and so did every set of 1 to K nodes.
         steps.Done(new NodeSet([]), false,

@@ -22,7 +22,7 @@ class IndependentSetBruteForce : ISolver<INDEPENDENTSET, NodeSet> {
     public SolverType solverType { get; } = SolverType.BruteForce;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
     // Declared, not derived. Enumerates all C(n,K) size-K node combinations (worst case
-    // Theta(2^n) at K ~ n/2 via nextComb); each candidate costs O(K^2 * m) to verify
+    // Theta(2^n) at K ~ n/2 via NextCombination); each candidate costs O(K^2 * m) to verify
     // (IndependentSetVerifier checks every pair in the K-set against the edge list).
     // Written with the K bound, so the Big-O precheck (#843) does not refuse a small K for what a large K costs.
     public MathematicalFunction timeComplexity { get; } = new("C(|N|, K) * K^2 * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges, K = independent-set size");
@@ -30,13 +30,6 @@ class IndependentSetBruteForce : ISolver<INDEPENDENTSET, NodeSet> {
     // --- Methods Including Constructors ---
     public IndependentSetBruteForce() {
 
-    }
-    private long factorial(long x) {
-        long y = 1;
-        for (long i = 1; i <= x; i++) {
-            y *= i;
-        }
-        return y;
     }
     private string indexListToCertificate(List<int> indecies, List<string> nodes) {
         string certificate = "";
@@ -46,17 +39,19 @@ class IndependentSetBruteForce : ISolver<INDEPENDENTSET, NodeSet> {
         certificate = certificate.TrimEnd(',');
         return "{" + certificate + "}";
     }
-    private List<int> nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
                 for (int j = i + 1; j < combination.Count; j++) {
                     combination[j] = combination[j - 1] + 1;
                 }
-                return combination;
+                return true;
             }
         }
-        return combination;
+        return false;
     }
     // How the steps show a candidate: the indices of the nodes it picks.
     private static RunSteps<List<int>, NodeSet> NewSteps(StepRecorder<NodeSet> rec, List<string> nodes) => new(rec,
@@ -73,9 +68,9 @@ class IndependentSetBruteForce : ISolver<INDEPENDENTSET, NodeSet> {
         for (int i = 0; i < independentSet.K; i++) {
             combination.Add(i);
         }
-        long reps = factorial(independentSet.nodes.Count) / (factorial(independentSet.K) * factorial(independentSet.nodes.Count - independentSet.K));
-        int tried = 0;
-        for (int i = 0; i < reps; i++) {
+        long tried = 0;
+        // No set of K nodes exists when K is more than the graph has, so there is nothing to try.
+        if (independentSet.K <= independentSet.nodes.Count) do {
             if (timerHasExpired) return SolveRun.TimedOutAnswer;
             string certificate = indexListToCertificate(combination, independentSet.nodes);
             tried++;
@@ -88,9 +83,7 @@ class IndependentSetBruteForce : ISolver<INDEPENDENTSET, NodeSet> {
             // The verifier only says no, so the joined pair is looked up for a kept step.
             steps.Reject(combination,
                 $"Try {Words.Braces(combination.Select(c => independentSet.nodes[c]))}: {Why(SubsetRule.IndependentSet, independentSet.nodes, independentSet.edges, combination.Select(c => independentSet.nodes[c]))}.");
-            combination = nextComb(combination, independentSet.nodes.Count);
-
-        }
+        } while (NextCombination(combination, independentSet.nodes.Count));
         steps.Done(new NodeSet([]), false, $"Checked all {tried} sets of {independentSet.K} nodes. None is independent.");
         return "{}";
     }

@@ -35,6 +35,8 @@ Create your own fork of the project (<https://github.com/ReduxISU/Redux>), then 
 ### 2. Create a branch
 Start from the newest `CSharpAPI` branch (the main branch; there is no `develop` branch) and use a descriptive branch name, for example `add-reduction-subsetsum-to-partition` or `fix-clique-verifier-parsing`.
 
+**Working on the new visualization system** (a picture type, or solver steps that play on one)? Start from `review/newVizSystem` instead, and open your PR against it. See [Getting started with the new pictures](Documentation/Visualizations/GETTING-STARTED.md).
+
 ### 3. Make your changes
 - Keep changes focused and minimal
 - Follow existing code style and conventions (formatting is enforced automatically, see below)
@@ -55,7 +57,7 @@ dotnet test Redux.slnx -c Release --filter "Category=Performance"
 - Add tests for any solver, verifier, visualization or reduction you add. A problem class on its own doesn't need tests of its own. Details and what to do when a check fails: [building-and-testing guide](Documentation/guides/building-and-testing.md) and [troubleshooting](Documentation/guides/troubleshooting.md).
 
 ### 5. Submit a Pull Request (PR)
-Open the PR against the `CSharpAPI` branch of `ReduxISU/Redux`. Include:
+Open the PR against the `CSharpAPI` branch of `ReduxISU/Redux` (`review/newVizSystem` for the new visualization system). Include:
 - A clear description of what you changed
 - Why the change is needed
 - Any relevant screenshots or logs (if applicable)

@@ -304,4 +304,12 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.DoesNotContain(ReductionTypeCatalog.ReductionTypeByClassName.Value.Values, v => v.Contains(','));
         Assert.DoesNotContain(VisualizationTypeCatalog.ByClassName.Value.Values, v => v.Contains(','));
     }
+
+    // #1011: a top-down dynamic program declares both DynamicProgramming and Memoization, and the API lists both.
+    [Fact]
+    public void ChangeMakingMemo_IsDynamicProgrammingAndMemoization() {
+        Assert.Equal(new[] { "DynamicProgramming", "Memoization" }, SolverTypeCatalog.SolverTypesByClassName.Value["ChangeMakingMemo"]);
+        Assert.Equal("DynamicProgramming", SolverTypeCatalog.SolverTypeByClassName.Value["ChangeMakingMemo"]);
+        Assert.Equal(new[] { "DynamicProgramming" }, SolverTypeCatalog.SolverTypesByClassName.Value["ChangeMakingDP"]);
+    }
 }
