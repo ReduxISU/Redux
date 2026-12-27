@@ -30,7 +30,7 @@ class KNAPSACK : IProblem<KnapsackBruteForce, KnapsackVerifier, DummyVisualizati
     public string instance { get; set; } = string.Empty;
 
 
-    public const string InstanceGrammar = "{(i, w, v) | i subset int cross int, w is int, v is int}";
+    public const string InstanceGrammar = "{(i, w, v) | i is multiset, i subset int cross int, w is int, v is int}";
     private static readonly string _defaultInstance = "({(10,60),(20,100),(30,120)},50,220)";
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } =
@@ -41,6 +41,11 @@ class KNAPSACK : IProblem<KnapsackBruteForce, KnapsackVerifier, DummyVisualizati
 
     public string wikiName { get; } = "Knapsack";
 
+    /// <summary>
+    /// Every item, as a (weight, value) pair, in the order written and with repeats kept (#628): an ordered collection, so two
+    /// identical items are two entries. Built with <c>new UtilCollection(List&lt;UtilCollection&gt;)</c>, never as a SPADE set,
+    /// which would keep one copy.
+    /// </summary>
     public UtilCollection items { get; set; }
 
     private int _W = 0;
@@ -82,7 +87,8 @@ class KNAPSACK : IProblem<KnapsackBruteForce, KnapsackVerifier, DummyVisualizati
         instance = HWVInput;
         StringParser parser = new(InstanceGrammar);
         parser.parse(HWVInput);
-        items = parser["i"];
+        // The items are a multiset (#628): two identical items stay two items, in the order written.
+        items = new UtilCollection(parser["i"].ToList());
         W = int.Parse(parser["w"].ToString());
         V = int.Parse(parser["v"].ToString());
     }
