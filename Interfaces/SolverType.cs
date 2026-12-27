@@ -71,5 +71,12 @@ public enum SolverType {
     Stochastic = 1 << 12,
     /// <summary>See its <c>[Display]</c> description.</summary>
     [Display(Description = "Solves a hard problem exactly in time that is polynomial in the input size and exponential only in some small parameter of the input, such as the size of the answer.")]
-    Parameterized = 1 << 13
+    Parameterized = 1 << 13,
+    /// <summary>
+    /// A top-down way of solving overlapping subproblems (#1011): no table order has to be designed, since the
+    /// recursion visits only the subproblems it needs. A memoized dynamic program declares both this and
+    /// <see cref="DynamicProgramming"/>; memoization also combines with other strategies, such as <see cref="Backtracking"/>.
+    /// </summary>
+    [Display(Description = "Solves the problem recursively, and remembers the answer to each smaller subproblem the first time it is worked out, so no subproblem is solved twice.")]
+    Memoization = 1 << 14
 }

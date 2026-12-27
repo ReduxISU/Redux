@@ -1,4 +1,5 @@
 using API.Interfaces;
+using API.Problems.NPHard.NPH_WEIGHTEDMAXSAT;
 using API.Problems.NPHard.NPH_WEIGHTEDMAXSAT.Solvers;
 using API.Problems.NPHard.NPH_WEIGHTEDMAXSAT.Verifiers;
 
@@ -17,6 +18,8 @@ class WeightedMax3SatOptimalityVerifier : IVerifier<WEIGHTEDMAX3SAT> {
     public WeightedMax3SatOptimalityVerifier() { }
 
     public bool verify(WEIGHTEDMAX3SAT problem, string certificateText) {
+        // First, so an instance too big to check is refused before any time goes into its certificate (#983).
+        WeightedMaxSatExactSearchLimit.ThrowIfExceeded(problem.weightedMaxSat.variables.Count, problem.problemName);
         if (!new WeightedMax3SatSolutionVerifier().verify(problem, certificateText)) return false;
         var parsed = WeightedMaxSatSolutionVerifier.ParseCertificate(problem.weightedMaxSat, certificateText);
         return WeightedMaxSatBruteForceSolver.Optimize(
