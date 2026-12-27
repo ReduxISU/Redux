@@ -6,6 +6,7 @@ This guide is for contributors who want a Redux problem to draw a picture, and f
 - To see what each picture type looks like and what it needs, read [PICTURE-TYPES.md](PICTURE-TYPES.md).
 - To port the mockups into the frontends, or to see what the backend has and what is still planned, read [README.md](README.md).
 - To write a visualization by hand that uses none of the picture types, read §8.
+- Two pages in [`guides/`](../guides/README.md) go further than this one: [adding-a-solver.md, step 5](../guides/adding-a-solver.md#step-5-optional-record-steps-for-the-visualizations) has the full rules for recording steps, and [adding-a-visualization.md](../guides/adding-a-visualization.md) (nearly the same name, but a different page) has the fields of each picture type and [what to do when a picture looks wrong](../guides/adding-a-visualization.md#10-when-a-picture-looks-wrong).
 
 > **Status.** The names below are the real ones on the integration branch. They reach `CSharpAPI` in small PRs (tracker #655): typed steps are merged (#734); most picture types, the Reduction View and the time limit are still in review or waiting. Until then, branch from `review/newVizSystem` and open your pull request against it, not `CSharpAPI`.
 
@@ -64,7 +65,7 @@ Some marks are **annotations, not states**: the ×2 badge for "covered twice", o
 | Which picture type the problem uses (the interface you implement) | The payload, with ids and a deterministic layout hint |
 | `Describe`: how the problem's fields fill the spec | Every state, from the steps, the rule and the verifier |
 | `StepShape` (only for Bipartite, Nested Set and Layered, whose shape depends on the spec; every other interface declares it) | Matching steps to the picture; a solver with another shape still gets the payload and the solved frame |
-| In a solver: one `rec.…` call per decision, with a caption | Capping long runs, stopping at the time limit, the closing Done |
+| In a solver: one `steps.…` call per decision, with a caption | Capping long runs, stopping at the time limit, the closing Done |
 | Endpoint tests for the JSON | Responsive layout, dark mode, the key, hover and tap (frontends) |
 
 If you find yourself writing `color = "green"` or looping over nodes to highlight them, stop: that belongs in the builder, and the visualization should only be describing the problem.
@@ -83,11 +84,29 @@ Find your problem in the index of [PICTURE-TYPES.md](PICTURE-TYPES.md). If it's 
 - A grid of cells? **Board**.
 - A dynamic program, a constraint matrix or a trace? **Table**.
 
+**Then check that the type can say everything your problem needs.** Open its spec record (`PackingSpec`, `BoardSpec`, …) and match each part of your instance to a field, and your rule to a value of its rule enum. If something has no field, the type doesn't fit yet, even if the picture appears and every test passes: the tests compare the picture with your verifier, not with what a reader would understand from it. Don't pick the nearest rule and leave a field out. These problems look like a fit but aren't yet:
+
+| Problem | Type | What is missing |
+| --- | --- | --- |
+| Maximum-Value 0-1 Knapsack | Packing | There is no value goal V. Under `PackingRule.Knapsack` a missing `AtLeast` becomes 0, so the picture says "Value at least 0" and is always met. Its own rule is a [draft](PICTURE-TYPES.md#draft-maximum-value-0-1-knapsack-and-change-making-1059-1014). |
+| Minesweeper | Board | `BoardGame` has only Sudoku and Queens, and a board is square (`Size` by `Size`). A 1 by 4 minefield is drawn as 4 by 4, and a covered square looks like an empty one. |
+
+Check number sizes too. Packing sizes and values are `int`. If your problem allows larger numbers (`long`), a plain `(int)` cast silently draws wrong amounts; use `checked((int)x)`, which fails instead.
+
 If none fits, open an issue under the tracker (#655) with a sketch before writing code. New picture types are mocked up and approved first ([README.md](README.md) §1). To draw it by hand without a picture type in the meantime, see §8: a handwritten visualization is tagged "Unclassified" and still drawn wherever a frontend can draw it.
 
 ### 4.2 Implement the picture's interface
 
 Each picture type has one interface, `I<Type>Visualization<TProblem>`. Your visualization class keeps its legacy members (`visualize`, `visualizationType`, …) and adds `Describe`: your problem as the picture's spec.
+
+**Which class do you edit?** Look in the problem's `Visualizations/` folder.
+
+- **It has a visualization:** add the interface to that class, as in the Clique example below.
+- **It has none** (the problem shows no picture at all): write a new class. Copy the visualization of a problem that uses the same picture type (for Packing, `KnapsackVisualization.cs`), then change the names, `Describe`, `ParseAnswer` and `visualize`. It needs two things the example below doesn't show:
+  - `[DefaultFor(typeof(YOURPROBLEM))]` above the class, which makes it the problem's default picture. (An older problem declared as `IProblem<Solver, Verifier, Visualization>` names its default in the problem class instead.)
+  - `IOptInVisualization` in its list of interfaces, because Redux_GUI cannot draw the new pictures and must not be offered this one. Redux_Frontend still shows it.
+
+Put your full name in `contributors`; a test refuses initials and codes.
 
 The interface already declares `Type? IVisualization.StepShape`, the answer shape the picture draws. Only the Bipartite, Nested Set and Layered interfaces leave it to you, since their shape depends on the spec (what it picks, or its rule); they make it abstract, so forgetting it is a compile error.
 
@@ -107,7 +126,7 @@ That is the whole change. The Graph builder knows that, for `Clique`, a pair of 
 
 Some interfaces have more members:
 
-- `ParseAnswer(problem, answer)` reads the solver's answer string into the answer shape, for the solved frame. Most have a default; override it when your problem's certificate looks different (Max Cut does).
+- `ParseAnswer(problem, answer)` reads the solver's answer string into the answer shape, for the solved frame. The Graph types have a default for plain answers such as `{a,b,c}`; override it when your certificate looks different (Max Cut does). Packing and Board have no default, so you always write it. Return an empty answer, never an exception, for text that is no answer (`{}` or an empty string).
 - `ITableVisualization<TProblem, TPartial>` asks for `Draw` (one `TableDraft` per step), `Blank` and optionally `Start` and `Solved`, because a table's cells are problem-specific. `Blank` is the instance with nothing worked out: the payload sends it as `blank`, the picture before Run, and a stopped run closes on it. `Start` is the same blank as the run's steps write it, for a trace table whose first row depends on the run (DFA and NFA start in the start state, SSSP and SPSP Dijkstra at the source); null means use `Blank`.
 - `ISearchTreeVisualization<TProblem, TPartial>` only needs `Describe`; the tree comes from the solver's `SolverStep.Tree` patches.
 
@@ -122,12 +141,38 @@ Don't override `BuildFrames`, `ListReadsTypedSteps`, `PictureType` or `DrawsAnsw
 
 ### 4.3 Register it
 
-1. Put the class in the problem's `Visualizations/` folder. Nothing else: the server finds every `IVisualization` class by reflection and ties it to the problem its `IVisualization<TProblem>` names (§8.1 has the details), the visualize endpoint finds the frames hook, and `/info` reports `pictureType` by itself.
+1. Put the class in the problem's `Visualizations/` folder. Nothing else: the server finds every `IVisualization` class by reflection and ties it to the problem its `IVisualization<TProblem>` names (§8.1 has the details), the visualize endpoint finds the frames hook, and `/info` reports `pictureType` by itself. A class that is the problem's first picture also needs `[DefaultFor]` and `IOptInVisualization` (§4.2).
 2. If you added a new **picture type** (rare), add the `VisualizationType` value and the matching entry in `Documentation/visualization-types.json` in the same change; CI compares them. Redux_GUI keeps a vendored copy that needs the same entry.
 
 ### 4.4 Test the JSON
 
-Add your problem to the picture type's endpoint tests in `redux-tests/Endpoints/<Type>Frames_Endpoint_Tests.cs`. They post to `/ProblemProvider/visualize?format=frames` with every solver of the problem and check the payload and frames, and they check that the list format and `/info` are byte-for-byte unchanged against snapshots in `redux-tests/Endpoints/Snapshots/`.
+**First, ask the picture doctor.** It checks one picture and says in plain words what to fix. Name your class:
+
+```sh
+REDUX_DOCTOR=CliqueDefaultVisualization dotnet test redux-tests --filter "FullyQualifiedName~PictureDoctor"
+```
+
+(PowerShell: `$env:REDUX_DOCTOR = "CliqueDefaultVisualization"`, then the same `dotnet test` line.) Until a solver records steps for your picture (§5), it reports that none does. That is expected if you are only partway.
+
+**Then add a test for your problem** to `redux-tests/Endpoints/<Type>Frames_Endpoint_Tests.cs`. The tests already there list their problems by name, so **they pass whether or not your picture works** until you add yours. This is enough to start with; change the four names, the instance and the type:
+
+```csharp
+[Fact]
+public async Task Frames_MyProblem_DrawsItsInstanceAndEndsOnACorrectDone() {
+    var (status, body) = await Visualize("visualization=myproblemvisualization&format=frames&solver=myproblembruteforce", "<the default instance>");
+    Assert.Equal(HttpStatusCode.OK, status);
+    var root = JsonDocument.Parse(body).RootElement;
+    Assert.Equal("Packing", root.GetProperty("type").GetString());
+    var frames = root.GetProperty("frames").EnumerateArray().ToList();
+    Assert.True(frames.Count > 1, "the solver's steps are missing");   // once your solver records steps (§5)
+    Assert.Equal("Done", frames[^1].GetProperty("event").GetString());
+    Assert.True(frames[^1].GetProperty("ok").GetBoolean());
+}
+```
+
+Add checks for what your picture must say: the numbers in the payload, and the pieces marked `Solution` in the last frame.
+
+The tests already in those files go further. They post to `/ProblemProvider/visualize?format=frames` with every solver of the problem and check the payload and frames, and they check that the list format and `/info` are byte-for-byte unchanged against snapshots in `redux-tests/Endpoints/Snapshots/`.
 
 A green build proves nothing about the JSON: `System.Text.Json` with `IncludeFields` leaks public fields and skips default interface members, so always look at the output. The frames viewer (`viewer/`) draws it, which is the quickest way to see it.
 
@@ -159,26 +204,38 @@ enum StepEvent { Try, Accept, Reject, Backtrack, Done }
 
 Implement `ISolver<TProblem, TPartial>` and put the algorithm in `Solve(problem, rec)`. The plain `solve` runs it with `StepRecorder<TPartial>.Off`, so solving costs nothing extra; the visualize endpoint passes a real recorder.
 
+Say once, in `NewSteps`, how your solver's state becomes the partial answer and the focus. After that each step is one line: the event, the state, the caption. This is Clique's brute force, shortened:
+
 ```csharp
 class CliqueBruteForce : ISolver<CLIQUE, NodeSet> {
+    // The solver's state here is a candidate: the indices of the nodes it picks.
+    private static RunSteps<List<int>, NodeSet> NewSteps(StepRecorder<NodeSet> rec, List<string> nodes) => new(rec,
+        partial: combination => new NodeSet(combination.Select(i => nodes[i])),
+        focus: combination => combination.Select(i => nodes[i]).ToArray());
+
     public string solve(CLIQUE clique) => Solve(clique, StepRecorder<NodeSet>.Off);
 
     public string Solve(CLIQUE clique, StepRecorder<NodeSet> rec) {
-        // ... for each candidate set:
+        var steps = NewSteps(rec, clique.nodes);
+        // ... for each candidate set (combination), found being its node names:
+        if (timerHasExpired) return SolveRun.TimedOutAnswer;
         if (clique.defaultVerifier.verify(clique, certificate)) {
-            rec.Accept(() => new NodeSet(Candidate()), () => $"Try {Words.Braces(Candidate())}. Every pair is joined.", Candidate);
-            rec.Done(new NodeSet(Candidate()), true, $"{Words.Braces(Candidate())} is a clique, found after {tried} tries.");
+            steps.Accept(combination, $"Try {Words.Braces(found)}. Every pair is joined.");
+            steps.Done(new NodeSet(found), true, $"{Words.Braces(found)} is a clique, found after {tried} tries.");
             return certificate;
         }
-        rec.Reject(() => new NodeSet(Candidate()), () => $"Try {Words.Braces(Candidate())}: …", Candidate);
+        steps.Reject(combination, $"Try {Words.Braces(found)}: …");
         // ...
-        rec.Done(new NodeSet([]), false, $"Checked all {tried} candidate sets. None is a clique of size {clique.K}.");
+        steps.Done(new NodeSet([]), false, $"Checked all {tried} candidate sets. None is a clique of size {clique.K}.");
         return "{}";
     }
 }
 ```
 
-The partial, caption and (optionally) focus are lambdas, so nothing is built when recording is off or past the cap. When building the focus is costly, check `rec.Enabled` first.
+- **Write every caption as `$"..."`**, even one with no `{holes}`. It is only built for a step that is kept, so solving without steps costs nothing. A plain `"..."` does not compile.
+- **A search that branches** uses `SearchSteps` instead of `RunSteps` if it should also feed the Search Tree picture. [adding-a-solver.md](../guides/adding-a-solver.md#step-5-optional-record-steps-for-the-visualizations) says which to pick, with an example per kind of algorithm.
+- **Keep the solver's `timerHasExpired` checks** as they are.
+- `RunSteps` calls the recorder for you. A few solvers, and the shortened DFA example in §7, call `rec.Try(...)`, `rec.Accept(...)` directly; the steps are the same.
 
 Never write a second copy of the algorithm just to produce steps. If the steps come from a copy, they can drift from what `solve` really does, and the animation lies.
 
@@ -202,6 +259,7 @@ Every picture follows the same rule (#886): `Solution` is the confirmed answer o
 - **Long runs get capped.** The recorder keeps the first 150 decisions (`StepRecorder.DefaultCap`), plus the last Accept past the cap and the Done step. Done's caption gets "(n not shown)".
 - **Long runs get stopped.** The visualize endpoint gives the recorder a time limit (`Visualization:SolveTimeLimitSeconds`, default 10). Past it, the next recorded step throws `StepBudgetExceededException`, and the run comes back stopped. Don't catch it.
 - **Always end with `Done`**, even when no answer exists. Its `ok` and partial must match `solve`'s answer.
+- **Optimization solvers** (find the best, not just any answer): record an `Accept` each time a candidate beats the best so far, and a `Reject` for one that doesn't, saying why. End with `Done`, `ok: true`, and the best one. If the solver only approximates, `ok` is still what the problem's default verifier says about the answer; let the caption say that it may not be the best. In a brute force, the focus is drawn over the "kept so far" color, so give the `Accept` an empty focus (`focus: () => []`) if you want the best so far drawn as `Committed`.
 - **Record the real tie-breaking.** If the C# solver uses a priority queue, the steps follow its order, even when it looks surprising. The animation is there to show what the solver does, not what a textbook does.
 - **Branching solvers** can also pass `SearchNode` patches (`nodeId`, `parentId`, `label`, `SearchNodeState`) through the recorder overloads that take a `tree` lambda. That feeds the Search Tree picture; every other picture ignores it.
 
@@ -219,7 +277,18 @@ The caption is the only text that explains a step. Write it for a student watchi
 
 ### 5.6 Test the replay
 
-There is nothing to write per solver. `redux-tests/Steps/SolverReplay_Tests.cs` finds every typed solver by reflection, runs it on its problem's default instance, and checks that the last step is Done and that its partial matches the answer `solve` returns. If your answer string needs translating into the partial, add a case to `ExpectedFinalPartial` there. Add solver-specific checks to the matching `redux-tests/Steps/<Shape>Solvers_Tests.cs`.
+```sh
+dotnet test redux-tests --filter "FullyQualifiedName~SolverReplay"
+```
+
+`redux-tests/Steps/SolverReplay_Tests.cs` needs no entry for your solver. It finds every typed solver by reflection, runs it on its problem's default instance, and checks that the last step is Done and that its partial matches the answer `solve` returns. If your answer string needs translating into the partial, add a case to `ExpectedFinalPartial` there. Add solver-specific checks to the matching `redux-tests/Steps/<Shape>Solvers_Tests.cs`.
+
+Two other tests do need a change from you, and `SolverReplay` alone won't show it:
+
+- **Classify the solver.** Add its lower-case class name to `Classification` in `redux-tests/Steps/IncrementalSolvers_Tests.cs`: `true` if it implements `IIncrementalSolver` (§5.3), else `false`. `EveryTypedGraphSolver_IsClassified` fails until you do.
+- **The solver's own timeout tests.** A test written before the solver recorded steps may say that a stopped run has none (`Assert.Empty(run.Steps)`). A recorded run that is stopped now ends with one `Done` step whose `ok` is false, so change the test to expect that. The answer must still be `SolveRun.TimedOutAnswer`.
+
+Then run the whole suite once before you open a pull request: `dotnet test redux-tests`.
 
 ### 5.7 Randomized solvers: the seed, and which tries to show
 
@@ -678,11 +747,14 @@ What it takes beyond the class, as the code stands:
 ## 9. Checklist for a pull request
 
 - [ ] The problem uses a picture type from [PICTURE-TYPES.md](PICTURE-TYPES.md), and that type is Approved.
+- [ ] Every part of the instance has a field in the type's spec, and no label in the picture says something the problem doesn't (§4.1). Try an instance that isn't the default one.
+- [ ] A new class for a problem that had no picture has `[DefaultFor(typeof(...))]` and `IOptInVisualization` (§4.2).
 - [ ] The visualization only implements `Describe` (and `ParseAnswer` if needed, and `StepShape` for Bipartite, Nested Set and Layered), explicitly; no colors, coordinates or highlight loops.
 - [ ] Each solver with steps implements `ISolver<T, TPartial>`, records decisions inside the real algorithm, ends with `Done`, and captions every step.
 - [ ] Solvers that build answers piece by piece implement `IIncrementalSolver`, and their focus names only the piece under test.
 - [ ] A randomized solver implements `IRandomizedSolver` (explicitly), draws every choice from `RandomizedSolvers.Generator(seed)`, repeats with the same seed, fits `rec.Cap` itself, and says "gave up", never "unsatisfiable" (§5.7).
-- [ ] `SolverReplay_Tests` passes, and the picture's endpoint tests cover the problem.
+- [ ] The picture doctor finds nothing (§4.4), `SolverReplay_Tests` passes, and you added an endpoint test for the problem.
+- [ ] Each new solver with steps is in `IncrementalSolvers_Tests.Classification` (§5.6).
 - [ ] You looked at the actual JSON from the endpoint (or in the frames viewer), not just the build.
 - [ ] A new frames builder sets `step` on every frame drawn from a step, and leaves it null on frames it adds (`FrameStep_Tests` passes).
 - [ ] The list format and `/info` are unchanged (the snapshot tests pass).

@@ -84,10 +84,17 @@ Open <http://localhost:3000>. Pick any problem that already has a picture (Cliqu
 4. **Test** (from the Redux folder, with the backend stopped or in another terminal):
 
    ```sh
+   REDUX_DOCTOR=CliqueDefaultVisualization dotnet test redux-tests --filter "FullyQualifiedName~PictureDoctor"   # your picture
    dotnet test redux-tests --filter "FullyQualifiedName~PackingFrames"   # your picture type's tests
    dotnet test redux-tests --filter "FullyQualifiedName~SolverReplay"    # every recording solver
    ```
 
+   Put your own visualization class after `REDUX_DOCTOR=` (in PowerShell, set `$env:REDUX_DOCTOR = "..."` on its own line
+   first). The picture doctor says in plain words what is wrong with that picture and where to look.
+
+   Your picture type's tests pass even if your picture is broken, until you add your problem to them (guide §4.4).
+
+   Keep `redux-tests` in every command: the folder has more than one project, so `dotnet test` alone stops with `MSB1011`.
    Replace `PackingFrames` with your picture type (`GraphFrames`, `BoardFrames`, …; the files are in
    `redux-tests/Endpoints/`). Guide §4.4 says how to add your problem to them.
 
@@ -97,6 +104,11 @@ Open <http://localhost:3000>. Pick any problem that already has a picture (Cliqu
 |---|---|
 | Frontend shows real problems but not your change | `.env.local` still points at `redux.isu.edu`, not `localhost:27000` |
 | `dotnet run` says the port is in use | The backend is already running in another terminal |
+| `MSB1011: Specify which project or solution file to use` | Add `redux-tests` after `dotnet test` |
+| Your new picture is not the problem's default, or the tests say it still defaults to an `Unimplemented` one | Mark the class `[DefaultFor(typeof(YOURPROBLEM))]` (guide §4.2) |
+| `GuiSnapshot` tests fail with "is a visualization CSharpAPI did not list" | A new class needs `IOptInVisualization` (guide §4.2) |
+| `EveryTypedGraphSolver_IsClassified` fails | Add your solver to `IncrementalSolvers_Tests.Classification` (guide §5.6) |
+| Every test passes, but a label in the picture makes no sense for your problem | The picture type may not fit it yet (guide §4.1) |
 | Build error naming `StepShape` | Your picture's interface needs its answer shape (guide §4.2) |
 | The run stops with "(n not shown)" | Normal: long runs are capped at 150 steps (guide §5.4) |
 | The picture shows a wrong answer, but tests pass | Tell us: that is a bug worth reporting |

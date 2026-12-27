@@ -4,14 +4,11 @@ A page that calls a running Redux backend with `format=frames` and draws the rea
 
 ## Run it
 
-1. **Start the backend** (the standalone build of `local/viz-integration`). In Git Bash:
+1. **Start the backend**, from the repo root:
 
    ```bash
-   cd /c/Users/mtros/Programming/Redux_local_build
-   ASPNETCORE_URLS=http://localhost:27000 ./API.exe
+   dotnet run --project API.csproj --launch-profile API
    ```
-
-   In PowerShell: `cd C:\Users\mtros\Programming\Redux_local_build; $env:ASPNETCORE_URLS="http://localhost:27000"; .\API.exe`
 
 2. **Start the viewer server** (Node, no dependencies), from the repo root:
 
@@ -28,8 +25,7 @@ Opening `index.html` straight from disk (`file://`) also works: the scripts are 
 The backend has no per-request time limit. It reads `Visualization:SolveTimeLimitSeconds` (default 10) at startup. For a stopped run, start a second backend with a tiny limit and point the page's Backend field at it (or add `&backend=http://localhost:27001` to the URL):
 
 ```bash
-cd /c/Users/mtros/Programming/Redux_local_build
-ASPNETCORE_URLS=http://localhost:27001 Visualization__SolveTimeLimitSeconds=0.02 ./API.exe
+ASPNETCORE_URLS=http://localhost:27001 Visualization__SolveTimeLimitSeconds=0.02 dotnet run --no-launch-profile --project API.csproj
 ```
 
 Use a solver with a long run, for example Graph Coloring with `GraphColoringBruteForce`. A warm backend finishes small default instances inside 0.02 s.

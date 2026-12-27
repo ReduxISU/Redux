@@ -783,7 +783,9 @@ frame:   values: { cellId: text }, pieces: [{ id, r, c, kind: "queen" }], cells 
 
 **N-Queens** shows each queen as it lands. A square ruled out gets a `Rejected` link back to the queen attacking it. A Hints switch shades every attacked square.
 
-**Green only for the confirmed answer (#839, #886).** Squares the solver filled are kept while it works, `ElementHighlight` while a brute force tries a whole board, green only on a Done with `ok: true`, and `Rejected` on a failed Done. Squares, pieces and links are all a board needs, so later grid puzzles (Latin squares, Kakuro) fit the same shape.
+**Green only for the confirmed answer (#839, #886).** Squares the solver filled are kept while it works, `ElementHighlight` while a brute force tries a whole board, green only on a Done with `ok: true`, and `Rejected` on a failed Done. Squares, pieces and links are all a board needs, so later grid puzzles (Latin squares, Kakuro) can use the same shape.
+
+**What it can't draw yet.** Boards are square, and `BoardGame` has only `Sudoku` and `Queens`. A rectangular grid, or a puzzle where a covered square differs from an empty one (Minesweeper), needs a new `BoardGame` value here and in the frontend's renderer first.
 
 ---
 
