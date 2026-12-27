@@ -45,6 +45,7 @@ public class SolverReplay_Tests {
     private static List<List<string>> SetsOf(IProblem problem) => problem switch {
         API.Problems.NPComplete.NPC_SETCOVER.SETCOVER setCover => setCover.subsets,
         API.Problems.NPComplete.NPC_EXACTCOVER.EXACTCOVER exactCover => exactCover.S,
+        API.Problems.NPHard.NPH_MINIMUMSETCOVER.MINIMUMSETCOVER minimumSetCover => minimumSetCover.subsets,
         _ => throw new NotImplementedException($"Add the sets of {problem.GetType().Name} to SolverReplay_Tests.SetsOf."),
     };
 

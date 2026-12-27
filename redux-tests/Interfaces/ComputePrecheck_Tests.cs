@@ -79,7 +79,7 @@ public class ComputePrecheck_Tests {
         "binpacking", "changemaking", "circuitsat", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
         "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "akari", "nqueens", "partition",
         "primefactor",
-        "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
+        "sat", "sat3", "setcover", "minimumsetcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
     };
 
     [Fact]

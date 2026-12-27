@@ -17,3 +17,6 @@ report.md
 Redux.Library/bin/
 Redux.Library/obj/
 nupkgs/
+
+# Coverage files from dotnet test
+TestResults/
