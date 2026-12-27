@@ -73,6 +73,21 @@ public class WeightedMaxCliqueVerifier_Tests {
         }
     }
 
+    // #1033: the shared syntax guard names the certificate, not the instance, in its messages.
+    [Theory]
+    [InlineData("", "certificate is empty")]
+    [InlineData("{a},3", "certificate must be an enclosing ({vertices},totalWeight) tuple")]
+    [InlineData("({a},3)()", "unexpected text after certificate tuple")]
+    public void MalformedCertificates_ErrorMessagesDescribeTheCertificate(string certificate, string detail) {
+        var problem = new WEIGHTEDMAXCLIQUE();
+        IVerifier<WEIGHTEDMAXCLIQUE>[] verifiers = [new WeightedMaxCliqueSolutionVerifier(), new WeightedMaxCliqueOptimalityVerifier()];
+        foreach (var verifier in verifiers) {
+            var error = Assert.Throws<CertificateParseException>(() => verifier.verify(problem, certificate));
+            Assert.Equal(detail, error.Message);
+            Assert.DoesNotContain("instance", error.Message);
+        }
+    }
+
     [Theory]
     [InlineData("(({},{}),())", "({},0)")]
     [InlineData("(({a,b},{}),((a,0),(b,0)))", "({},0)")]
