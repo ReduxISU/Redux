@@ -68,7 +68,8 @@ public class Navigation_Endpoint_Tests : IClassFixture<AppFactory> {
     // This was verified safe pre-merge: the GUI only calls ALL_ProblemsRefactor
     // (redux/index.js:328) and never these three per-class endpoints.
     //
-    // Each endpoint must list exactly the top-level problems that declare that class. The
+    // Each endpoint must list exactly the top-level problems that declare that class, among any
+    // others they declare (a problem may declare several since Redux#1109). The
     // expected set is read from the problems themselves, not kept by hand, so adding a
     // problem needs no edit here (#919). The named misfiled problems below still guard the
     // original risk: membership must follow the declared class, never the folder.
@@ -85,7 +86,7 @@ public class Navigation_Endpoint_Tests : IClassFixture<AppFactory> {
     private static HashSet<string> Declared(ComplexityClass complexityClass) =>
         MetadataReflection.TopLevelClassNames
             .Where(name => MetadataReflection.Instances.TryGetValue(name, out var instance)
-                && instance.complexityClass == complexityClass)
+                && instance.complexityClass.HasFlag(complexityClass))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static void AssertSameMembers(string endpoint, HashSet<string> expected, HashSet<string> actual) {
