@@ -33,6 +33,9 @@ git switch -c my-picture origin/review/newVizSystem
 cd ..
 ```
 
+Working from a fork? Clone your fork instead, add this repository as `upstream` (the
+[setup guide](../guides/setup.md) shows how), run `git fetch upstream`, and start from `upstream/review/newVizSystem`.
+
 Redux_Frontend already draws the new pictures on its `main` branch, which is what you get when you clone it.
 
 **Open your pull request against `review/newVizSystem`.** GitHub suggests `CSharpAPI`, so change the base branch when you
