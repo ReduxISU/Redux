@@ -24,6 +24,7 @@ When something breaks, go to [Troubleshooting](troubleshooting.md).
 | Add a way to check an answer (a verifier) | [adding-a-verifier.md](adding-a-verifier.md) |
 | Add a reduction from one problem to another | [adding-a-reduction.md](adding-a-reduction.md) |
 | Add a visualization (a picture of a problem) | [adding-a-visualization.md](adding-a-visualization.md) |
+| Add a picture in the new visualization system, or steps that play on it | [GETTING-STARTED.md](../Visualizations/GETTING-STARTED.md) |
 
 A brand-new problem usually needs all of these in order: the problem, then a verifier, a solver, and a visualization, then reductions that connect it to other problems.
 

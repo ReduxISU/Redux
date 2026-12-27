@@ -2,11 +2,12 @@
 
 This guide is for contributors who want a Redux problem to draw a picture, and for solvers and reductions that want to animate one. It explains the model, then walks through DFA end to end.
 
+- **New here?** Start with [GETTING-STARTED.md](GETTING-STARTED.md): run the backend and frontend, see a picture, and the edit → check loop.
 - To see what each picture type looks like and what it needs, read [PICTURE-TYPES.md](PICTURE-TYPES.md).
 - To port the mockups into the frontends, or to see what the backend has and what is still planned, read [README.md](README.md).
 - To write a visualization by hand that uses none of the picture types, read §8.
 
-> **Status.** The names below are the real ones on the integration branch. They reach `CSharpAPI` in small PRs (tracker #655): typed steps are merged (#734); most picture types, the Reduction View and the time limit are still in review or waiting. If a name isn't on your base branch yet, check the tracker.
+> **Status.** The names below are the real ones on the integration branch. They reach `CSharpAPI` in small PRs (tracker #655): typed steps are merged (#734); most picture types, the Reduction View and the time limit are still in review or waiting. Until then, branch from `review/newVizSystem` and open your pull request against it, not `CSharpAPI`.
 
 ---
 
@@ -687,6 +688,7 @@ What it takes beyond the class, as the code stands:
 - [ ] The list format and `/info` are unchanged (the snapshot tests pass).
 - [ ] Any new `VisualizationType` value is also in `Documentation/visualization-types.json`.
 - [ ] Problem names and descriptions match what the code does.
+- [ ] The PR targets `review/newVizSystem`.
 - [ ] The rbs report on the PR passes (read the report; the check can be green while it fails).
 
 ## 10. Questions people ask
