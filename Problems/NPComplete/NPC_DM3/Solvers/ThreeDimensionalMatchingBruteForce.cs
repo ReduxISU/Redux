@@ -63,6 +63,8 @@ class ThreeDimensionalMatchingBruteForce : ISolver<DM3> {
         return combination;
     }
     public string solve(DM3 problem) {
+        // A matching takes |X| triples, so fewer than that in M (none, for example) cannot hold one.
+        if (problem.M.Count < problem.X.Count) return "{}";
         List<int> combination = new List<int>();
         for (int i = 0; i < problem.X.Count(); i++) {
             combination.Add(i);
