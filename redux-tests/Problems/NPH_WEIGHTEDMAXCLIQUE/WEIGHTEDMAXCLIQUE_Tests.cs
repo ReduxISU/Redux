@@ -81,6 +81,16 @@ public class WEIGHTEDMAXCLIQUE_Tests {
         Assert.Equal("Weighted Maximum Clique", error.ProblemName);
     }
 
+    // #1033: the shared syntax guard keeps naming the instance when it checks one.
+    [Theory]
+    [InlineData("", "instance is empty")]
+    [InlineData("{a},3", "instance must be an enclosing ((N,E),W) tuple")]
+    [InlineData("(({a},{}),((a,1)))()", "unexpected text after instance tuple")]
+    public void Parser_SyntaxErrorMessagesDescribeTheInstance(string input, string detail) {
+        var error = Assert.Throws<ProblemParseException>(() => new WEIGHTEDMAXCLIQUE(input));
+        Assert.Equal(detail, error.Message);
+    }
+
     [Theory]
     [InlineData("(({a,b},{{a,z}}),((a,1),(b,1)))")]
     [InlineData("(({a,b},{(a,b)}),((a,1),(b,1)))")]
