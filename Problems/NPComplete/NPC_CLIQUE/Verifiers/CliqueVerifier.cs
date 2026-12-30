@@ -5,7 +5,7 @@ namespace API.Problems.NPComplete.NPC_CLIQUE.Verifiers;
 
 class CliqueVerifier : IVerifier<CLIQUE> {
 
-    public const string CertificateGrammar = "{K | K is set}";
+    public const string CertificateGrammar = "{C | C is set}";
     public const string CertificateExample = "{2,3,4,5}";
 
     // --- Fields ---
@@ -41,7 +41,7 @@ class CliqueVerifier : IVerifier<CLIQUE> {
             parser.parse(certificate);
             // Materialize inside the try: SPADE may parse without error and only
             // fail when the result is enumerated or a missing key is accessed.
-            nodeList = parser["K"].ToList().Select(node => node.ToString()).ToList();
+            nodeList = parser["C"].ToList().Select(node => node.ToString()).ToList();
         } catch (Exception ex) {
             throw new CertificateParseException(problem, certificate, ex.Message);
         }
