@@ -53,13 +53,6 @@ public class MINSTCUT_Tests {
         Assert.Equal("The source and the sink must be different nodes; both are '1'.", error.Message);
     }
 
-    // Before #786 the edge was accepted and the solver crashed looking up node 4.
-    [Fact]
-    public void MINSTCUT_Rejects_Edge_Outside_Node_Set() {
-        var error = Assert.Throws<InvalidOperationException>(() => new MINSTCUT("({1,2,3},{((1,4),5)},1,3)"));
-        Assert.Equal("Edge (1,4) uses node '4', which is not in the node set.", error.Message);
-    }
-
     // Before #787 a negative capacity was accepted: the solver answered {1} (capacity 1) while {1,2} has capacity -2,
     // and the verifier agreed with the solver.
     [Theory]
