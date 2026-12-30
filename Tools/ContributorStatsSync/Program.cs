@@ -162,8 +162,7 @@ internal static partial class Program {
                         ["email"] = "",
                         ["education"] = "",
                         ["major"] = "",
-                        ["bio"] = "Auto-detected by the contributor stats sync workflow (#565) -- "
-                            + "bio, education, and major not yet filled in.",
+                        ["bio"] = "",
                         ["githubUsername"] = login,
                         ["reduxStats"] = StatsToNode(default),
                         ["reduxGuiStats"] = StatsToNode(default),
@@ -267,8 +266,7 @@ internal static partial class Program {
                 ["email"] = "",
                 ["education"] = "",
                 ["major"] = "",
-                ["bio"] = "Auto-detected by the contributor stats sync workflow from a contributors list -- "
-                    + "bio, education, and major not yet filled in.",
+                ["bio"] = "",
                 ["githubUsername"] = "",
                 ["reduxStats"] = StatsToNode(default),
                 ["reduxGuiStats"] = StatsToNode(default),
