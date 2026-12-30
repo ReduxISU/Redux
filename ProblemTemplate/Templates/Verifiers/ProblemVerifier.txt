@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_{PROBLEM}.Verifiers;
+namespace {PROBLEM_NAMESPACE}.Verifiers;
 
 // Not finishing this verifier yet? Delete this file. A problem with no [DefaultFor] verifier uses
 // DummyVerifier, which makes the API answer 400 ("no verifier yet"), until someone adds one.

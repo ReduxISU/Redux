@@ -49,7 +49,7 @@ public class ProblemTemplate : ControllerBase {
 
         byte[] zip = ZipFiles(
             new Dictionary<string, string>{
-                {$"NPC_{problemFrom}/ReduceTo/NPC_{problemTo}/{reductionNamePascal}.cs", GenerateReductionTemplate(problemFrom, problemTo, reductionName, System.IO.File.ReadAllText($"{templatePath}/ReduceTo/NPC_PROBLEM/Reduction.txt"))},
+                {$"{ProblemFolder(problemFrom)}/ReduceTo/{ProblemFolder(problemTo)}/{reductionNamePascal}.cs", GenerateReductionTemplate(problemFrom, problemTo, reductionName, System.IO.File.ReadAllText($"{templatePath}/ReduceTo/NPC_PROBLEM/Reduction.txt"))},
             }
         );
 
@@ -67,7 +67,7 @@ public class ProblemTemplate : ControllerBase {
 
         byte[] zip = ZipFiles(
             new Dictionary<string, string>{
-                {$"NPC_{problemName}/Solvers/{solverNamePascal}.cs", GenerateSolverTemplate(problemName, solverName, System.IO.File.ReadAllText($"{templatePath}/Solvers/ProblemSolver.txt"))},
+                {$"{ProblemFolder(problemName)}/Solvers/{solverNamePascal}.cs", GenerateSolverTemplate(problemName, solverName, System.IO.File.ReadAllText($"{templatePath}/Solvers/ProblemSolver.txt"))},
                 {"README.md", System.IO.File.ReadAllText($"{templatePath}/README.md")},
             }
         );
@@ -86,7 +86,7 @@ public class ProblemTemplate : ControllerBase {
 
         byte[] zip = ZipFiles(
             new Dictionary<string, string>{
-                {$"NPC_{problemName}/Verifiers/{verifierNamePascal}.cs", GenerateVerifierTemplate(problemName, verifierName, System.IO.File.ReadAllText($"{templatePath}/Verifiers/ProblemVerifier.txt"))},
+                {$"{ProblemFolder(problemName)}/Verifiers/{verifierNamePascal}.cs", GenerateVerifierTemplate(problemName, verifierName, System.IO.File.ReadAllText($"{templatePath}/Verifiers/ProblemVerifier.txt"))},
                 {"README.md", System.IO.File.ReadAllText($"{templatePath}/README.md")},
             }
         );
@@ -105,13 +105,28 @@ public class ProblemTemplate : ControllerBase {
 
         byte[] zip = ZipFiles(
             new Dictionary<string, string>{
-                {$"NPC_{problemName}/Visualizations/{visualizationNamePascal}.cs", GenerateVisualizationTemplate(problemName, visualizationName, System.IO.File.ReadAllText($"{templatePath}/Visualizations/PROBLEMVisualization.txt"))},
+                {$"{ProblemFolder(problemName)}/Visualizations/{visualizationNamePascal}.cs", GenerateVisualizationTemplate(problemName, visualizationName, System.IO.File.ReadAllText($"{templatePath}/Visualizations/PROBLEMVisualization.txt"))},
                 {"README.md", System.IO.File.ReadAllText($"{templatePath}/README.md")},
             }
         );
 
         return File(zip, "application/force-download", "VisualizationTemplate.zip");
     }
+
+    // The namespace of a problem's own folder, e.g. API.Problems.P.P_DFA. A helper problem nested deeper
+    // (API.Problems.NPComplete.NPC_CLIQUE.Inherited) counts as its parent folder's. A problem Redux doesn't
+    // have yet gets the NP-complete namespace, where new problems start.
+    static string ProblemNamespace(string problemName) {
+        if (ProblemProvider.Problems.TryGetValue(problemName.ToLower(), out var type)) {
+            string[] parts = (type.Namespace ?? "").Split('.');
+            if (parts is ["API", "Problems", _, _, ..])
+                return string.Join('.', parts[..4]);
+        }
+        return $"API.Problems.NPComplete.NPC_{problemName}";
+    }
+
+    // The problem's folder, e.g. P_DFA: the last part of its namespace.
+    static string ProblemFolder(string problemName) => ProblemNamespace(problemName).Split('.')[^1];
 
     static string GenerateProblemTemplate(string problemName, string template) {
         if (string.IsNullOrEmpty(problemName)) {
@@ -143,6 +158,7 @@ public class ProblemTemplate : ControllerBase {
 
         return template
             .Replace("{DEFAULT_FOR}", DefaultForLine(problemName, "solver", isDefault))
+            .Replace("{PROBLEM_NAMESPACE}", ProblemNamespace(problemName))
             .Replace("{PROBLEM}", problemName)
             .Replace("{SOLVER}", solverName)
             .Replace("{SOLVER_PASCAL_CASE}", ToPascalCase(solverName));
@@ -159,6 +175,7 @@ public class ProblemTemplate : ControllerBase {
 
         return template
             .Replace("{DEFAULT_FOR}", DefaultForLine(problemName, "verifier", isDefault))
+            .Replace("{PROBLEM_NAMESPACE}", ProblemNamespace(problemName))
             .Replace("{PROBLEM}", problemName)
             .Replace("{VERIFIER}", verifierName)
             .Replace("{VERIFIER_PASCAL_CASE}", ToPascalCase(className ?? verifierName));
@@ -174,6 +191,7 @@ public class ProblemTemplate : ControllerBase {
 
         return template
             .Replace("{DEFAULT_FOR}", DefaultForLine(problemName, "visualization", isDefault))
+            .Replace("{PROBLEM_NAMESPACE}", ProblemNamespace(problemName))
             .Replace("{PROBLEM}", problemName)
             .Replace("{VISUALIZATION}", visualizationName)
             .Replace("{VISUALIZATION_PASCAL_CASE}", ToPascalCase(visualizationName));
@@ -191,6 +209,9 @@ public class ProblemTemplate : ControllerBase {
         }
 
         return template
+            .Replace("{REDUCE_FROM_NAMESPACE}", ProblemNamespace(problemFrom))
+            .Replace("{REDUCE_TO_NAMESPACE}", ProblemNamespace(problemTo))
+            .Replace("{REDUCE_TO_FOLDER}", ProblemFolder(problemTo))
             .Replace("{REDUCE_FROM}", problemFrom)
             .Replace("{REDUCE_TO}", problemTo)
             .Replace("{REDUCTION_PASCAL_CASE}", ToPascalCase(reductionName))
@@ -222,8 +243,10 @@ public class ProblemTemplate : ControllerBase {
        ).ToArray());
     }
 
+    // These name classes, and a C# class name can't start with a digit, so "3SAT to Sudoku" gets a leading _.
     static string ToPascalCase(string name) {
-        return FirstToUpper(RemoveInvalidIdentifierChars(Regex.Replace(name, " [a-z]", m => m.Value.ToUpper()[1..])));
+        string pascal = FirstToUpper(RemoveInvalidIdentifierChars(Regex.Replace(name, " [a-z]", m => m.Value.ToUpper()[1..])));
+        return pascal.Length > 0 && char.IsDigit(pascal[0]) ? $"_{pascal}" : pascal;
     }
 
     static string ToCamelCase(string name) {
