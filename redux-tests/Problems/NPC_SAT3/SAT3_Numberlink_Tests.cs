@@ -5,9 +5,9 @@ using Xunit;
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_SAT3;
 using API.Problems.NPComplete.NPC_SAT3.Solvers;
-using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAG_NUMBERLINK;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
+using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAGNUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Verifiers;
 
 namespace redux_tests;
 #pragma warning disable CS1591
@@ -17,7 +17,8 @@ namespace redux_tests;
 // What these tests can and cannot show: the reduction output is far too large for the Numberlink solvers in this repository
 // (even the smallest instance has thousands of cells), so "unsatisfiable maps to unsolvable" cannot be checked by running a
 // solver. The yes-direction is checked end to end: a satisfying assignment is mapped to a full Numberlink certificate and
-// accepted by NumberlinkVerifier. The no-direction is covered by the proof document, not by these tests.
+// accepted by NumberlinkVerifier. The no-direction was checked once outside this repository: an independent SAT solver
+// found no solution for the grids of "(x1) & (!x1)" and "(x1 | x2) & (!x1) & (!x2)" (#1126).
 public class SAT3_Numberlink_Tests {
 
     private const string DefaultSat3 = "(x1 | !x2 | x3) & (!x1 | x3 | x1) & (x2 | !x3 | !x1)";
@@ -56,9 +57,9 @@ public class SAT3_Numberlink_Tests {
     [Fact]
     public void Reduction_Default_Constructor_Reduces_The_Default_3SAT_Instance() {
         var reduction = new AdcockSat3Numberlink();
-        Assert.Equal(DefaultSat3, reduction.reductionFrom.instance);
-        Assert.Equal(208, reduction.reductionTo.spanY);
-        Assert.Equal(658, reduction.reductionTo.spanX);
+        Assert.Equal(new SAT3().instance, reduction.reductionFrom.instance);
+        Assert.Equal(22 * reduction.rowCount + 10, reduction.reductionTo.spanY);
+        Assert.Equal(24 * reduction.columnCount + 10, reduction.reductionTo.spanX);
     }
 
     // Pins the exact output (pair numbering included) so that any change to the construction is noticed.
@@ -123,7 +124,7 @@ public class SAT3_Numberlink_Tests {
     }
 
     // Every one of the 8 assignments of a formula in which every variable occurs with both signs: the satisfying ones
-    // map to certificates the Numberlink verifier accepts, the others are reported as incorrect.
+    // map to certificates the Numberlink verifier accepts, the others are refused.
     [Fact]
     public void MapSolutions_Handles_Every_Assignment_Of_A_Formula_With_Mixed_Variables() {
         const string formula = "(x1 | !x2) & (x2 | x3) & (!x1 | !x3)";
@@ -134,12 +135,11 @@ public class SAT3_Numberlink_Tests {
         for (int bits = 0; bits < 8; bits++) {
             var assignment = new System.Collections.Generic.Dictionary<string, bool>();
             for (int v = 0; v < 3; v++) assignment[names[v]] = ((bits >> v) & 1) == 1;
-            string mapped = reduction.mapSolutions(Certificate(assignment));
             if (Satisfies(reduction.reductionFrom, assignment)) {
                 satisfying++;
-                Assert.True(verifier.verify(reduction.reductionTo, mapped), "assignment " + bits);
+                Assert.True(verifier.verify(reduction.reductionTo, reduction.mapSolutions(Certificate(assignment))), "assignment " + bits);
             } else {
-                Assert.Equal("Solution is inccorect", mapped);
+                Assert.Throws<ReductionInputException>(() => reduction.mapSolutions(Certificate(assignment)));
             }
         }
         Assert.True(satisfying > 0);
@@ -153,7 +153,7 @@ public class SAT3_Numberlink_Tests {
     [InlineData("(x1 | x2 | x3)", "(x1:False,x2:False,x3:False)")]
     public void MapSolutions_Rejects_Assignments_That_Do_Not_Satisfy_The_Formula(string sat3, string assignment) {
         var reduction = new AdcockSat3Numberlink(sat3);
-        Assert.Equal("Solution is inccorect", reduction.mapSolutions(assignment));
+        Assert.Throws<ReductionInputException>(() => reduction.mapSolutions(assignment));
     }
 
     [Fact]

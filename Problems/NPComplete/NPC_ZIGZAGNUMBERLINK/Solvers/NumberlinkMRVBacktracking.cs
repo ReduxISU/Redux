@@ -1,14 +1,14 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Solvers;
 
 class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
     public string sourceFile { get; } = SourceFile.Path();
-    public string solverName { get; } = "Minimum Remaining Values Backtracking";
+    public string solverName { get; } = "Numberlink Minimum Remaining Values Backtracking";
     public string solverDefinition { get; } = "Depth-first backtracking search that grows one path at a time."
     + " At each node it computes the legal moves for every unfinished color's path head and expands the"
     + " color with the fewest options (minimum remaining values), so forced moves are taken immediately."
-    + " Before recursing, it prunes the branch if any color has no legal move or if any empty cell has"
+    + " At each step it prunes the branch if any color has no legal move or if any empty cell has"
     + " fewer than two neighbors that could connect to it, since such a cell can never be part of a valid"
     + " path. Moves are undone on failure, and the search succeeds when every color is connected and"
     + " the grid is full.";
@@ -21,7 +21,8 @@ class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
     public bool timerHasExpired { get; set; }
     public SolverType solverType { get; } = SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
-    public string complexity { get; } = "O(n * 3^n), n = |cells|";
+    // A path end has at most 4 moves and each move fills or finishes a cell; a step looks at every cell and path end.
+    public MathematicalFunction timeComplexity { get; } = new("4^(|n| * |m|) * |n| * |m|", ", worst case; |n| = rows, |m| = columns");
 
     public NumberlinkMRVBacktracking() { }
 
@@ -35,6 +36,7 @@ class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
     static readonly (int dx, int dy, char c)[] Moves = { (1, 0, 'R'), (-1, 0, 'L'), (0, 1, 'D'), (0, -1, 'U') };
 
     public string solve(ZIGZAGNUMBERLINK problem) {
+        if (timerHasExpired) return SolveRun.TimedOutAnswer;
         W = problem.spanX;
         H = problem.spanY;
         g = new int[W * H];
@@ -43,68 +45,93 @@ class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
         target = new();
         done = new();
 
-        // Find all heads
-        for (int y = 0; y < H; y++) {
-            for (int x = 0; x < W; x++) {
-                int c = problem.grid[y][x];
-                int p = y * W + x;
-                g[p] = c;
-                if (c == 0) continue;
-                if (!head.ContainsKey(c)) head[c] = p;
-                else {
-                    target[c] = p;
-                    dir[p] = 'F';
-                }
-            }
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) g[y * W + x] = problem.grid[y][x];
+        foreach (int c in problem.pairIds) {
+            var (ax, ay, bx, by) = problem.endpoints[c];
+            head[c] = ay * W + ax;
+            target[c] = by * W + bx;
+            dir[target[c]] = 'F';
         }
 
-        if (!Dfs()) return "No solution";
+        bool found = Search();
+        if (timerHasExpired && !found) return SolveRun.TimedOutAnswer;
+        if (!found) return NumberlinkCertificate.NoSolution;
 
-        var rows = new List<string>();
-        for (int y = 0; y < H; y++) {
-            var cells = new List<string>();
-            for (int x = 0; x < W; x++) cells.Add($"{g[y * W + x]}{dir[y * W + x]}");
-            rows.Add(string.Join(", ", cells) + ";");
-        }
-
-        string certificate = string.Join("\n", rows);
-        if (!problem.defaultVerifier.verify(problem, certificate)) certificate = "{}";
-        return certificate;
+        var rows = Enumerable.Range(0, H).Select(y =>
+            string.Join(",", Enumerable.Range(y * W, W).Select(p => $"{g[p]}{dir[p]}")));
+        return string.Join(";\n", rows) + ";";
     }
 
-    bool Dfs() {
-        if (HasDeadCell()) return false;
+    // One step of the search: the path being grown, the cell its end was at, its legal moves, and how many were tried.
+    private sealed class Step {
+        public required int Color, From;
+        public required List<int> Moves;
+        public int Tried;
+    }
 
-        // MRV: pick the unfinished color with the fewest legal moves
-        int bestColor = -1;
-        List<int>? bestMoves = null;
-        foreach (int c in head.Keys) {
+    // The steps are on an explicit stack, not the call stack: there is one per filled cell, and a grid from the 3SAT
+    // reduction has tens of thousands, enough to overflow it.
+    bool Search() {
+        var steps = new Stack<Step>();
+        while (true) {
+            if (timerHasExpired) return false;
+            if (!HasDeadCell()) {
+                var step = NextStep(out bool blocked);
+                if (step != null) steps.Push(step);
+                else if (!blocked && Array.IndexOf(g, 0) < 0) return true; // every path done and the grid full
+            }
+
+            // Take the next untried move, undoing the last one of each step on the way back.
+            while (true) {
+                if (!steps.TryPeek(out var top)) return false;
+                if (top.Tried > 0) Undo(top, top.Moves[top.Tried - 1]);
+                if (top.Tried < top.Moves.Count) {
+                    Apply(top, top.Moves[top.Tried++]);
+                    break;
+                }
+                steps.Pop();
+            }
+        }
+    }
+
+    // MRV: the unfinished color with the fewest legal moves. Null when every path is done, or (blocked) when one has no move.
+    Step? NextStep(out bool blocked) {
+        blocked = false;
+        Step? best = null;
+        foreach (var (c, from) in head) {
             if (done.Contains(c)) continue;
             var moves = LegalMoves(c);
-            if (moves.Count == 0) return false;
-            if (bestMoves == null || moves.Count < bestMoves.Count) {
-                bestColor = c; bestMoves = moves;
+            if (moves.Count == 0) {
+                blocked = true;
+                return null;
+            }
+            if (best == null || moves.Count < best.Moves.Count) {
+                best = new Step { Color = c, From = from, Moves = moves };
                 if (moves.Count == 1) break; // forced move
             }
         }
+        return best;
+    }
 
-        if (bestMoves == null) return Array.IndexOf(g, 0) < 0; // all paths done: grid must be full
-
-        int c0 = bestColor, from = head[c0];
-        foreach (int to in bestMoves) {
-            dir[from] = DirChar(from, to);
-            if (to == target[c0]) {
-                done.Add(c0);
-                if (Dfs()) return true;
-                done.Remove(c0);
-            } else {
-                g[to] = c0; head[c0] = to;
-                if (Dfs()) return true;
-                g[to] = 0; head[c0] = from;
-            }
-            dir[from] = '\0';
+    void Apply(Step step, int to) {
+        dir[step.From] = DirChar(step.From, to);
+        if (to == target[step.Color]) {
+            done.Add(step.Color);
+        } else {
+            g[to] = step.Color;
+            head[step.Color] = to;
         }
-        return false;
+    }
+
+    void Undo(Step step, int to) {
+        dir[step.From] = '\0';
+        if (to == target[step.Color]) {
+            done.Remove(step.Color);
+        } else {
+            g[to] = 0;
+            head[step.Color] = step.From;
+        }
     }
 
     List<int> LegalMoves(int c) {
@@ -137,6 +164,7 @@ class NumberlinkMRVBacktracking : ISolver<ZIGZAGNUMBERLINK> {
 
     char DirChar(int from, int to) {
         int d = to - from;
-        return d == 1 ? 'R' : d == -1 ? 'L' : d == W ? 'D' : 'U';
+        // Down and up first: on a grid one cell wide, the next cell is the one below.
+        return d == W ? 'D' : d == -W ? 'U' : d == 1 ? 'R' : 'L';
     }
 }

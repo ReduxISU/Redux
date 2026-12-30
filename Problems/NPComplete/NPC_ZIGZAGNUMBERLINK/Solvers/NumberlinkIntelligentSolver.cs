@@ -1,17 +1,19 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Solvers;
 
 class NumberlinkIntelligentSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string sourceFile { get; } = SourceFile.Path();
-    public string solverName { get; } = "Constraint Propagation";
-    public string solverDefinition { get; } = "Models the puzzle as choosing which grid edges are used. Every endpoint cell must use exactly 1 edge and every other cell exactly 2. Propagation forces edges in or out when a cell's degree is decided, and rejects any edge that would close a cycle or join fragments belonging to two different pairs. When propagation stalls, the solver branches on an edge of the most constrained cell and recurses.";
+    public string solverName { get; } = "Numberlink Constraint Propagation";
+    public string solverDefinition { get; } = "Models the puzzle as choosing which grid edges are used. Every endpoint cell must use exactly 1 edge and every other cell exactly 2. Propagation forces edges in or out when a cell's degree is decided, and rejects any edge that would close a cycle or join fragments belonging to two different pairs. When propagation stalls, the solver branches on an edge of the most constrained cell.";
     public string source { get; } = "Constraint propagation with search (original implementation)";
     public string[] contributors { get; } = { "Andrija Sevaljevic", "Brayden Peck", "Charles Johnson" };
     public SolverType solverType { get; } = SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
+    // A grid has fewer than 2*n*m edges, each in or out; one propagation is at most O(n*m) sweeps of O(n*m).
+    public MathematicalFunction timeComplexity { get; } = new("4^(|n| * |m|) * (|n| * |m|)^2", ", worst case; |n| = rows, |m| = columns");
     public bool timerHasExpired { get; set; }
 
     // --- Methods Including Constructors ---
@@ -22,7 +24,7 @@ class NumberlinkIntelligentSolver : ISolver<ZIGZAGNUMBERLINK> {
 
         var engine = new Engine(problem, () => timerHasExpired);
         sbyte[]? result = engine.Solve(new sbyte[engine.EdgeCount]);
-        if (engine.TimedOut) return NumberlinkCertificate.Timeout;
+        if (engine.TimedOut) return SolveRun.TimedOutAnswer;
         if (result == null) return NumberlinkCertificate.NoSolution;
         return NumberlinkCertificate.Build(problem, engine.ExtractPaths(result));
     }
@@ -89,9 +91,10 @@ class NumberlinkIntelligentSolver : ISolver<ZIGZAGNUMBERLINK> {
             return x;
         }
 
-        /// <summary>Applies the propagation rules to a fixpoint. Returns false on contradiction.</summary>
+        /// <summary>Applies the propagation rules to a fixpoint. Returns false on contradiction or when time runs out (TimedOut).</summary>
         private bool Propagate(sbyte[] s) {
             while (true) {
+                if (expired()) { TimedOut = true; return false; }
                 bool changed = false;
 
                 // Degree rule
@@ -141,31 +144,34 @@ class NumberlinkIntelligentSolver : ISolver<ZIGZAGNUMBERLINK> {
             }
         }
 
-        public sbyte[]? Solve(sbyte[] s) {
-            if (TimedOut) return null;
-            if (expired()) { TimedOut = true; return null; }
-            if (!Propagate(s)) return null;
+        /// <summary>
+        /// Depth-first search over edge choices. The states still to try are on an explicit stack, not the call stack:
+        /// a grid from the 3SAT reduction has tens of thousands of cells, enough to overflow it.
+        /// </summary>
+        public sbyte[]? Solve(sbyte[] initial) {
+            var pending = new Stack<sbyte[]>();
+            pending.Push(initial);
+            while (pending.TryPop(out sbyte[]? s)) {
+                if (!Propagate(s)) {
+                    if (TimedOut) return null;
+                    continue;
+                }
 
-            // Branch on an edge of the most constrained cell (fewest unknown edges).
-            int best = -1, bestUnknown = int.MaxValue;
-            for (int c = 0; c < n; c++) {
-                int unk = 0;
-                foreach (int e in cellEdges[c]) if (s[e] == Unknown) unk++;
-                if (unk > 0 && unk < bestUnknown) { bestUnknown = unk; best = c; }
-            }
-            if (best < 0) return s;   // every edge decided and every constraint satisfied
+                // Branch on an edge of the most constrained cell (fewest unknown edges).
+                int best = -1, bestUnknown = int.MaxValue;
+                for (int c = 0; c < n; c++) {
+                    int unk = 0;
+                    foreach (int e in cellEdges[c]) if (s[e] == Unknown) unk++;
+                    if (unk > 0 && unk < bestUnknown) { bestUnknown = unk; best = c; }
+                }
+                if (best < 0) return s;   // every edge decided and every constraint satisfied
 
-            int edge = -1;
-            foreach (int e in cellEdges[best]) {
-                if (s[e] == Unknown) { edge = e; break; }
-            }
-
-            foreach (sbyte value in new sbyte[] { In, Out }) {
-                var copy = (sbyte[])s.Clone();
-                copy[edge] = value;
-                var result = Solve(copy);
-                if (result != null) return result;
-                if (TimedOut) return null;
+                int edge = cellEdges[best].First(e => s[e] == Unknown);
+                var without = (sbyte[])s.Clone();
+                without[edge] = Out;
+                pending.Push(without);
+                s[edge] = In;
+                pending.Push(s);          // tried first
             }
             return null;
         }

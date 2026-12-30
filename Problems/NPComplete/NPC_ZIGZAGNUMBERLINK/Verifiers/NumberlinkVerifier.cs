@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
+namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Verifiers;
 
 class NumberlinkVerifier : IVerifier<ZIGZAGNUMBERLINK> {
 
@@ -12,13 +12,13 @@ class NumberlinkVerifier : IVerifier<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string sourceFile { get; } = SourceFile.Path();
-    public string verifierName { get; } = "Numberlink Path Verifier";
+    public string verifierName { get; } = "Zig-Zag Numberlink Solution Verifier";
     public string verifierDefinition { get; } = "For each numbered pair, one endpoint (the one not marked F) is the start. Follow the direction letters from the start; the walk must stay inside the grid, never revisit a cell, only use cells labelled with the pair's number, and end on the other endpoint marked F. Given numbers must be preserved. Finally the total number of cells covered by all paths must equal the number of cells in the grid.";
     public string source { get; } = "Adcock, A., et al. (2015). Zig-Zag Numberlink is NP-Complete. Journal of Information Processing, 23(3), 239-245.";
     public string sourceLink { get; } = "https://arxiv.org/abs/1410.5845";
     public string[] contributors { get; } = { "Andrija Sevaljevic", "Brayden Peck", "Charles Johnson" };
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? complexity { get; set; } = "O(R*C)";
+    public MathematicalFunction timeComplexity { get; set; } = new("|n| * |m|", ", |n| = rows, |m| = columns");
     private string _certificate = "";
 
     public string certificate {

@@ -1,25 +1,26 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
+namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Solvers;
 
 class NumberlinkBruteForceSolver : ISolver<ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
     public string sourceFile { get; } = SourceFile.Path();
-    public string solverName { get; } = "Brute Force";
+    public string solverName { get; } = "Numberlink Brute Force";
     public string solverDefinition { get; } = "Enumerates every assignment of a 'next cell' direction to every cell (the finishing endpoint of each pair is fixed), with no pruning. Each complete assignment is checked by walking every pair from its start: paths must reach their finish without revisiting a cell or entering another pair's endpoint, and together must cover every cell.";
     public string source { get; } = "Exhaustive search (original implementation)";
     public string[] contributors { get; } = { "Andrija Sevaljevic", "Brayden Peck", "Charles Johnson" };
     public SolverType solverType { get; } = SolverType.BruteForce;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
-    // Candidate space is at most 4^(R*C); each candidate is checked in O(R*C).
-    public string complexity { get; } = "O(4^(R*C) * R*C)";
+    // Candidate space is at most 4^(n*m); each candidate is checked in O(n*m).
+    public MathematicalFunction timeComplexity { get; } = new("4^(|n| * |m|) * |n| * |m|", ", |n| = rows, |m| = columns");
     public bool timerHasExpired { get; set; }
 
     // --- Methods Including Constructors ---
     public NumberlinkBruteForceSolver() { }
 
     public string solve(ZIGZAGNUMBERLINK problem) {
+        if (timerHasExpired) return SolveRun.TimedOutAnswer;
         int w = problem.spanX, h = problem.spanY, n = w * h;
         int[] ids = problem.pairIds;
         int k = ids.Length;
@@ -59,7 +60,7 @@ class NumberlinkBruteForceSolver : ISolver<ZIGZAGNUMBERLINK> {
 
         while (true) {
             if ((++iterations & 0xFF) == 0 && timerHasExpired)
-                return NumberlinkCertificate.Timeout;
+                return SolveRun.TimedOutAnswer;
 
             if (Evaluate(start, fin, endpointOf, options, pick, seen, n)) {
                 var paths = new Dictionary<int, List<int>>();

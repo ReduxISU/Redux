@@ -1,13 +1,13 @@
 using API.Interfaces;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Solvers;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Verifiers;
 using Xunit;
 
-// NOTE: the Redux types are `internal`; the test project needs InternalsVisibleTo (as for the other problems).
-namespace Redux.Tests.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
+namespace redux_tests;
+#pragma warning disable CS1591
 
-public class NumberlinkTests {
+public class ZIGZAGNUMBERLINK_Tests {
 
     private const string Default = "0,0,0,0,0,0,0;\n0,0,0,0,0,1,0;\n0,0,2,0,0,0,0;\n0,0,0,0,0,0,0;\n2,0,3,0,0,0,0;\n4,0,1,0,5,4,3;\n0,0,0,0,0,0,5;";
 
@@ -128,6 +128,10 @@ public class NumberlinkTests {
         yield return new object[] { "1,0,0;0,2,0;0,0,0;2,0,1;", true };
         yield return new object[] { "1,2,3;0,0,0;3,2,1;", false };
         yield return new object[] { "1,2,3;0,0,0;1,2,3;", true };
+        yield return new object[] { "1;0;1;2;2;", true };       // one cell wide
+        yield return new object[] { "1;0;1;0;", false };
+        yield return new object[] { "1,0,1,2,2;", true };       // one cell high
+        yield return new object[] { "1,1;0,0;", true };         // the path runs next to itself
     }
 
     private static void AssertSolverResult(ISolver<ZIGZAGNUMBERLINK> solver, string instance, bool solvable) {
@@ -150,6 +154,31 @@ public class NumberlinkTests {
     public void Intelligent_SolvesSmallInstances(string instance, bool solvable) =>
         AssertSolverResult(new NumberlinkIntelligentSolver(), instance, solvable);
 
+    [Theory]
+    [MemberData(nameof(SmallInstances))]
+    public void MRV_SolvesSmallInstances(string instance, bool solvable) =>
+        AssertSolverResult(new NumberlinkMRVBacktracking(), instance, solvable);
+
+    // Random grids: the two search solvers must agree on whether there is a solution, and every solution must verify.
+    [Fact]
+    public void SearchSolvers_AgreeOnRandomGrids() {
+        var random = new Random(1126);
+        int solvable = 0;
+        for (int i = 0; i < 300; i++) {
+            int w = random.Next(1, 6), h = random.Next(1, 6);
+            if (w * h < 2) continue;
+            int pairs = random.Next(1, Math.Min(4, w * h / 2) + 1);
+            int[] cells = Enumerable.Range(0, w * h).OrderBy(_ => random.Next()).Take(2 * pairs).ToArray();
+            string instance = string.Join(";", Enumerable.Range(0, h).Select(y => string.Join(",",
+                Enumerable.Range(0, w).Select(x => Array.IndexOf(cells, y * w + x) / 2 + (cells.Contains(y * w + x) ? 1 : 0)))));
+            bool hasSolution = new NumberlinkIntelligentSolver().solve(new ZIGZAGNUMBERLINK(instance)) != "No solution";
+            if (hasSolution) solvable++;
+            AssertSolverResult(new NumberlinkIntelligentSolver(), instance, hasSolution);
+            AssertSolverResult(new NumberlinkMRVBacktracking(), instance, hasSolution);
+        }
+        Assert.InRange(solvable, 30, 270);
+    }
+
     [Fact]
     public void Intelligent_SolvesDefaultInstance() =>
         AssertSolverResult(new NumberlinkIntelligentSolver(), Default, true);
@@ -160,8 +189,8 @@ public class NumberlinkTests {
     public void DefaultInstance_SolversReturnTheUniqueDocumentedSolution() {
         var p = new ZIGZAGNUMBERLINK(Default);
         Assert.Equal(DefaultSolution, new NumberlinkIntelligentSolver().solve(p));
+        Assert.Equal(DefaultSolution, new NumberlinkMRVBacktracking().solve(p));
     }
-
 
     [Fact]
     public void Intelligent_SolvesLegacy5x5() =>
@@ -176,8 +205,9 @@ public class NumberlinkTests {
     [Fact]
     public void Solvers_ReturnTimeout_WhenTimerHasExpired() {
         var p = new ZIGZAGNUMBERLINK(Default);
-        Assert.Equal("timeout", new NumberlinkBruteForceSolver { timerHasExpired = true }.solve(p));
-        Assert.Equal("timeout", new NumberlinkIntelligentSolver { timerHasExpired = true }.solve(p));
+        Assert.Equal(SolveRun.TimedOutAnswer, new NumberlinkBruteForceSolver { timerHasExpired = true }.solve(p));
+        Assert.Equal(SolveRun.TimedOutAnswer, new NumberlinkIntelligentSolver { timerHasExpired = true }.solve(p));
+        Assert.Equal(SolveRun.TimedOutAnswer, new NumberlinkMRVBacktracking { timerHasExpired = true }.solve(p));
     }
 
     [Fact]
@@ -185,5 +215,6 @@ public class NumberlinkTests {
         var p = new ZIGZAGNUMBERLINK("0,0;0,0;");
         Assert.Equal("No solution", new NumberlinkBruteForceSolver().solve(p));
         Assert.Equal("No solution", new NumberlinkIntelligentSolver().solve(p));
+        Assert.Equal("No solution", new NumberlinkMRVBacktracking().solve(p));
     }
 }

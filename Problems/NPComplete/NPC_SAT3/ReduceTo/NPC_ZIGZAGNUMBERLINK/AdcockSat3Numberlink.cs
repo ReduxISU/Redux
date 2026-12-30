@@ -1,13 +1,13 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using API.Interfaces;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK;
 
-namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAG_NUMBERLINK;
+namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAGNUMBERLINK;
 
 // 3SAT -> Zig-Zag Numberlink.
 //
-// Construction (see the accompanying proof, section numbers in brackets):
+// Construction:
 //   [P1] Ordering step. Every variable occurring with both signs is replaced by three rows A, Abar, B. Negative occurrences
 //        use A, positive occurrences use B, and two extra clauses (!Abar | !B) and (A | Abar) tie them together. Clauses are
 //        laid out as: all (!Abar | !B) clauses, then the original clauses, then all (A | Abar) clauses. Afterwards, for every
@@ -21,9 +21,10 @@ namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAG_NUMBERLINK;
 class AdcockSat3Numberlink : IReduction<SAT3, ZIGZAGNUMBERLINK> {
 
     // --- Fields ---
-    public string reductionName { get; } = "Adcock et al. 3SAT to Zig-Zag Numberlink (ordered-literal variant)";
+    public string reductionName { get; } = "Adcock's Numberlink Reduction";
     public string reductionDefinition { get; } = "Follows the gadget reduction sketched by Adcock et al.: every variable becomes a row of crossover gadgets whose path pieces run along a top (false) or bottom (true) lane, every clause becomes a vertical path that a three-way split sends through one of three columns, and obstacle pairs force every other cell to be covered. Because the published sketch does not keep a variable consistent across its row, literals are first renamed so that each row sees all its negative occurrences before all its positive ones (two extra rows and two extra clauses per mixed variable). The prevent-true gadget uses a different obstacle position from the figure in the paper, because the figure's position makes the true setting unsolvable even when the clause path is absent.";
     public string source { get; } = "Adcock, Aaron, Erik D. Demaine, Martin L. Demaine, Michael P. O'Brien, Felix Reidl, Fernando Sanchez Villaamil, and Blair D. Sullivan. \"Zig-Zag Numberlink is NP-Complete.\" Journal of Information Processing 23.3 (2015): 239-245.";
+    public string sourceLink { get; } = "https://arxiv.org/abs/1410.5845";
     public string[] contributors { get; } = { "Andrija Sevaljevic", "Brayden Peck", "Charles Johnson" };
     // Declared, not derived. The grid has 22 * rows + 10 lines and 72 * clauses + 10 columns, where rows <= 3 * variables and
     // clauses <= clauses + 2 * variables, so the output size is O(variables * clauses), quadratic in the input size.
@@ -117,7 +118,7 @@ class AdcockSat3Numberlink : IReduction<SAT3, ZIGZAGNUMBERLINK> {
             throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, ex.Message);
         }
         if (!valid) {
-            return "Solution is inccorect";
+            throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, "assignment does not satisfy the formula");
         }
 
         // [P3] Row lanes: variables not listed in the certificate default to false, which is safe because the verifier

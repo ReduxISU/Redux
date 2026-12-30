@@ -1,14 +1,14 @@
 using API.Interfaces;
 using API.DummyClasses;
 
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Solvers;
-using API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK.Verifiers;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Solvers;
+using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Verifiers;
 
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
+namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK;
 
 class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifier, DummyVisualization> {
 
@@ -21,13 +21,13 @@ class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifie
 
     public string inputDescription { get; } = "A grid of non-negative numbers, where each non-zero number appears exactly twice. Zero indicates an empty grid cell.";
 
-    public string outputDescription { get; } = "A grid in which every cell holds its path number and the direction (R, L, U, D) of the next cell on its path, or F at the path's finishing endpoint.";
+    public string outputDescription { get; } = "True or False, whether every pair can be connected by paths that never share a cell and together cover the whole grid";
 
     public string source { get; } = "Adcock, A., Demaine, E. D., Demaine, M. L., O'Brien, M. P., Reidl, F., Sanchez Villaamil, F., Sullivan, B. D. (2015). Zig-Zag Numberlink is NP-Complete. Journal of Information Processing, 23(3), 239-245.";
 
     public string sourceLink { get; } = "https://arxiv.org/abs/1410.5845";
 
-    public const string InstanceGrammar = "N semicolon (or newline) separated rows of M comma separated non-negative numbers, 0 representing an empty space. Each non-zero number must appear exactly twice.";
+    private const string InstanceLayout = "N semicolon (or newline) separated rows of M comma separated non-negative numbers, 0 representing an empty space. Each non-zero number must appear exactly twice.";
 
     public string sourceFile { get; } = SourceFile.Path();
 
@@ -39,7 +39,7 @@ class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifie
 
     public string defaultInstance { get; } = _defaultInstance;
 
-    public string instanceFormat { get; } = $"Format: {InstanceGrammar} Example: {_defaultInstance}";
+    public string instanceFormat { get; } = $"Format: {InstanceLayout} Example: {_defaultInstance}";
 
     public string certificateFormat { get; } = $"Format: {NumberlinkVerifier.CertificateGrammar} Example: {NumberlinkVerifier.CertificateExample}";
 
@@ -51,6 +51,7 @@ class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifie
 
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.GamesAndPuzzles;
+    public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
 
     public string[] contributors { get; } = {
         "Andrija Sevaljevic",
@@ -67,14 +68,14 @@ class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifie
     public int spanX { get; set; }
     public int spanY { get; set; }
 
-    //v Hash set of our colorings/numberings
-    public HashSet<int> numbersPresent { get; set; } = new HashSet<int>();
-
     //v The pair numbers in ascending order
-    public int[] pairIds { get; set; } = Array.Empty<int>();
+    internal int[] pairIds { get; private set; } = Array.Empty<int>();
 
     //v Per pair number: (x, y) of the first endpoint and (x, y) of the second, in row-major order
-    public Dictionary<int, (int ax, int ay, int bx, int by)> endpoints { get; set; } = new();
+    internal Dictionary<int, (int ax, int ay, int bx, int by)> endpoints { get; private set; } = new();
+
+    // The instance's sizes for the Big-O precheck (#843): |n| rows and |m| columns.
+    public IReadOnlyList<SizeMeasure> SizeMeasures() => [SizeMeasure.Count("n", spanY), SizeMeasure.Count("m", spanX)];
 
     public ZIGZAGNUMBERLINK() : this(_defaultInstance) { }
 
@@ -88,51 +89,43 @@ class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifie
         if (rows.Length == 0)
             throw new ProblemParseException(problemName, inp, "instance contains no rows");
 
-        int width = -1;
-        var parsed = new int[rows.Length][];
-        var positions = new Dictionary<int, List<(int x, int y)>>();
-
+        // Read each row in place: the 3SAT reduction builds grids of 100,000 cells and more, where a string per cell is slow.
+        int width = rows[0].AsSpan().Count(',') + 1;
+        grid = new int[rows.Length][];
         for (int y = 0; y < rows.Length; y++) {
-            string[] cells = rows[y].Split(',', StringSplitOptions.TrimEntries);
-
-            if (width < 0) width = cells.Length;
-            else if (cells.Length != width)
+            ReadOnlySpan<char> row = rows[y];
+            if (row.Count(',') + 1 != width)
                 throw new ProblemParseException(problemName, inp, "all grid rows must have the same number of cells");
 
-            parsed[y] = new int[width];
-            for (int x = 0; x < width; x++) {
-                if (!int.TryParse(cells[x], NumberStyles.Integer, CultureInfo.InvariantCulture, out int v))
-                    throw new ProblemParseException(problemName, inp, $"cell ({x},{y}) is not a valid integer: '{cells[x]}'");
+            grid[y] = new int[width];
+            int x = 0;
+            foreach (Range range in row.Split(',')) {
+                ReadOnlySpan<char> cell = row[range];
+                if (!int.TryParse(cell, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v))
+                    throw new ProblemParseException(problemName, inp, $"cell ({x},{y}) is not a valid integer: '{cell.Trim()}'");
                 if (v < 0)
                     throw new ProblemParseException(problemName, inp, $"cell ({x},{y}) is negative");
 
-                parsed[y][x] = v;
-                if (v == 0) continue;
-
-                if (!positions.TryGetValue(v, out var list)) {
-                    list = new List<(int x, int y)>();
-                    positions[v] = list;
+                grid[y][x] = v;
+                if (v != 0) {
+                    // bx is -1 until the second endpoint is found.
+                    if (!endpoints.TryGetValue(v, out var e)) endpoints[v] = (x, y, -1, -1);
+                    else if (e.bx < 0) endpoints[v] = (e.ax, e.ay, x, y);
+                    else throw new ProblemParseException(problemName, inp, $"number {v} must appear exactly twice but appears more often");
                 }
-                list.Add((x, y));
+                x++;
             }
         }
 
-        foreach (var kv in positions) {
-            if (kv.Value.Count != 2)
-                throw new ProblemParseException(problemName, inp, $"number {kv.Key} must appear exactly twice but appears {kv.Value.Count} time(s)");
+        foreach (var (id, e) in endpoints) {
+            if (e.bx < 0)
+                throw new ProblemParseException(problemName, inp, $"number {id} must appear exactly twice but appears once");
         }
 
-        grid = parsed;
         spanX = width;
         spanY = rows.Length;
-        numbersPresent = new HashSet<int>(positions.Keys);
-        pairIds = positions.Keys.ToArray();
+        pairIds = endpoints.Keys.ToArray();
         Array.Sort(pairIds);
-        endpoints = new Dictionary<int, (int ax, int ay, int bx, int by)>();
-        foreach (var kv in positions) {
-            var (a, b) = (kv.Value[0], kv.Value[1]);
-            endpoints[kv.Key] = (a.x, a.y, b.x, b.y);
-        }
     }
 
     /*

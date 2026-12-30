@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
+namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK;
 
 /// <summary>
 /// Shared helpers for the Numberlink certificate format: a grid in which every cell is
@@ -10,7 +10,6 @@ namespace API.Problems.NPComplete.NPC_ZIGZAG_NUMBERLINK;
 /// </summary>
 internal static class NumberlinkCertificate {
     public const string NoSolution = "No solution";
-    public const string Timeout = "timeout";
 
     // Index-aligned with Letters: R, L, D, U
     public static readonly int[] Dx = { 1, -1, 0, 0 };
