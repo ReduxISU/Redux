@@ -207,9 +207,10 @@ class KarpReduceSAT : IReduction<GRAPHCOLORING, SAT> {
     public string mapSolutions(string problemFromSolution) {
         Dictionary<string, int> color = ColoringAnswer.Read(this, reductionFrom, problemFromSolution);
         var values = new List<string>();
+        Dictionary<string, int> index = NodeIndexes();
         foreach (string node in reductionFrom.nodes)
             for (int i = 0; i < reductionFrom.K; i++)
-                values.Add($"{node}{i}:{(color[node] == i ? "True" : "False")}");
+                values.Add($"{VariableName(index[node], i)}:{(color[node] == i ? "True" : "False")}");
         return "(" + string.Join(",", values) + ")";
     }
     #endregion
