@@ -13,14 +13,12 @@ public class KernelSolver_Tests {
     private static ISolver<KERNEL> CreateSolver(string name) => name switch {
         "BruteForce" => new KernelBruteForce(),
         "Backtracking" => new KernelBacktracking(),
-        "DPLL" => new KernelDPLL(),
         _ => throw new ArgumentException("Unknown solver", nameof(name))
     };
 
     [Theory]
     [InlineData("BruteForce")]
     [InlineData("Backtracking")]
-    [InlineData("DPLL")]
     public void Solves_known_graphs_and_can_be_reused(string name) {
         var solver = CreateSolver(name);
         (string Instance, bool Exists)[] cases = {
@@ -59,7 +57,6 @@ public class KernelSolver_Tests {
     [Theory]
     [InlineData("BruteForce")]
     [InlineData("Backtracking")]
-    [InlineData("DPLL")]
     public void Matches_independent_oracle_on_all_graphs_through_three_vertices(string name) {
         var solver = CreateSolver(name);
         foreach (var problem in KernelTestCases.SmallGraphs()) {
@@ -74,7 +71,6 @@ public class KernelSolver_Tests {
     [Theory]
     [InlineData("BruteForce")]
     [InlineData("Backtracking")]
-    [InlineData("DPLL")]
     public void Expired_timer_returns_standard_timeout_and_reset_allows_reuse(string name) {
         var solver = CreateSolver(name);
         foreach (string instance in new[] { "({},{})", "({0,1},{(0,1)})", "({0},{(0,0)})" }) {
@@ -89,7 +85,6 @@ public class KernelSolver_Tests {
     [Theory]
     [InlineData("BruteForce")]
     [InlineData("Backtracking")]
-    [InlineData("DPLL")]
     public void Supports_more_than_64_vertices_on_an_easy_instance(string name) {
         // Unique kernel {0}; found early even by brute force. Avoids a timing-dependent test.
         string vertices = string.Join(",", Enumerable.Range(0, 70));

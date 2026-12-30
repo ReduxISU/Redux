@@ -22,7 +22,7 @@ class KERNEL : IGraphProblem<KernelBruteForce, KernelVerifier, DummyVisualizatio
     public string problemDefinition { get; } = "The Kernel Problem asks whether a directed graph contains a kernel. A kernel is a subset of vertices where no two vertices are joined by an arc, while every vertex outside the set points to at least one vertex inside the set ";
     public string inputDescription { get; } = "G, a directed graph";
     public string outputDescription { get; } = "True or False, whether G contains a kernel";
-    public string source { get; } = "V. Chv´atal, “On the computational complexity of finding a kernel,” Centre de recherches math´ematiques, Uni-versit´e de Montr´eal, Rep. CRM-300, 1973.";
+    public string source { get; } = "V. Chvátal, “On the computational complexity of finding a kernel,” Centre de recherches mathématiques, Université de Montréal, Rep. CRM-300, 1973.";
     public string sourceFile { get; } = SourceFile.Path();
     public string sourceLink { get; } = "https://users.encs.concordia.ca/~chvatal/kernel.html";
     public const string InstanceGrammar = "(V,E) | V is a set of nonnegative integer vertices; E is a set of directed edges (u,v), where u,v belong to V";

@@ -305,7 +305,7 @@ public class ComputePrecheck_Tests {
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
         "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
         "UnrestrictedLongestPathBacktracking",
-        "KernelBacktracking", "KernelDPLL",
+        "KernelBacktracking", "SATDPLLSolver",
         "AkariBacktracking", "AkariConstraintPropagation", "WeightedMinimumSetCoverBranchAndBoundSolver",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
