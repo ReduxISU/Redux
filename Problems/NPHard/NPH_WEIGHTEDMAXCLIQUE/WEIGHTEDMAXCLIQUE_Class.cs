@@ -101,8 +101,8 @@ internal sealed class WEIGHTEDMAXCLIQUE : IGraphProblem {
                 string a = Vertex(endpoints[0]), b = Vertex(endpoints[1]);
                 if (!nodeSet.Contains(a) || !nodeSet.Contains(b))
                     throw new FormatException($"edge {{{a},{b}}} contains a vertex outside N");
-                // SPADE can retain both {a,b} and {b,a} in a set (collection hashing
-                // depends on enumeration order). Canonicalize the undirected pairs.
+                // Canonicalize the undirected pairs, so each edge has one spelling whichever
+                // order it was written in (SPADE 0.2.0 already merges {a,b} and {b,a}; 0.1.2 did not).
                 if (StringComparer.Ordinal.Compare(a, b) > 0) (a, b) = (b, a);
                 if (seenEdges.Add((a, b))) edgeList.Add(new(a, b));
             }
@@ -171,12 +171,17 @@ internal sealed class WEIGHTEDMAXCLIQUE : IGraphProblem {
 // SPADE 0.1.2 ignores trailing input and empty comma-separated entries. This
 // delimiter/entry guard rejects those cases before SPADE parses the collections.
 // It does not interpret graph data or replace SPADE's collection parser.
+// `kind` and `shape` name the input in error messages, so certificate errors
+// do not describe the certificate as an instance (#1033).
 internal static class WeightedCliqueInputSyntax {
-    internal static void Validate(string input) {
-        if (string.IsNullOrWhiteSpace(input)) throw new FormatException("instance is empty");
+    internal const string InstanceKind = "instance", InstanceShape = "((N,E),W)";
+    internal const string CertificateKind = "certificate", CertificateShape = "({vertices},totalWeight)";
+
+    internal static void Validate(string input, string kind = InstanceKind, string shape = InstanceShape) {
+        if (string.IsNullOrWhiteSpace(input)) throw new FormatException($"{kind} is empty");
         string text = input.Trim();
         if (text[0] != '(' || text[^1] != ')')
-            throw new FormatException("instance must be an enclosing ((N,E),W) tuple");
+            throw new FormatException($"{kind} must be an enclosing {shape} tuple");
 
         var delimiters = new Stack<char>();
         bool needsEntry = true;
@@ -194,7 +199,7 @@ internal static class WeightedCliqueInputSyntax {
                 if (needsEntry && !justOpened) throw new FormatException("empty entry after comma");
                 needsEntry = justOpened = false;
                 if (delimiters.Count == 0 && i != text.Length - 1)
-                    throw new FormatException("unexpected text after instance tuple");
+                    throw new FormatException($"unexpected text after {kind} tuple");
             } else if (c == ',') {
                 if (needsEntry) throw new FormatException("empty entry before comma");
                 needsEntry = true;

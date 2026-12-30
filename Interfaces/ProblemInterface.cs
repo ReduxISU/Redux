@@ -26,6 +26,11 @@ interface IProblem {
     string sourceLink { get => ""; }
     string wikiName { get; }
     string defaultInstance { get; }
+    // Credit for defaultInstance: where it came from (paper, textbook, dataset, or author). Optional, so it
+    // defaults to ""; a default interface member is left out of /info, so a problem without one serializes
+    // as before. [JsonIgnore] as for problemLink.
+    [JsonIgnore]
+    string instanceSource { get => ""; }
     string instance { get; }
 
     // Format descriptors consumed by /ProblemProvider/info. Each should be a
@@ -37,7 +42,11 @@ interface IProblem {
     string certificateFormat { get => ""; }
 
     // Declared, not derived. The Problems/<Folder>/ layout is a filing convention and is
-    // wrong for at least a dozen problems; this is the source of truth.
+    // wrong for at least a dozen problems; this is the source of truth. A tag set (Redux#1109): declare
+    // every class the problem belongs to, e.g. ComplexityClass.NPHard | ComplexityClass.APXComplete, but only
+    // the tightest of an implied pair and at most one of P, P-Complete, NP, NP-Complete and NP-Hard (see
+    // ComplexityClass and Tags). The JSON lists them as complexityClasses; the single complexityClass field
+    // is deprecated and holds the first of them.
     ComplexityClass complexityClass { get => ComplexityClass.Unclassified; }
 
     // Declared, not derived. Subject-matter category (Garey & Johnson's taxonomy) for
@@ -46,7 +55,7 @@ interface IProblem {
     // problemTypes; the single problemType field is deprecated and holds the first of them.
     ProblemType problemType { get => ProblemType.Unclassified; }
 
-    // Declared, not derived (#616): Decision, Optimization, or both if the class supports both. Same
+    // Declared, not derived (#616): Decision, Optimization, Counting, or more than one if the class supports them. Same
     // tag-set shape as problemType, but written only as the list problemVariants. [JsonIgnore] as for
     // problemLink, so JSON written through an IProblem-typed member doesn't gain a single field.
     [JsonIgnore]

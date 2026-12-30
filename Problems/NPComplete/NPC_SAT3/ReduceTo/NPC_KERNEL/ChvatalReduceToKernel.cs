@@ -3,7 +3,7 @@ using API.Problems.NPComplete.NPC_KERNEL;
 
 namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_KERNEL;
 
-// Chvatal's SAT-to-kernel construction. See README.md for the proof and source.
+// Chvatal's SAT-to-kernel construction.
 class ChvatalReduceToKernel : IReduction<SAT3, KERNEL> {
     public string reductionName { get; } = "Chvatal's Kernel Reduction";
     public string reductionDefinition { get; } = "Maps 3SAT to directed kernel using a pair of literal vertices per variable and a directed triangle per clause.";
@@ -61,7 +61,7 @@ class ChvatalReduceToKernel : IReduction<SAT3, KERNEL> {
         if (!reductionFrom.defaultVerifier.verify(reductionFrom, problemFromSolution))
             throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, "assignment does not satisfy the formula");
         var values = new Dictionary<string, bool>();
-        foreach (string assignment in problemFromSolution.Trim().Trim('(', ')').Split(',')) {
+        foreach (string assignment in problemFromSolution.Replace(" ", "").Replace("(", "").Replace(")", "").Split(',')) {
             string[] parts = assignment.Trim().Split(new[] { ':', '=' }, 2);
             values[parts[0].Trim()] = parts[1].Trim() is "True" or "T";
         }

@@ -298,15 +298,16 @@ public class ProblemProvider : ControllerBase {
     /// public fields (e.g. <c>ARCSET.K</c>, the <c>UtilCollectionGraph.Nodes</c>/<c>Edges</c> fields) are emitted,
     /// matching the previous Newtonsoft.Json output which serialized public fields by default. Also writes the
     /// defaults a plain-IProblem problem inherits (<see cref="ProblemDefaultsJson"/>), the tag lists
-    /// (<see cref="TagListJson"/>) and every solver's and reduction's complexity group (<see cref="ComplexityGroupJson"/>).
+    /// (<see cref="TagListJson"/>), every solver's and reduction's complexity group (<see cref="ComplexityGroupJson"/>), and
+    /// every 64-bit integer as a string (<see cref="LongAsStringJson"/>).
     /// </summary>
     private static readonly JsonSerializerOptions ReflectedObjectJsonOptions =
-        ComplexityGroupJson.Apply(TagListJson.Apply(ProblemDefaultsJson.Apply(new() { IncludeFields = true })));
+        LongAsStringJson.Apply(ComplexityGroupJson.Apply(TagListJson.Apply(ProblemDefaultsJson.Apply(new() { IncludeFields = true }))));
 
     // The reduce endpoint's options, one object so GuiView.Options makes its copy once. No IncludeFields and no
     // ProblemDefaultsJson (the reduction is written through IReduction, as it always was), but the tag lists, as
     // every response that carries a tag has them beside its single field.
-    private static readonly JsonSerializerOptions ReduceJsonOptions = TagListJson.Apply(new() { WriteIndented = true });
+    private static readonly JsonSerializerOptions ReduceJsonOptions = LongAsStringJson.Apply(TagListJson.Apply(new() { WriteIndented = true }));
 
 #pragma warning disable CS8603 // Possible null reference return.
     static IProblem Problem(string name) {
@@ -337,12 +338,13 @@ public class ProblemProvider : ControllerBase {
     // a failure there is not necessarily bad input. When the constructor throws anything other than
     // a parse exception, re-parse the instance with the source problem's own constructor: if that
     // fails the input was malformed (ReductionInputException -> 400); if it succeeds the failure is
-    // inside the reduction itself and propagates unchanged.
+    // inside the reduction itself and propagates unchanged. An overflow is re-parsed too (#1121): a number in the instance
+    // too long for its type is malformed input, while one from the reduction's own arithmetic is number_too_large.
     static IReduction Reduction(string name, string instance) {
         Type type = Reductions[name.ToLower()];
         try {
             return (IReduction)Activator.CreateInstance(type, instance)!;
-        } catch (Exception ex) when (ex is not OutOfMemoryException && !IsParseError(ex)) {
+        } catch (Exception ex) when (ex is not OutOfMemoryException && (!IsParseError(ex) || Unwrap(ex) is OverflowException)) {
             IReduction? template = null;
             try { template = Activator.CreateInstance(type) as IReduction; } catch { /* no default instance to describe */ }
             if (template != null) {
@@ -426,6 +428,8 @@ public class ProblemProvider : ControllerBase {
             return SolveOutcome.Rejected(new { error = "no_verifier", received = verifier, detail = ex.Message });
         } catch (ExactSearchLimitExceededException ex) {
             return SolveOutcome.Rejected(ExactSearchLimitBody(ex));
+        } catch (Exception ex) when (Unwrap(ex) is OverflowException) {
+            return SolveOutcome.Rejected(NumberTooLargeBody());
         }
     }
 
@@ -447,9 +451,19 @@ public class ProblemProvider : ControllerBase {
     private static Exception Unwrap(Exception ex) =>
         ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
 
-    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error we translate to HTTP 400.</summary>
+    /// <summary>True when <paramref name="ex"/> (once unwrapped) is a parse error, or other input refused as it is, that we translate to HTTP 400.
+    /// That includes an <see cref="OverflowException"/>: the API builds with checked arithmetic (#1121), so a number that outgrows its type
+    /// refuses the job instead of answering wrong.</summary>
     private static bool IsParseError(Exception ex) =>
-        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException;
+        Unwrap(ex) is ProblemParseException or ReductionInputException or CertificateParseException or ReductionTooLargeException
+            or OverflowException;
+
+    /// <summary>The 400 body for a computation whose numbers outgrew their type (#1121): the same for every endpoint.</summary>
+    private static object NumberTooLargeBody() => new {
+        error = "number_too_large",
+        detail = "A number in this computation grew too large for Redux to hold exactly, so it stopped rather than give a wrong answer.",
+        hint = "Try an instance with smaller numbers or fewer elements.",
+    };
 
     private static bool IsExactSearchLimitError(Exception ex) =>
         Unwrap(ex) is ExactSearchLimitExceededException;
@@ -484,6 +498,14 @@ public class ProblemProvider : ControllerBase {
                                            r.Reduction, r.ExpectedFormat, r.Received, r.Message, r.ProblemName),
         CertificateParseException c => ParseErrorBody("certificate_parse_error",
                                            c.Problem.problemName, c.Problem.certificateFormat, c.Received, c.Message),
+        ReductionTooLargeException t => new {
+            error = "reduction_too_large",
+            reduction = t.Reduction.GetType().Name,
+            problem = t.ProblemName,
+            detail = t.Message,
+            hint = "Try a smaller instance, or a different reduction path.",
+        },
+        OverflowException => NumberTooLargeBody(),
         _ => throw ex,
     };
 

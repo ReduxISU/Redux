@@ -95,7 +95,8 @@ public class SolverUnavailable_Endpoint_Tests : IClassFixture<AppFactory> {
         string[] options = doc.RootElement.GetProperty("options").EnumerateArray().Select(o => o.GetString()!).ToArray();
         Assert.NotEmpty(options);
         Assert.DoesNotContain(solver, options);
-        Assert.Contains("runs without the quantum service", doc.RootElement.GetProperty("hint").GetString());
+        // "runs" for one classical alternative, "run" for several (SolverUnavailableException.Body).
+        Assert.Matches("runs? without the quantum service", doc.RootElement.GetProperty("hint").GetString());
     }
 
     // options are the problem's solvers as the navigation endpoints list them, minus the one that failed.

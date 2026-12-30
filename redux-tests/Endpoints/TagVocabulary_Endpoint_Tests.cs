@@ -89,6 +89,8 @@ public class TagVocabulary_Endpoint_Tests : IClassFixture<AppFactory> {
             vocabulary["complexityClass"].Take(5).Select(o => (o.Name, o.Label, o.Group)));
         Assert.Contains(vocabulary["complexityClass"], o => o.Name == "SharpP" && o.Label == "#P");
         Assert.Contains(vocabulary["solverType"], o => o.Name == "BruteForce" && o.Label == "Brute Force");
+        Assert.Equal(["Decision", "Optimization", "Counting"], vocabulary["problemVariant"].Select(o => o.Name));
+        Assert.Contains(vocabulary["problemVariant"], o => o.Name == "Counting" && o.Description.StartsWith("Asks how many solutions"));
         Assert.DoesNotContain(vocabulary["solverType"], o => o.Name == nameof(SolverType.Unclassified));
     }
 

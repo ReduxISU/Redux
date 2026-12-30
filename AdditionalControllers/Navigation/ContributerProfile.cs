@@ -16,6 +16,14 @@ public class ContributorProfileController : ControllerBase {
     // Where contributor details are read from. Tests point it at a fixture file.
     internal string InfoFilePath { get; init; } = Path.Combine(ProjectSourcePath.Value, "wwwroot", "contributorInfo.json");
 
+    private readonly ILogger? _logger;
+
+    /// <summary>The logger reports items that can't be built and a contributorInfo.json that can't be read (#456).</summary>
+    public ContributorProfileController(ILogger<ContributorProfileController>? logger = null) {
+        _logger = logger;
+        ContributorIndex.LogFailuresOnce(logger);
+    }
+
     /// <summary>Pull up everything we know about a contributor — their personal info plus every problem, solver, and reduction they've touched</summary>
     /// <param name="contributorName">Just pass in their full name, e.g. "Himanshu Jha"</param>
     /// <param name="includePictures">True to also count the opt-in visualizations (IOptInVisualization). Default false: what Redux_GUI reads.</param>
@@ -75,15 +83,11 @@ public class ContributorProfileController : ControllerBase {
     [HttpGet("names")]
     public IActionResult GetContributorNames() {
         try {
-            string infoFilePath = InfoFilePath;
-
-            if (!System.IO.File.Exists(infoFilePath)) {
+            if (!System.IO.File.Exists(InfoFilePath)) {
                 return NotFound(new { message = "contributorInfo.json not found" });
             }
 
-            string jsonContent = System.IO.File.ReadAllText(infoFilePath);
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            var allContributors = JsonSerializer.Deserialize<Dictionary<string, ContributorInfo>>(jsonContent, options);
+            var allContributors = ContributorInfoFile.Read(InfoFilePath);
 
             if (allContributors == null) {
                 return Ok(Array.Empty<string>());
@@ -101,15 +105,11 @@ public class ContributorProfileController : ControllerBase {
     [HttpGet("directory")]
     public IActionResult GetContributorDirectory() {
         try {
-            string infoFilePath = InfoFilePath;
-
-            if (!System.IO.File.Exists(infoFilePath)) {
+            if (!System.IO.File.Exists(InfoFilePath)) {
                 return NotFound(new { message = "contributorInfo.json not found" });
             }
 
-            string jsonContent = System.IO.File.ReadAllText(infoFilePath);
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            var allContributors = JsonSerializer.Deserialize<Dictionary<string, ContributorInfo>>(jsonContent, options);
+            var allContributors = ContributorInfoFile.Read(InfoFilePath);
 
             if (allContributors == null) {
                 return Ok(Array.Empty<ContributorDirectoryEntry>());
@@ -153,128 +153,44 @@ public class ContributorProfileController : ControllerBase {
         }
     }
 
-    private IEnumerable<string> GetAllProblems(string contributorName) {
-        var problems = new List<string>();
+    // Each lookup reads the index built once (#456) rather than constructing every registered item again.
+    private static IEnumerable<string> GetAllProblems(string contributorName) =>
+        ContributorIndex.Current.Problems.NamesBy(contributorName);
 
-        // Reflection-derived registry (ProblemProvider.Problems) — every IProblem type
-        // is guaranteed a working parameterless constructor (see Problem(string) in
-        // ProblemProvider.cs), so the try/catch here is defensive only, matching the
-        // Solvers/Reductions lookups for consistency.
-        foreach (var type in ProblemProvider.Problems.Values) {
-            try {
-                if (Activator.CreateInstance(type) is IProblem instance &&
-                    instance.contributors.Any(c => c.Equals(contributorName, StringComparison.OrdinalIgnoreCase))) {
-                    problems.Add(instance.problemName);
-                }
-            } catch { }
-        }
+    private static IEnumerable<string> GetAllSolvers(string contributorName) =>
+        ContributorIndex.Current.Solvers.NamesBy(contributorName);
 
-        return problems.Distinct();
-    }
+    private static IEnumerable<string> GetAllReductions(string contributorName) =>
+        ContributorIndex.Current.Reductions.NamesBy(contributorName);
 
-    private IEnumerable<string> GetAllSolvers(string contributorName) {
-        var solvers = new List<string>();
-
-        // Reflection-derived registry (ProblemProvider.Solvers), same mapping used
-        // elsewhere in Navigation — no directory walking, no file-content matching.
-        // Skip a solver that can't be default-constructed instead of failing the whole
-        // lookup — same graceful degradation as ReductionCostCatalog (Nav_Reductions.cs).
-        foreach (var type in ProblemProvider.Solvers.Values) {
-            try {
-                if (Activator.CreateInstance(type) is ISolver instance &&
-                    instance.contributors.Any(c => c.Equals(contributorName, StringComparison.OrdinalIgnoreCase))) {
-                    solvers.Add(instance.solverName);
-                }
-            } catch { }
-        }
-
-        return solvers.Distinct();
-    }
-
-    private IEnumerable<string> GetAllReductions(string contributorName) {
-        var reductions = new List<string>();
-
-        // Reflection-derived registry (ProblemProvider.Reductions) — the same mapping
-        // ReductionGraphData.Build() (Nav_Reductions.cs) iterates to serve
-        // /Navigation/Reductions, so this can never drift from what that endpoint
-        // considers a registered reduction. Some reductions (e.g. SipserReduceToSAT3)
-        // have no parameterless constructor and can't safely be Activator.CreateInstance'd
-        // on their own — skip them instead of failing the whole lookup, same as
-        // ReductionCostCatalog.
-        foreach (var type in ProblemProvider.Reductions.Values) {
-            try {
-                if (Activator.CreateInstance(type) is IReduction instance &&
-                    instance.contributors.Any(c => c.Equals(contributorName, StringComparison.OrdinalIgnoreCase))) {
-                    reductions.Add(instance.reductionName);
-                }
-            } catch { }
-        }
-
-        return reductions.Distinct();
-    }
-
-    private IEnumerable<string> GetAllVerifiers(string contributorName) {
-        var verifiers = new List<string>();
-
-        // Reflection-derived registry (ProblemProvider.Verifiers), same pattern as
-        // Problems/Solvers/Reductions — skip a verifier that can't be
-        // default-constructed instead of failing the whole lookup.
-        foreach (var type in ProblemProvider.Verifiers.Values) {
-            try {
-                if (Activator.CreateInstance(type) is IVerifier instance &&
-                    instance.contributors.Any(c => c.Equals(contributorName, StringComparison.OrdinalIgnoreCase))) {
-                    verifiers.Add(instance.verifierName);
-                }
-            } catch { }
-        }
-
-        return verifiers.Distinct();
-    }
+    private static IEnumerable<string> GetAllVerifiers(string contributorName) =>
+        ContributorIndex.Current.Verifiers.NamesBy(contributorName);
 
     // Leaves out the opt-in visualizations (IOptInVisualization) unless includePictures is set, like the other listings.
-    private IEnumerable<string> GetAllVisualizations(string contributorName, bool includePictures) {
-        var visualizations = new List<string>();
-
-        // Reflection-derived registry (ProblemProvider.Visualizers), same pattern as
-        // Problems/Solvers/Reductions — skip a visualization that can't be
-        // default-constructed instead of failing the whole lookup.
-        foreach (var type in ProblemProvider.Visualizers.Values) {
-            if (!OptInVisualizations.Listed(type, includePictures)) continue;
-            try {
-                if (Activator.CreateInstance(type) is IVisualization instance &&
-                    instance.contributors.Any(c => c.Equals(contributorName, StringComparison.OrdinalIgnoreCase))) {
-                    visualizations.Add(instance.visualizationName);
-                }
-            } catch { }
-        }
-
-        return visualizations.Distinct();
-    }
+    private static IEnumerable<string> GetAllVisualizations(string contributorName, bool includePictures) =>
+        ContributorIndex.Current.Visualizations
+            .Where(item => OptInVisualizations.Listed(item.Type, includePictures))
+            .NamesBy(contributorName);
 
     private ContributorInfo? GetContributorInfo(string contributorName) {
+        if (!System.IO.File.Exists(InfoFilePath)) {
+            return null;
+        }
+        Dictionary<string, ContributorInfo>? allContributors;
         try {
-            string infoFilePath = InfoFilePath;
-
-            if (!System.IO.File.Exists(infoFilePath)) {
-                return null;
-            }
-
-            string jsonContent = System.IO.File.ReadAllText(infoFilePath);
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            var allContributors = JsonSerializer.Deserialize<Dictionary<string, ContributorInfo>>(jsonContent, options);
-
-            if (allContributors != null) {
-                // Case-insensitive match so "himanshu jha" and "Himanshu Jha" both work
-                var contributor = allContributors.FirstOrDefault(x =>
-                    x.Key.Equals(contributorName, StringComparison.OrdinalIgnoreCase));
-
-                if (!string.IsNullOrEmpty(contributor.Key)) {
-                    return contributor.Value;
-                }
-            }
-        } catch { }
-
-        return null;
+            allContributors = ContributorInfoFile.Read(InfoFilePath);
+        } catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) {
+            // The profile still answers, with "Not specified" for the details, but the failure is no longer hidden.
+            _logger?.LogWarning(ex, "Could not read {Path}; the contributor details are left out.", InfoFilePath);
+            return null;
+        }
+        if (allContributors == null) {
+            return null;
+        }
+        // Case-insensitive match so "himanshu jha" and "Himanshu Jha" both work
+        var contributor = allContributors.FirstOrDefault(x =>
+            x.Key.Equals(contributorName, StringComparison.OrdinalIgnoreCase));
+        return string.IsNullOrEmpty(contributor.Key) ? null : contributor.Value;
     }
 }
 
@@ -444,4 +360,91 @@ public class ContributorDirectoryEntry {
     /// <summary>Their GitHub username — empty string if not set yet</summary>
     [JsonPropertyName("githubUsername")]
     public string GithubUsername { get; set; } = "";
+}
+
+/// <summary>One registered item and who it credits.</summary>
+internal sealed record ContributorIndexItem(Type Type, string Name, string[] Contributors);
+
+/// <summary>
+/// Every registered problem, solver, reduction, verifier and visualization with its display name and contributors, built
+/// once on first use (#456). The profile used to construct every registered item on each request to read two fields.
+/// A type with no parameterless constructor is left out, as before, and so is a reduction marked
+/// <see cref="NotAGeneralReductionAttribute"/> whose default instance it can't take (SipserReduceToSAT3). Any other
+/// failure to build one is kept in <see cref="Failures"/> and logged once, instead of being swallowed.
+/// </summary>
+internal sealed class ContributorIndex {
+    private static readonly Lazy<ContributorIndex> _current = new(() => new ContributorIndex(), LazyThreadSafetyMode.ExecutionAndPublication);
+    private static int _logged;
+
+    internal static ContributorIndex Current => _current.Value;
+
+    internal IReadOnlyList<ContributorIndexItem> Problems { get; }
+    internal IReadOnlyList<ContributorIndexItem> Solvers { get; }
+    internal IReadOnlyList<ContributorIndexItem> Reductions { get; }
+    internal IReadOnlyList<ContributorIndexItem> Verifiers { get; }
+    internal IReadOnlyList<ContributorIndexItem> Visualizations { get; }
+
+    /// <summary>The types that have a parameterless constructor but threw while being built, with what they threw.</summary>
+    internal IReadOnlyList<(Type Type, Exception Error)> Failures => _failures;
+    private readonly List<(Type Type, Exception Error)> _failures = new();
+
+    private ContributorIndex() {
+        Problems = Build<IProblem>(ProblemProvider.Problems.Values, p => (p.problemName, p.contributors));
+        Solvers = Build<ISolver>(ProblemProvider.Solvers.Values, s => (s.solverName, s.contributors));
+        Reductions = Build<IReduction>(ProblemProvider.Reductions.Values, r => (r.reductionName, r.contributors));
+        Verifiers = Build<IVerifier>(ProblemProvider.Verifiers.Values, v => (v.verifierName, v.contributors));
+        Visualizations = Build<IVisualization>(ProblemProvider.Visualizers.Values, v => (v.visualizationName, v.contributors));
+    }
+
+    private List<ContributorIndexItem> Build<T>(IEnumerable<Type> types, Func<T, (string Name, string[] Contributors)> read) where T : class {
+        var items = new List<ContributorIndexItem>();
+        foreach (Type type in types) {
+            if (type.GetConstructor(Type.EmptyTypes) is null) continue;
+            try {
+                if (Activator.CreateInstance(type) is T instance) {
+                    var (name, contributors) = read(instance);
+                    items.Add(new ContributorIndexItem(type, name, contributors ?? []));
+                }
+            } catch (Exception) when (type.IsDefined(typeof(NotAGeneralReductionAttribute), false)) {
+                // Expected: see the attribute.
+            } catch (Exception ex) {
+                _failures.Add((type, ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex));
+            }
+        }
+        return items;
+    }
+
+    /// <summary>Logs the items that couldn't be built, the first time a logger asks.</summary>
+    internal static void LogFailuresOnce(ILogger? logger) {
+        if (logger is null || Interlocked.Exchange(ref _logged, 1) == 1) return;
+        foreach (var (type, error) in Current.Failures)
+            logger.LogWarning(error, "{Type} could not be built, so contributor profiles leave it out.", type.Name);
+    }
+}
+
+internal static class ContributorIndexItems {
+    /// <summary>The names of the items that credit <paramref name="contributorName"/> (any case), each once, in registry order.</summary>
+    internal static IEnumerable<string> NamesBy(this IEnumerable<ContributorIndexItem> items, string contributorName) =>
+        items.Where(item => item.Contributors.Any(c => c.Equals(contributorName, StringComparison.OrdinalIgnoreCase)))
+            .Select(item => item.Name)
+            .Distinct()
+            .ToList();
+}
+
+/// <summary>
+/// contributorInfo.json, parsed once and read again only when the file's last-write time changes (#456), so an edit still
+/// shows without a restart. Throws what reading or parsing throws; the callers decide how to answer.
+/// </summary>
+internal static class ContributorInfoFile {
+    private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime Written, Dictionary<string, ContributorInfo>? Contents)> _cache = new();
+
+    internal static Dictionary<string, ContributorInfo>? Read(string path) {
+        DateTime written = System.IO.File.GetLastWriteTimeUtc(path);
+        if (_cache.TryGetValue(path, out var cached) && cached.Written == written)
+            return cached.Contents;
+        var contents = JsonSerializer.Deserialize<Dictionary<string, ContributorInfo>>(System.IO.File.ReadAllText(path), Options);
+        _cache[path] = (written, contents);
+        return contents;
+    }
 }

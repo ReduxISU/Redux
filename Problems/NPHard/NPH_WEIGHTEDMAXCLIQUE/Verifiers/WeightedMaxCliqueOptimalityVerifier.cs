@@ -17,12 +17,10 @@ internal sealed class WeightedMaxCliqueOptimalityVerifier : IVerifier<WEIGHTEDMA
         if (!solutionVerifier.verify(problem, certificateText)) return false;
         var parsed = WeightedMaxCliqueSolutionVerifier.ParseCertificate(problem, certificateText);
 
-        // Use the existing exact algorithm and its guard; no second search or new
-        // solver infrastructure. Only a completed search can establish optimality.
-        var solver = new WeightedMaxCliqueBruteForceSolver();
-        string optimum = solver.solve(problem);
-        if (solver.timerHasExpired || optimum == SolveRun.TimedOutAnswer)
-            throw new TimeoutException("Weighted Maximum Clique optimality verification did not complete; optimality is unknown.");
+        // Use the existing exact algorithm and its size limit; no second search or new solver infrastructure.
+        // Nothing starts this solver's timer, so the search always completes; the API's own
+        // time limit is what stops a request that runs too long (#1032).
+        string optimum = new WeightedMaxCliqueBruteForceSolver().solve(problem);
         return WeightedMaxCliqueSolutionVerifier.ParseCertificate(problem, optimum).Value == parsed.Value;
     }
 }
