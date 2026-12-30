@@ -621,7 +621,7 @@
     "reduxStats": { "prsMerged": 0, "reviews": 0 },
     "reduxGuiStats": { "prsMerged": 0, "reviews": 0 }
   },
-  "yanliying456": {
+  "Ziming Wang": {
     "email": "",
     "education": "",
     "major": "",
@@ -636,15 +636,6 @@
     "major": "",
     "bio": "",
     "githubUsername": "ShahadatTest",
-    "reduxStats": { "prsMerged": 0, "reviews": 0 },
-    "reduxGuiStats": { "prsMerged": 0, "reviews": 0 }
-  },
-  "Ziming Wang": {
-    "email": "",
-    "education": "",
-    "major": "",
-    "bio": "",
-    "githubUsername": "",
     "reduxStats": { "prsMerged": 0, "reviews": 0 },
     "reduxGuiStats": { "prsMerged": 0, "reviews": 0 }
   }
