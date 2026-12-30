@@ -1,6 +1,7 @@
 ﻿using Xunit;
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_CLIQUECOVER;
+using API.Problems.NPComplete.NPC_CLIQUECOVER.Solvers;
 using API.Problems.NPComplete.NPC_CLIQUECOVER.Verifiers;
 
 namespace redux_tests;
@@ -206,5 +207,14 @@ public class CLIQUECOVER_tests {
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal("{}", certificate);
         Assert.False(problem.defaultVerifier.verify(problem, certificate));
+    }
+
+    // The search never uses more groups than nodes, so the precheck must not refuse a small graph for a large K (#752).
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void CLIQUECOVER_BruteForce_Any_K_Is_Not_Refused_On_A_Small_Graph(int k) {
+        Assert.Null(ComputePrecheck.Refusal(typeof(CliqueCoverBruteForce), $"(({{1,2,3}},{{{{1,2}}}}),{k})", TimeSpan.FromSeconds(30), null));
     }
 }

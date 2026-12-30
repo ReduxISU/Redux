@@ -70,9 +70,9 @@ class CutBruteForce : ISolver<CUT, Groups> {
 
     }
 
-    // Moves combination to the next combination of its size from 0..size-1, in lexicographic order. Returns false,
-    // leaving it unchanged, when it is already the last one.
-    private bool nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
@@ -141,7 +141,7 @@ class CutBruteForce : ISolver<CUT, Groups> {
                 // The verifier only says no, so the edges that cross are counted for the step alone.
                 steps.Reject(combination,
                     $"Put {GraphEdgeFrames.Side(Side(cut.nodes, combination))} against {Rest(cut.nodes, combination)}: {GraphEdgeFrames.Crossing(cut.edges.Select(e => new GraphEdgeInput(e.Key, e.Value)), Side(cut.nodes, combination).ToHashSet()).Count} edges cross, not {cut.K}.");
-            } while (nextComb(combination, cut.nodes.Count));
+            } while (NextCombination(combination, cut.nodes.Count));
         }
         if (cut.nodes.Count < 2)
             steps.Done(new Groups([]), false, $"A graph needs at least two nodes to have a cut.");

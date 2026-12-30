@@ -363,4 +363,12 @@ public class Tags_Tests : IClassFixture<AppFactory> {
         Assert.All(ComplexityClassCatalog.AllByClassName.Value,
             kv => Assert.Equal(kv.Value[0], ComplexityClassCatalog.ByClassName.Value[kv.Key]));
     }
+
+    // #1011: a top-down dynamic program declares both DynamicProgramming and Memoization, and the API lists both.
+    [Fact]
+    public void ChangeMakingMemo_IsDynamicProgrammingAndMemoization() {
+        Assert.Equal(new[] { "DynamicProgramming", "Memoization" }, SolverTypeCatalog.SolverTypesByClassName.Value["ChangeMakingMemo"]);
+        Assert.Equal("DynamicProgramming", SolverTypeCatalog.SolverTypeByClassName.Value["ChangeMakingMemo"]);
+        Assert.Equal(new[] { "DynamicProgramming" }, SolverTypeCatalog.SolverTypesByClassName.Value["ChangeMakingDP"]);
+    }
 }

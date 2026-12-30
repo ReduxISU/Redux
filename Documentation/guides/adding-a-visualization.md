@@ -892,7 +892,7 @@ This is the common case. You write one C# file and touch nothing in Redux_GUI.
 ### Before you start
 
 1. **The problem must already exist** in `Problems/NPComplete/` (or `NPHard/`, `P/`). If it does not, see [adding-a-problem.md](adding-a-problem.md). A visualization also needs a solver, so see [adding-a-solver.md](adding-a-solver.md) if you do not have one yet.
-2. Work on a branch based on `CSharpAPI`. PRs go back to `CSharpAPI`.
+2. Work on a branch based on `CSharpAPI`. PRs go back to `CSharpAPI`. (For a picture in the new visualization system, use `review/newVizSystem` for both; see [GETTING-STARTED.md](../Visualizations/GETTING-STARTED.md).)
 
    ```bash
    git fetch origin
@@ -1255,7 +1255,7 @@ Case (a), always:
 - [ ] You added tests for `visualize` and `SolvedVisualization`.
 - [ ] `dotnet format Redux.slnx` was run, and build and tests pass.
 - [ ] You read the rbs report on your PR (see [building-and-testing.md](building-and-testing.md)).
-- [ ] The PR targets `CSharpAPI`.
+- [ ] The PR targets `CSharpAPI` (`review/newVizSystem` for the new visualization system).
 
 Case (b), also:
 
