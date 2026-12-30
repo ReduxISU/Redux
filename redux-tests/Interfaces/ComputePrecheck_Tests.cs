@@ -76,10 +76,10 @@ public class ComputePrecheck_Tests {
     // The problems outside the graph problems that report their size measures (#843): the SAT family's formulas and
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
-        "binpacking", "changemaking", "circuitsat", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance",
-        "exactcover", "hittingset", "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack",
-        "minesweeper", "akari", "nqueens", "partition", "primefactor",
-        "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
+        "binpacking", "changemaking", "circuitsat", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
+        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "akari", "nqueens", "partition",
+        "primefactor",
+        "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat", "weightedminimumsetcover",
     };
 
     [Fact]
@@ -305,7 +305,7 @@ public class ComputePrecheck_Tests {
         "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
         "UnrestrictedLongestPathBacktracking",
         "KernelBacktracking", "KernelDPLL",
-        "AkariBacktracking", "AkariConstraintPropagation",
+        "AkariBacktracking", "AkariConstraintPropagation", "WeightedMinimumSetCoverBranchAndBoundSolver",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
@@ -328,7 +328,7 @@ public class ComputePrecheck_Tests {
         // before the Big-O could matter.
         "WeightedMax3SatBranchAndBoundSolver", "WeightedMaxSatBranchAndBoundSolver",
         "WeightedMax3SatBruteForceSolver", "WeightedMaxSatBruteForceSolver",
-        "ChangeMakingDP", "ChangeMakingMemo", "MaximumValueKnapsackBruteForceSolver",
+        "ChangeMakingDP", "ChangeMakingMemo", "MaximumValueKnapsackBruteForceSolver", "WeightedMinimumSetCoverBruteForceSolver",
     };
 
     private static Dictionary<string, string> ActualSkipped() =>
