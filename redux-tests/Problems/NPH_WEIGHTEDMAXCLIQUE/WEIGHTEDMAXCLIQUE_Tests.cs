@@ -81,6 +81,16 @@ public class WEIGHTEDMAXCLIQUE_Tests {
         Assert.Equal("Weighted Maximum Clique", error.ProblemName);
     }
 
+    // #1033: the shared syntax guard keeps naming the instance when it checks one.
+    [Theory]
+    [InlineData("", "instance is empty")]
+    [InlineData("{a},3", "instance must be an enclosing ((N,E),W) tuple")]
+    [InlineData("(({a},{}),((a,1)))()", "unexpected text after instance tuple")]
+    public void Parser_SyntaxErrorMessagesDescribeTheInstance(string input, string detail) {
+        var error = Assert.Throws<ProblemParseException>(() => new WEIGHTEDMAXCLIQUE(input));
+        Assert.Equal(detail, error.Message);
+    }
+
     [Theory]
     [InlineData("(({a,b},{{a,z}}),((a,1),(b,1)))")]
     [InlineData("(({a,b},{(a,b)}),((a,1),(b,1)))")]
@@ -131,12 +141,13 @@ public class WEIGHTEDMAXCLIQUE_Tests {
     }
 
     [Fact]
-    public void SpadeGrammar_PreservesWeightListDuplicatesButCanRetainReversedEdges() {
-        // Locks down the installed SPADE behavior on which this parser relies.
+    public void SpadeGrammar_PreservesWeightListDuplicatesAndMergesReversedEdges() {
+        // Locks down the installed SPADE behavior on which this parser relies: W is a list, so it keeps repeats, and
+        // E is a set of sets, so {a,b} and {b,a} are one edge (SPADE 0.2.0; 0.1.2 kept both).
         StringParser parser = new(WEIGHTEDMAXCLIQUE.InstanceGrammar);
         parser.parse("(({a,b},{{a,b},{b,a}}),((a,1),(a,1),(b,2)))");
         Assert.Equal(3, parser["W"].Count());
-        Assert.Equal(2, parser["E"].Count());
+        Assert.Equal(1, parser["E"].Count());
         parser.parse("(({},{}),())");
         Assert.Equal(0, parser["N"].Count());
         Assert.Equal(0, parser["W"].Count());

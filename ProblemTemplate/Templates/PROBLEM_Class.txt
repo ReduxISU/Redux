@@ -21,6 +21,8 @@ class {NAME_UPPERCASE} : IProblem {
     public string sourceLink { get; } = "TODO";
     private static readonly string _defaultInstance = "TODO";
     public string defaultInstance { get; } = _defaultInstance;
+    // Optional: credit for defaultInstance (paper, textbook, dataset, or author). Leave "" if none.
+    public string instanceSource { get; } = "";
     // Short descriptive sentence with a concrete example. Consumed by
     // /ProblemProvider/info and by parse-error responses; this is the
     // canonical place to tell an LLM (or a human, or the GUI) what

@@ -4,8 +4,9 @@ namespace API.Interfaces;
 /// Ranking rules for "which of these reductions is the most efficient", used to pick a
 /// default reduction when a problem has more than one outgoing edge to the same target.
 /// <para>
-/// Primary key is <see cref="ReductionComplexityBucket"/> (how long the reduction takes
-/// to run), which is what "most efficient" means per issue #376. <see cref="ReductionCost"/>
+/// Primary key is the reduction's <see cref="ComplexityGroup"/> (how long the reduction takes
+/// to run, on the scale shared with solvers: <see cref="ComplexityGroups.Of(IReduction)"/>), which is what
+/// "most efficient" means per issue #376. <see cref="ReductionCost"/>
 /// breaks ties, because between two reductions that run in the same time class the one
 /// producing the smaller instance leaves less work for the downstream solver.
 /// </para>
@@ -23,14 +24,16 @@ static class ReductionEfficiency {
     /// </para>
     /// </summary>
     public static bool IsMoreEfficient(IReduction candidate, IReduction incumbent) {
-        bool candidateKnown = candidate.complexityBucket != ReductionComplexityBucket.Unclassified;
-        bool incumbentKnown = incumbent.complexityBucket != ReductionComplexityBucket.Unclassified;
+        ComplexityGroup candidateGroup = ComplexityGroups.Of(candidate);
+        ComplexityGroup incumbentGroup = ComplexityGroups.Of(incumbent);
+        bool candidateKnown = candidateGroup != ComplexityGroup.Unclassified;
+        bool incumbentKnown = incumbentGroup != ComplexityGroup.Unclassified;
 
         if (candidateKnown != incumbentKnown) return candidateKnown;
         if (!candidateKnown) return false;
 
-        if (candidate.complexityBucket != incumbent.complexityBucket)
-            return candidate.complexityBucket < incumbent.complexityBucket;
+        if (candidateGroup != incumbentGroup)
+            return candidateGroup < incumbentGroup;
 
         // Same time class — fall back to output blow-up, applying the same
         // "unclassified is unknown, not best" rule.

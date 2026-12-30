@@ -8,12 +8,16 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- <NoWarn>$(NoWarn);1591</NoWarn> -->
+    <!-- #1121: int/long arithmetic that passes its range throws OverflowException instead of wrapping into a
+         wrong answer. Code that wraps on purpose (hash codes, seeded random mixing) says so with unchecked. -->
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
 
 
   <ItemGroup>
     <PackageReference Include="NCalc" Version="7.6.0" />
-    <PackageReference Include="SPADE" Version="0.1.2" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+    <PackageReference Include="SPADE" Version="0.2.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
     <Content Include="Problems\**" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ProblemTemplate\Templates\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

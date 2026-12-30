@@ -76,10 +76,11 @@ public class ComputePrecheck_Tests {
     // The problems outside the graph problems that report their size measures (#843): the SAT family's formulas and
     // the families whose instance grammar names their parts.
     private static readonly string[] OtherReportingProblems = {
-        "binpacking", "changemaking", "circuitsat", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
-        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "nqueens", "partition",
+        "binpacking", "changemaking", "circuitsat", "constraintsatisfaction", "convexhull", "dfa", "dm3", "editdistance", "exactcover", "hittingset",
+        "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "akari", "nqueens", "partition",
         "primefactor",
-        "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat",
+        "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat", "weightedminimumsetcover",
+        "subgraphisomorphism",
     };
 
     [Fact]
@@ -191,6 +192,14 @@ public class ComputePrecheck_Tests {
     }
 
     [Fact]
+    public void ConstraintSatisfactionBruteForce_UsesTheProductOfDomainSizes() {
+        var estimate = ComputePrecheck.Evaluate(ProblemProvider.Solvers["constraintsatisfactionbruteforce"],
+            "((x,y,z),({1},{1,2},{1,2,3}),{\"x!=y\"})", ThirtySeconds, null);
+        Assert.NotNull(estimate);
+        Assert.Equal(6 * (3 + 4 + 1), estimate.Steps);
+    }
+
+    [Fact]
     public void SubsetSumBruteForce_HopelessSet_IsRefused_AndTheDpOfKnapsackIsNot() {
         // 60 integers: 60 * 2^60, about 6.9e19 steps.
         string set = "({" + string.Join(",", Enumerable.Range(1, 60)) + "},100000)";
@@ -290,10 +299,14 @@ public class ComputePrecheck_Tests {
     private static readonly string[] Skipped = {
         // Solvers that prune their search (SolverType.Backtracking): their worst-case Big-O says little about how long
         // they run, so the precheck leaves them to the timer.
-        "CarraghanPardalos", "DominatingSetForcedVertex", "DominatingSetNaiveInclusionExclusion",
+        "SubgraphIsomorphismUllmann", "CarraghanPardalos", "DominatingSetForcedVertex", "DominatingSetNaiveInclusionExclusion",
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
+        "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
+        "UnrestrictedLongestPathBacktracking",
+        "KernelBacktracking", "SATDPLLSolver",
+        "AkariBacktracking", "AkariConstraintPropagation", "WeightedMinimumSetCoverBranchAndBoundSolver",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
         "SATGroverSolver",
@@ -308,15 +321,15 @@ public class ComputePrecheck_Tests {
         "LosslessDataCompressionSolver", // k = distinct characters in S (LOSSLESSDATACOMPRESSION reports no measures)
         "NFASolver", // d = largest out-degree of a state (NFA reports no measures)
         "PumpSchedulingCMSolver", "PumpSchedulingEMSolver", // B = tank buckets, from the capacity inside T (no measures)
-        // SUDOKU's grid is always 9 x 9, so its Big-O, n^(n^2) at n = 9, is one constant for every instance and would
-        // refuse them all; SUDOKU reports no measures.
+        // SUDOKU's worst-case Big-O, n^(n^2), is already about 10^77 at the standard n = 9, so the precheck would refuse
+        // puzzles that pruning solves quickly; SUDOKU reports no measures.
         "SudokuSolver",
         "DummySolver", // the placeholder solver of IProblem
         // Exact solvers with their own size limit (ExactSearchLimit), refused with HTTP 400 exact_search_limit_exceeded
         // before the Big-O could matter.
         "WeightedMax3SatBranchAndBoundSolver", "WeightedMaxSatBranchAndBoundSolver",
         "WeightedMax3SatBruteForceSolver", "WeightedMaxSatBruteForceSolver",
-        "ChangeMakingDP", "ChangeMakingMemo", "MaximumValueKnapsackBruteForceSolver",
+        "ChangeMakingDP", "ChangeMakingMemo", "MaximumValueKnapsackBruteForceSolver", "WeightedMinimumSetCoverBruteForceSolver",
     };
 
     private static Dictionary<string, string> ActualSkipped() =>
@@ -595,7 +608,7 @@ public class ComputePrecheck_Tests {
         foreach (var (name, type) in ProblemProvider.Solvers) {
             if (ComputePrecheck.SkipReason(type) != null) continue;
             var solver = (ISolver)Activator.CreateInstance(type)!;
-            if (solver.complexityBucket != SolverComplexityBucket.Exponential) continue; // a fast solver on no edges is ~0
+            if (ComplexityGroups.Of(solver) != ComplexityGroup.Exponential) continue; // a fast solver on no edges is ~0
             var function = solver.timeComplexity!;
             if (!function.VariableNames.Contains("E") || function.VariableNames.Any(v => !values.ContainsKey(v))) continue;
             double steps = function.Evaluate(function.VariableNames.Select(v => (v, values[v])).ToArray());

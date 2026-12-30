@@ -55,7 +55,7 @@ class DFASolver : ISolver<DFA, ActiveStates> {
         foreach (char character in inputString) {
             // Accept Empty String If Start State Is an Accept State //
             if (character == 'ε' && problem.acceptStates.Contains(currentNode))
-                return Finish($"The sequence of states to accept is: {currentNode}", true, $"The input is empty and {currentNode} is an accept state, so the DFA accepts.");
+                return Finish(currentNode, true, $"The input is empty and {currentNode} is an accept state, so the DFA accepts.");
 
             // Check If Character Is In Alphabet //
             if (!problem.alphabet.Contains(character)) {
@@ -89,8 +89,9 @@ class DFASolver : ISolver<DFA, ActiveStates> {
         }
 
         // Check If Last State Is Accept State //
+        // The answer is the run as a certificate DFAVerifier accepts ("1,2") (#896).
         if (problem.acceptStates.Contains(currentNode)) {
-            return Finish("The sequence of states to accept is: " + string.Join(", ", nodePath), true,
+            return Finish(string.Join(",", nodePath), true,
                 $"The input is used up in {currentNode}, an accept state, so the DFA accepts.");
         } else {
             rec.Reject(() => new ActiveStates([currentNode], consumed),

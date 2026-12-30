@@ -250,7 +250,7 @@ Do the GUI PR **first**, then the API PR. Here is why, and what happens if you g
    5. Run `npm run check:visualizations`, `npm run format:check`, and `npm run lint` (section 7). Open the PR.
    6. Do **not** register your renderer under a legacy-style key such as `"My New Type"` with spaces. The registry file explains that those old aliases are on their way out.
 2. **API PR (Redux, targets `CSharpAPI`).** In **one** PR:
-   1. Add the enum member to [VisualizationType.cs](../../Interfaces/VisualizationType.cs), with a one-line doc comment.
+   1. Add the enum member to [VisualizationType.cs](../../Interfaces/VisualizationType.cs), with a one-line doc comment and a `[Display(Description = "...")]` saying in plain words what it draws (plus `Name = "..."` if the label built from the member name reads wrong, such as `GraphLaTeX`); `TagVocabulary_Tests` checks it.
    2. Add the same name to [Documentation/visualization-types.json](../visualization-types.json). The list is sorted in plain alphabetical order where capitals come first (the test sorts with `StringComparer.Ordinal`). Copy the current style, one line, in that order.
    3. Add the payload JSON class in `Interfaces/JSON_Objects/` if you need one (give it a `kind` field like its neighbors).
    4. Write the visualization class as in section 4, using your new type.

@@ -86,7 +86,7 @@ public class CIRCUITSAT_Tests {
     // Whitespace is free between tokens (it is stripped before SPADE sees the text).
     [Fact]
     public void CIRCUITSAT_Parses_With_Whitespace_Variation() {
-        CIRCUITSAT circuitSat = new CIRCUITSAT("( {x1,\tx2}\n((g1 , and , x1,x2) ), g1 )");
+        CIRCUITSAT circuitSat = new CIRCUITSAT("( {x1,\tx2} ,\n((g1 , and , x1,x2) ), g1 )");
         Assert.Equal(new[] { "(g1,and,x1,x2)" }, circuitSat.gates);
     }
 

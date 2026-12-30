@@ -19,6 +19,9 @@ builder.Services.AddSingleton<API.Interfaces.ComputeJobLimiter>();
 // reads the setting when it starts, so it is registered either way and starts no process when the setting is off.
 builder.Services.AddSingleton<API.Interfaces.SolveWorkerPool>();
 builder.Services.AddHostedService<API.Interfaces.SolveWorkerPoolService>();
+// Short links to shared views (#844), kept in PostgreSQL when ConnectionStrings:ShortLinks is set; without it the share
+// endpoints answer 503 and nothing else changes. Also adds the rate limit on making links; see API.Interfaces.ShortLinks.
+API.Interfaces.ShortLinks.ShortLinkServices.AddShortLinks(builder.Services);
 
 // A solver whose outside service fails answers 503 solver_unavailable on every endpoint (#625).
 builder.Services.AddControllers(options => options.Filters.Add(new API.Interfaces.SolverUnavailableFilter()));
@@ -58,20 +61,20 @@ var optionsMonitor = app.Services.GetRequiredService<IOptionsMonitor<QuantumSolv
 QuantumSolverSettingsGlobal.QuantumSolver = optionsMonitor.CurrentValue;
 QuantumSolverSettingsGlobal.HttpClientFactory = app.Services.GetRequiredService<IHttpClientFactory>();
 
-// Somewhat of a security concern. But since we are not doing POSTS im not concerned about it
-app.Use((context, next) => {
-    context.Response.Headers["Access-Control-Allow-Origin"] = "*";
-    return next.Invoke();
-});
-
+// Any site may call the API, without credentials: it has no logins or cookies. Allowing any origin together with
+// credentials, as before, is a combination the CORS spec forbids (#523).
 // app.UseHttpsRedirection();
 app.UseCors(x => x
+                .AllowAnyOrigin()
                 .AllowAnyMethod()
-                .AllowAnyHeader()
-                .SetIsOriginAllowed(origin => true) // allow any origin
-                .AllowCredentials()); // allow credentials
+                .AllowAnyHeader());
+
+// Refuse request bodies past the size cap before anything reads them (#523).
+app.UseMiddleware<API.Interfaces.RequestBodyLimit>();
 
 app.UseAuthorization();
+// Only endpoints that name a rate-limiting policy are limited: today just POST /ShareLinks (#844).
+app.UseRateLimiter();
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>

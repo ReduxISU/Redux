@@ -38,7 +38,34 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --configuration Release --project Tools/ContributorStatsSync -- \
-            --scan-only ${{ inputs.dry_run && '--dry-run' || '' }}
+            --scan-only --summary="$RUNNER_TEMP/summary.md" ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      # What each new person contributed (written by the scan; absent when nobody is new), then
+      # the fixed instructions for the reviewer.
+      - name: Write the PR description
+        if: ${{ !inputs.dry_run }}
+        run: |
+          cd "$RUNNER_TEMP"
+          touch summary.md
+          cat summary.md - > pr-body.md <<'EOF'
+          ## Before merging
+
+          Automated update to `wwwroot/contributorInfo.json` from the weekly contributor
+          scan (#565): it only adds stub entries, with zeroed counts, for GitHub accounts
+          that have committed to Redux or Redux_GUI and aren't listed yet, and for names
+          credited in a `contributors` list that have no entry.
+
+          **A person must review every new entry before merging.** Check that it isn't a
+          second account for someone already listed -- if it is, merge the two by hand
+          instead of merging this PR as-is (see #564's audit for the identity-resolution
+          conventions this file uses). A new entry keyed by a GitHub login instead of a real
+          name means no profile name could be resolved. An entry with no `githubUsername` came
+          from a `contributors` list: if an account entry in this PR is the same person, keep
+          the credited name as the key and move the login onto it.
+
+          PR counts are filled in at release time by the docker workflow (#613) and must not
+          be committed -- leave them at 0.
+          EOF
 
       # A short-lived token for the ReduxISU Bot GitHub App (#648), limited to this repo's contents
       # and pull requests. Like Dependabot's, the app's PRs are allowed even though Actions' own
@@ -62,22 +89,7 @@ jobs:
           sign-commits: true
           commit-message: 'chore: add newly detected contributors'
           title: 'New contributors detected — please review'
-          body: |
-            Automated update to `wwwroot/contributorInfo.json` from the weekly contributor
-            scan (#565): it only adds stub entries, with zeroed counts, for GitHub accounts
-            that have committed to Redux or Redux_GUI and aren't listed yet, and for names
-            credited in a `contributors` list that have no entry.
-
-            **A person must review every new entry before merging.** Check that it isn't a
-            second account for someone already listed -- if it is, merge the two by hand
-            instead of merging this PR as-is (see #564's audit for the identity-resolution
-            conventions this file uses). A new entry keyed by a GitHub login instead of a real
-            name means no profile name could be resolved. An entry with no `githubUsername` came
-            from a `contributors` list: if an account entry in this PR is the same person, keep
-            the credited name as the key and move the login onto it.
-
-            PR counts are filled in at release time by the docker workflow (#613) and must not
-            be committed -- leave them at 0.
+          body-path: ${{ runner.temp }}/pr-body.md
           branch: automation/contributor-stats-sync
           delete-branch: true
           labels: contributor-stats,automated

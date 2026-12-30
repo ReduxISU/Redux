@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using API.Interfaces;
+using API.Problems.NPHard.NPH_PUMPSCHEDULINGCM;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,11 +68,13 @@ internal static class DownQuantumService {
 }
 
 // The same, with a pool of one, no heap limit in the worker (so only the server's watch on the working set enforces the
-// memory limit), and a quantum service that is down.
+// memory limit), and a quantum service that is down. Its tests are about the memory watch, so the time limit is long
+// enough that the watch always stops the job first: at 1 second a busy machine reached the time limit first (#1090).
 public class SolveWorkersNoHeapLimitAppFactory : SolveWorkersAppFactory {
     protected override Dictionary<string, string?> Settings() {
         var settings = base.Settings();
         settings[SolveWorkerPool.HeapHardLimitKey] = "false";
+        settings[ComputeLimits.TimeLimitKey] = "10";
         settings[ComputeJobLimiter.MaxJobsKey] = "1";
         settings["QuantumSolver:BaseURL"] = DownQuantumService.Url.Value;
         return settings;
@@ -142,6 +145,20 @@ public class SolveWorkers_Endpoint_Tests : IClassFixture<SolveWorkersAppFactory>
         "PumpSchedulingCMSolver", "HamiltonianBruteForce", "DancingLinks",
     };
 
+    // Solvers whose default instance takes too long for the worker's 1-second test limit, each with a smaller instance
+    // of the same shape. Pump Scheduling's default tank (10000) takes about a second in process, so in a worker it ran
+    // past the limit now and then (#1090). A tank a tenth the size solves in under 100 ms and still gives a decimal cost
+    // and a schedule that turns each pump on and off.
+    private static readonly Dictionary<string, string> SmallerInstances = new() {
+        ["PumpSchedulingCMSolver"] = PUMPSCHEDULINGCM.DefaultInstance.Replace("((10000,5000),", "((1000,500),"),
+    };
+
+    [Fact]
+    public void EachSmallerInstance_IsNotTheDefault() {
+        foreach (var (solver, instance) in SmallerInstances)
+            Assert.NotEqual(SolverTimeLimit_Tests.DefaultInstance(ProblemProvider.Solvers[solver.ToLower()]), instance);
+    }
+
     [Fact]
     public void ThePoolIsOn_AndTheTestHostsAreNot() {
         Assert.True(Pool.Enabled);
@@ -161,7 +178,7 @@ public class SolveWorkers_Endpoint_Tests : IClassFixture<SolveWorkersAppFactory>
     [MemberData(nameof(Solvers))]
     public async Task Solve_DefaultInstance_AnswersExactlyAsInTheServer(string solver) {
         Type type = ProblemProvider.Solvers[solver.ToLower()];
-        string instance = SolverTimeLimit_Tests.DefaultInstance(type);
+        string instance = SmallerInstances.GetValueOrDefault(solver) ?? SolverTimeLimit_Tests.DefaultInstance(type);
         await SolveWorkerChecks.WaitUntilWarm(Pool);
 
         var worker = await SolveWorkerChecks.PostSolve(_isolated, solver, instance);

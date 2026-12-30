@@ -13,20 +13,20 @@ class SUDOKU : IProblem<SudokuSolver, SudokuVerifier, SudokuVisualization> {
     public string problemName { get; } = "Sudoku";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Sudoku";
     public string formalDefinition { get; } =       //"Sudoku = {{(x_1, y_1, z_1), (x_2, y_2, z_2), ... (x_n, y_n, z_n)} | x_i is int 0-8, y is int 0-8, z is int 1-9}"; //TODO: make this true to the actual format of the problem instance once we decide on that format
-        "SUDOKU = {C | C ⊆ {0,…,8} × {0,…,8} × {1,…,9}, " +
-        "and there exists a 9×9 grid H satisfying: " +
+        "SUDOKU = {⟨n,C⟩ | n is a perfect square, C ⊆ {0,…,n−1} × {0,…,n−1} × {1,…,n}, " +
+        "and there exists an n×n grid H with entries in {1,…,n} satisfying: " +
         "(1) ∀(x,y,z) ∈ C, H[x,y] = z; " +
-        "(2) each row contains each value 1…9 exactly once; " +
-        "(3) each column contains each value 1…9 exactly once; " +
-        "(4) each 3×3 block contains each value 1…9 exactly once }"; //TODO: maybe make this more clear/only be about how to write the problem instance in REDUX
+        "(2) each row contains each value 1…n exactly once; " +
+        "(3) each column contains each value 1…n exactly once; " +
+        "(4) each √n×√n block contains each value 1…n exactly once }"; //TODO: maybe make this more clear/only be about how to write the problem instance in REDUX
 
-    public string problemDefinition { get; } = "Sudoku is a logic-based, combinatorial number-placement puzzle where the goal is to fill a 9x9 grid with digits so that each column, row, and 3x3 box contains all of the digits from 1 to 9."; //"The problem is meant to represent and solve an instance of a classic sudoku problem. Each tuple describes one of the starting hints - the position (x and y) and the value (z)";
-    public string inputDescription { get; } = "A partially filled 9x9 Sudoku grid of clues";
-    public string outputDescription { get; } = "The fully solved 9x9 grid (9 rows of 9 digits 1-9, rows separated by semicolons) that matches every clue, or {} if the clues admit no solution";
-    public string source { get; } = "Bhattarai, Apekshya, Dinisha Uprety, Pooja Pathak, Safal Shrestha, Salina Narkarmi, and Sanjog Sigdel. 2025. “A Study of Sudoku Solving Algorithms: Backtracking and Heuristic.” Department of Computer Science, Kathmandu University.";
+    public string problemDefinition { get; } = "Sudoku is a logic-based, combinatorial number-placement puzzle where the goal is to fill an n x n grid, where n is a perfect square, so that each row, column, and √n x √n block contains all of the integers from 1 to n. The familiar newspaper puzzle is the case n = 9."; //"The problem is meant to represent and solve an instance of a classic sudoku problem. Each tuple describes one of the starting hints - the position (x and y) and the value (z)";
+    public string inputDescription { get; } = "A partially filled n x n Sudoku grid of clues, where n is a perfect square";
+    public string outputDescription { get; } = "The fully solved n x n grid (n rows of n integers 1-n, rows separated by semicolons) that matches every clue, or {} if the clues admit no solution";
+    public string source { get; } = "Yato, Takayuki, and Takahiro Seta. 2003. “Complexity and Completeness of Finding Another Solution and Its Application to Puzzles.” IEICE Transactions on Fundamentals of Electronics, Communications and Computer Sciences E86-A (5): 1052–1060.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string sourceLink { get; } = "https://doi.org/10.48550/arXiv.2507.09708";
-    public const string InstanceGrammar = "9 rows of 9 comma-separated digits (0 for empty, 1-9 for clues), rows separated by semicolons";
+    public string sourceLink { get; } = "https://global.ieice.org/en_transactions/fundamentals/10.1587/e86-a_5_1052/_p";
+    public const string InstanceGrammar = "n rows of n comma-separated integers (0 for empty, 1-n for clues), rows separated by semicolons, where n is a perfect square (such as 4, 9, or 16)";
     private static readonly string _defaultInstance = "0,0,0,1,0,0,2,0,3;\n0,2,0,0,4,0,5,0,6;\n0,7,0,0,0,6,4,0,0;\n5,0,0,6,0,0,8,0,0;\n0,6,0,4,0,2,0,5,0;\n0,0,4,0,0,9,0,0,7;\n0,0,9,5,0,0,0,4,0;\n7,0,6,0,8,0,0,1,0;\n4,0,3,0,0,7,0,0,0";
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } = $"Format: {InstanceGrammar} Example: {_defaultInstance}";
@@ -37,18 +37,15 @@ class SUDOKU : IProblem<SudokuSolver, SudokuVerifier, SudokuVisualization> {
     public SudokuSolver defaultSolver { get; } = new SudokuSolver();
     public SudokuVerifier defaultVerifier { get; } = new SudokuVerifier();
     public SudokuVisualization defaultVisualization { get; } = new SudokuVisualization();
-    // Declared, not derived. Generalized (n x n) Sudoku is NP-complete
-    // (Yato & Seta, 2003); the standard 9x9 board is a fixed-size instance of the
-    // same NP-complete family.
+    // Declared, not derived. Generalized (n x n) Sudoku, which is what this class
+    // models, is NP-complete (Yato & Seta, 2003). Fixing the size (such as 9x9) would
+    // leave finitely many instances, which is solvable in constant time and so in P.
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.GamesAndPuzzles;
     // Variant (#616): Judgement call: no bound or objective; the question is whether the clues can be completed.
     public ProblemVariant problemVariant { get; } = ProblemVariant.Decision;
     // TODO: keep Eric? I think so but not sure
     public string[] contributors { get; } = { "Eric Hill", "Carter Luker", "Collin M Kress", "Danny Fawson" };
-
-    // Only the standard 9x9 board is supported.
-    public const int Size = 9;
 
     public int[][] grid { get; set; }
 
@@ -69,26 +66,29 @@ class SUDOKU : IProblem<SudokuSolver, SudokuVerifier, SudokuVisualization> {
         // SPADE.UtilCollection parsedSet = parser["N"];
         // funcValues = new List<int>();
 
-        // Parses the input string into a 9x9 grid of ints 0-9 (0 = blank). Anything else is a parse error.
+        // Parses the input string into an n x n grid of ints 0-n (0 = blank), where n is the number of
+        // rows and must be a perfect square. Anything else is a parse error.
         instance = input;
 
         var rows = input.ReplaceLineEndings(string.Empty)
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        if (rows.Length != Size)
-            throw new ProblemParseException(problemName, input, $"Sudoku grid must have exactly {Size} rows separated by semicolons; got {rows.Length}.");
+        int n = rows.Length;
+        int blockSize = (int)Math.Sqrt(n);
+        if (n == 0 || blockSize * blockSize != n)
+            throw new ProblemParseException(problemName, input, $"The number of rows (separated by semicolons) must be a perfect square, such as 4, 9, or 16; got {n}.");
 
-        grid = new int[Size][];
+        grid = new int[n][];
 
-        for (int i = 0; i < Size; i++) {
+        for (int i = 0; i < n; i++) {
             var cells = rows[i].Split(',');
-            if (cells.Length != Size)
-                throw new ProblemParseException(problemName, input, $"Row {i + 1} must have exactly {Size} comma-separated values; got {cells.Length}.");
+            if (cells.Length != n)
+                throw new ProblemParseException(problemName, input, $"Row {i + 1} must have exactly {n} comma-separated values; got {cells.Length}.");
 
-            grid[i] = new int[Size];
-            for (int j = 0; j < Size; j++) {
-                if (!int.TryParse(cells[j], System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite, System.Globalization.CultureInfo.InvariantCulture, out int value) || value > Size)
-                    throw new ProblemParseException(problemName, input, $"Row {i + 1}, column {j + 1}: '{cells[j].Trim()}' is not a digit 0-{Size} (0 means blank).");
+            grid[i] = new int[n];
+            for (int j = 0; j < n; j++) {
+                if (!int.TryParse(cells[j], System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite, System.Globalization.CultureInfo.InvariantCulture, out int value) || value > n)
+                    throw new ProblemParseException(problemName, input, $"Row {i + 1}, column {j + 1}: '{cells[j].Trim()}' is not an integer 0-{n} (0 means blank).");
                 grid[i][j] = value;
             }
         }

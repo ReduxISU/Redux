@@ -12,14 +12,14 @@ class SETCOVER : IProblem<SetCoverBruteForce, SetCoverVerifier, SetCoverDefaultV
     // --- Fields ---
     public string problemName { get; } = "Set Cover";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Set_cover_problem";
-    public string formalDefinition { get; } = "Sub Cover = {<S,T,k> | S is a set of elements, and there exists a grouping of k T subsetse equal to S}";
-    public string problemDefinition { get; } = "Given a set of elements and a collection S of m sets whose union equals the universe, the set cover problem is to identify the smallest sub-collection of S whose union equals the universe";
-    public string inputDescription { get; } = "U, a universe of elements, S, a collection of subsets of U, and k, the maximum number of subsets";
-    public string outputDescription { get; } = "True or False, whether k subsets from S can be chosen whose union covers U";
+    public string formalDefinition { get; } = "Set Cover = {<U,S,K> | S is a collection of subsets of U, and at most K of them have a union equal to U}";
+    public string problemDefinition { get; } = "Given a universe U of elements, a collection S of subsets of U, and a number K, the set cover problem asks whether at most K of the sets in S together contain every element of U.";
+    public string inputDescription { get; } = "U, a universe of elements, S, a collection of subsets of U, and K, the maximum number of subsets";
+    public string outputDescription { get; } = "True or False, whether at most K subsets from S can be chosen whose union is U";
     public string source { get; } = "Karp, Richard M. Reducibility among combinatorial problems. Complexity of computer computations. Springer, Boston, MA, 1972. 85-103.";
     public string sourceFile { get; } = SourceFile.Path();
     public string sourceLink { get; } = "https://cgi.di.uoa.gr/~sgk/teaching/grad/handouts/karp.pdf";
-    public const string InstanceGrammar = "{(U,S,K) | U is set, S subset {a | a subset U}}";
+    public const string InstanceGrammar = "{(U,S,K) | U is set, S subset {a | a subset U}, K is int}";
     private static string _defaultInstance = "({1,2,3,4,5},{{1,2,3},{2,4},{3,4},{4,5}},3)";
     public string defaultInstance { get; } = _defaultInstance;
     public string instanceFormat { get; } = $"Format: {InstanceGrammar} Example: {_defaultInstance}";

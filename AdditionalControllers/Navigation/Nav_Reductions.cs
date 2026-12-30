@@ -45,6 +45,10 @@ internal static class ReductionTypeCatalog {
     internal static readonly Lazy<Dictionary<string, string>> ReductionTypeByClassName = new(() =>
         ReductionTypesByClassName.Value.ToDictionary(kv => kv.Key, kv => kv.Value[0], StringComparer.OrdinalIgnoreCase));
     internal static readonly Lazy<Dictionary<string, string>> ComplexityBucketByClassName = new(BuildComplexityBucket);
+    // The declared bucket on the scale shared with solvers (ComplexityGroups.From), derived from the one above.
+    internal static readonly Lazy<Dictionary<string, string>> ComplexityGroupByClassName = new(() =>
+        ComplexityBucketByClassName.Value.ToDictionary(
+            kv => kv.Key, kv => ComplexityGroups.From(Enum.Parse<ReductionComplexityBucket>(kv.Value)).ToString(), StringComparer.OrdinalIgnoreCase));
     internal static readonly Lazy<Dictionary<string, string>> ComplexityByClassName = new(BuildComplexity);
     internal static readonly Lazy<Dictionary<string, string>> NameByClassName = new(BuildName);
 
@@ -143,12 +147,18 @@ public class ReductionEdge {
     /// <summary>The output problem type this reduction produces.</summary>
     /// <example>SETCOVER</example>
     public string outputType { get; set; } = "";
-    /// <summary>The declared <see cref="ComplexityClass"/> wire value of <see cref="inputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
+    /// <summary>Deprecated: the first of <see cref="fromComplexities"/>, kept until Redux_GUI and Redux_Frontend read the list (Redux#1109). The declared <see cref="ComplexityClass"/> wire value of <see cref="inputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
     /// <example>NPComplete</example>
     public string fromComplexity { get; set; } = "";
-    /// <summary>The declared <see cref="ComplexityClass"/> wire value of <see cref="outputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
+    /// <summary>Every declared <see cref="ComplexityClass"/> wire value of <see cref="inputType"/>, in the enum's declared order (Redux#1109).</summary>
+    /// <example>["NPComplete"]</example>
+    public List<string> fromComplexities { get; set; } = new();
+    /// <summary>Deprecated: the first of <see cref="toComplexities"/>, kept until Redux_GUI and Redux_Frontend read the list (Redux#1109). The declared <see cref="ComplexityClass"/> wire value of <see cref="outputType"/>. Additive field for Phase 7 faceting; purely informational here.</summary>
     /// <example>NPComplete</example>
     public string toComplexity { get; set; } = "";
+    /// <summary>Every declared <see cref="ComplexityClass"/> wire value of <see cref="outputType"/>, in the enum's declared order (Redux#1109).</summary>
+    /// <example>["NPComplete"]</example>
+    public List<string> toComplexities { get; set; } = new();
     /// <summary>The declared <see cref="ReductionCost"/> wire value: how much this reduction blows up instance size (output vs input). Already-stringified, same enum-as-int mitigation as <see cref="fromComplexity"/>/<see cref="toComplexity"/>.</summary>
     /// <example>Linear</example>
     public string cost { get; set; } = "";
@@ -158,9 +168,12 @@ public class ReductionEdge {
     /// <summary>Every declared <see cref="ReductionType"/> wire value, in the enum's declared order (#914).</summary>
     /// <example>["ComponentDesign"]</example>
     public List<string> reductionTypes { get; set; } = new();
-    /// <summary>The declared <see cref="ReductionComplexityBucket"/> wire value: how long this reduction takes to run, in worst-case Big-O of input instance size. Additive field for issue #376; purely informational here.</summary>
+    /// <summary>The declared <see cref="ReductionComplexityBucket"/> wire value: how long this reduction takes to run, in worst-case Big-O of input instance size. Additive field for issue #376; purely informational here. Kept for Redux_GUI and Redux_Frontend until they read <see cref="complexityGroup"/>.</summary>
     /// <example>Polynomial</example>
     public string complexityBucket { get; set; } = "";
+    /// <summary>The same running time as <see cref="complexityBucket"/>, on the <see cref="ComplexityGroup"/> scale shared with solvers (#1098): the same name, except Linearithmic is LogLinear. Its labels and descriptions are in /Navigation/TagVocabulary.</summary>
+    /// <example>Polynomial</example>
+    public string complexityGroup { get; set; } = "";
 }
 
 // Same top-level-not-nested requirement as ReductionEdge above (see its comment) —
@@ -210,14 +223,15 @@ public static class ReductionGraphData {
     /// </summary>
     public static readonly Dictionary<string, Dictionary<string, List<ReductionEdge>>> Graph = Build();
 
-    // Reads the declared ComplexityClass off a problem type, per-type try/catch so a
+    // Reads the declared ComplexityClass set off a problem type, per-type try/catch so a
     // throwing/missing default constructor degrades to Unclassified instead of
     // failing the whole graph. Backed by ComplexityClassCatalog (Nav_Problems.cs) so
-    // this can never disagree with the Navigation/*Problems* endpoints.
-    private static string DeclaredComplexity(Type problemType) =>
-        ComplexityClassCatalog.ByClassName.Value.TryGetValue(problemType.Name, out var cc)
-            ? cc
-            : nameof(API.Interfaces.ComplexityClass.Unclassified);
+    // this can never disagree with the Navigation/*Problems* endpoints. The single
+    // value is the first of the list (Tags.First).
+    private static List<string> DeclaredComplexities(Type problemType) =>
+        ComplexityClassCatalog.AllByClassName.Value.TryGetValue(problemType.Name, out var classes)
+            ? classes
+            : new List<string> { nameof(API.Interfaces.ComplexityClass.Unclassified) };
 
     private static string DeclaredCost(string className) =>
         ReductionCostCatalog.ByClassName.Value.TryGetValue(className, out var cost)
@@ -244,10 +258,15 @@ public static class ReductionGraphData {
             ? bucket
             : nameof(API.Interfaces.ReductionComplexityBucket.Unclassified);
 
+    private static string ComplexityGroupOf(string className) =>
+        ReductionTypeCatalog.ComplexityGroupByClassName.Value.TryGetValue(className, out var group)
+            ? group
+            : nameof(ComplexityGroup.Unclassified);
+
     // Ascending rank for sorting parallel edges (same from->to pair, multiple reduction
     // classes) most-efficient-first, so a caller that just takes edges[0] gets the most
     // efficient *declared* reduction automatically (issue #376). Primary key is
-    // complexityBucket (running time), cost (output blow-up) breaks ties — same rule as
+    // complexityGroup (running time), cost (output blow-up) breaks ties — same rule as
     // ReductionEfficiency.IsMoreEfficient (Interfaces/ReductionEfficiency.cs), just
     // applied to the already-stringified DTO fields here instead of raw IReduction
     // instances. Unclassified sorts last on both axes — an undeclared value is not
@@ -255,15 +274,9 @@ public static class ReductionGraphData {
     // (from, to) pair; it is intentionally NOT a re-weighting of PathBetween's BFS
     // (which is unweighted, by hop count only) — a weighted, cheapest-multi-hop
     // PathBetween is a deferred follow-up phase, not in scope here.
-    private static readonly Dictionary<string, int> ComplexityBucketRank = new(StringComparer.OrdinalIgnoreCase) {
-        [nameof(API.Interfaces.ReductionComplexityBucket.Constant)] = 0,
-        [nameof(API.Interfaces.ReductionComplexityBucket.Logarithmic)] = 1,
-        [nameof(API.Interfaces.ReductionComplexityBucket.Linear)] = 2,
-        [nameof(API.Interfaces.ReductionComplexityBucket.Linearithmic)] = 3,
-        [nameof(API.Interfaces.ReductionComplexityBucket.Polynomial)] = 4,
-        [nameof(API.Interfaces.ReductionComplexityBucket.Exponential)] = 5,
-        [nameof(API.Interfaces.ReductionComplexityBucket.Unclassified)] = 6,
-    };
+    // ComplexityGroup's members are ordered fastest to slowest, so its value is the rank; Unclassified (0) goes last.
+    private static int ComplexityGroupRank(string group) =>
+        Enum.TryParse<ComplexityGroup>(group, out var value) && value != ComplexityGroup.Unclassified ? (int)value : int.MaxValue;
 
     private static readonly Dictionary<string, int> CostRank = new(StringComparer.OrdinalIgnoreCase) {
         [nameof(API.Interfaces.ReductionCost.Linear)] = 0,
@@ -295,18 +308,23 @@ public static class ReductionGraphData {
             string from = args[0].Name;
             string to = args[1].Name;
             string className = type.Name;
+            var fromClasses = DeclaredComplexities(args[0]);
+            var toClasses = DeclaredComplexities(args[1]);
             var edge = new ReductionEdge {
                 className = className,
                 reductionName = DeclaredReductionName(className),
                 endpoint = $"POST /ProblemProvider/reduce?reduction={className}",
                 inputType = from,
                 outputType = to,
-                fromComplexity = DeclaredComplexity(args[0]),
-                toComplexity = DeclaredComplexity(args[1]),
+                fromComplexity = fromClasses[0],
+                fromComplexities = fromClasses,
+                toComplexity = toClasses[0],
+                toComplexities = toClasses,
                 cost = DeclaredCost(className),
                 reductionType = DeclaredReductionType(className),
                 reductionTypes = DeclaredReductionTypes(className),
                 complexityBucket = DeclaredComplexityBucket(className),
+                complexityGroup = ComplexityGroupOf(className),
             };
             if (!graph.ContainsKey(from))
                 graph[from] = new Dictionary<string, List<ReductionEdge>>();
@@ -319,11 +337,11 @@ public static class ReductionGraphData {
         // pair) most-efficient-first. Stable sort preserves relative order among
         // equally-efficient edges. Does not affect which (from, to) pairs exist in the
         // graph, and does not touch PathBetween's hop-count BFS — see
-        // ComplexityBucketRank's comment above.
+        // ComplexityGroupRank's comment above.
         foreach (var tos in graph.Values)
             foreach (var to in tos.Keys.ToList())
                 tos[to] = tos[to]
-                    .OrderBy(e => ComplexityBucketRank.TryGetValue(e.complexityBucket, out var r) ? r : int.MaxValue)
+                    .OrderBy(e => ComplexityGroupRank(e.complexityGroup))
                     .ThenBy(e => CostRank.TryGetValue(e.cost, out var r) ? r : int.MaxValue)
                     .ToList();
 

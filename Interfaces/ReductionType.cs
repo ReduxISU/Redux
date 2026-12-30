@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace API.Interfaces;
@@ -21,27 +22,23 @@ namespace API.Interfaces;
 /// values are powers of two in declared order; the API lists them in that order as <c>reductionTypes</c>, and the
 /// deprecated single <c>reductionType</c> field holds the first of them. See <see cref="Tags"/>.
 /// </para>
+/// <para>
+/// Each member's label and meaning are in its <c>[Display]</c> attribute (see <see cref="TagVocabulary"/>);
+/// a member's summary adds only what a developer needs beyond that.
+/// </para>
 /// </summary>
 [Flags]
 [JsonConverter(typeof(TagJsonConverter<ReductionType>))]
 public enum ReductionType {
     /// <summary>No reduction type has been declared for this reduction yet.</summary>
     Unclassified = 0,
-    /// <summary>
-    /// The FROM problem is recognized as a special case of the TO problem, so the
-    /// transformation is essentially a re-labeling of the instance with little or no new
-    /// structure built.
-    /// </summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "Shows the problem is a special case of the target problem, so the instance is mostly relabeled, with little or no new structure built.")]
     Restriction = 1 << 0,
-    /// <summary>
-    /// Each basic unit of the FROM instance (a literal, a vertex, an edge) is replaced
-    /// independently by a fixed piece of TO structure, with no coordination between the
-    /// replacements.
-    /// </summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "Replaces each basic unit of the instance (a literal, a vertex, an edge) on its own with a fixed piece of the target problem.")]
     LocalReplacement = 1 << 1,
-    /// <summary>
-    /// Gadgets are designed to work together to enforce a global constraint — the
-    /// pieces are not independent, and correctness depends on how they interact.
-    /// </summary>
+    /// <summary>See its <c>[Display]</c> description.</summary>
+    [Display(Description = "Builds gadgets that work together to enforce a global constraint, so correctness depends on how the pieces interact.")]
     ComponentDesign = 1 << 2,
 }

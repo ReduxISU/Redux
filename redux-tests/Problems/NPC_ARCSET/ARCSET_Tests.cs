@@ -61,15 +61,23 @@ public class ARCSET_Tests {
     [Theory] //tests with default graph string and various certificates, this shows that certificates can be accepted in many formats. (false case)
     [InlineData("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)", "{(3,2),(4,1)}")]
     [InlineData("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)", "{(4,1),(1,2)}")]
-    [InlineData("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)", "{(3,2) (4,1)}")]
     [InlineData("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)", "{(4,1),(3,2)}")]
-    [InlineData("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)", " ")]
     [InlineData("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)", "{(4,2)}")]
     public void ARCSET_verify_theory_false(string ARCSET_Instance, string testCertificate) {
         ARCSET testArc = new ARCSET(ARCSET_Instance);
         ArcSetVerifier verifier = new ArcSetVerifier();
         bool isStillArcset = verifier.verify(testArc, testCertificate);
         Assert.False(isStillArcset);
+    }
+
+    // Text that isn't a set of edges is malformed, not a wrong answer: SPADE 0.2.0 refuses it (a FormatException, which
+    // the API turns into a 400 with the certificate format). SPADE 0.1.2 read both of these as some set and said no.
+    [Theory]
+    [InlineData("{(3,2) (4,1)}")] // missing comma between the edges
+    [InlineData(" ")]             // nothing at all
+    public void ARCSET_verify_throws_on_malformed_certificate(string testCertificate) {
+        ARCSET testArc = new ARCSET("(({1,2,3,4},{(4,1),(1,2),(4,3),(3,2),(2,4)}),1)");
+        Assert.Throws<SpadeParseException>(() => new ArcSetVerifier().verify(testArc, testCertificate));
     }
 
 

@@ -52,6 +52,16 @@ internal class ReductionInputException : Exception {
 // Thrown when an exact algorithm refuses an instance that exceeds its supported search size.
 // Controllers translate this to HTTP 400 without classifying it as an instance or certificate
 // parsing failure.
+/// <summary>
+/// A reduction whose target would hold numbers larger than the target problem can store (HTTP 400
+/// <c>reduction_too_large</c>). The input is well-formed; the reduction just can't write its answer (#927).
+/// </summary>
+internal class ReductionTooLargeException(IReduction reduction, string problemName, string detail) : Exception(detail) {
+    public IReduction Reduction { get; } = reduction;
+    /// <summary>The target problem, named here because the reduction is refused before its target exists.</summary>
+    public string ProblemName { get; } = problemName;
+}
+
 internal class ExactSearchLimitExceededException : Exception {
     public string ProblemName { get; }
     public int VariableCount { get; }
@@ -100,7 +110,7 @@ internal static class ParseGuard {
             return (IProblem)Activator.CreateInstance(problemType, instance)!;
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
             Exception real = ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
-            if (real is ProblemParseException)
+            if (real is ProblemParseException || IsArithmeticOverflow(real))
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(real).Throw();
             throw new ProblemParseException(ProblemName(problemType), instance, real.Message, real);
         }
@@ -140,7 +150,23 @@ internal static class ParseGuard {
     /// exception types (and our own parse exceptions) out of the net.
     /// </summary>
     public static bool IsCertificateParseFailure(Exception ex) =>
-        ex is FormatException or InvalidOperationException or IndexOutOfRangeException or ArgumentException
+        (ex is FormatException or InvalidOperationException or IndexOutOfRangeException or ArgumentException
             or KeyNotFoundException or OverflowException or NullReferenceException or InvalidCastException
-        || ex.GetType() == typeof(Exception);
+        || ex.GetType() == typeof(Exception))
+        && !IsArithmeticOverflow(ex);
+
+    /// <summary>
+    /// True for an <see cref="OverflowException"/> from arithmetic (the API builds with checked arithmetic, #1121), as
+    /// opposed to one from reading a number too long for its type (int.Parse, Convert, SPADE), which is malformed input.
+    /// The first is passed through so the controller answers <c>number_too_large</c> instead of blaming the text.
+    /// </summary>
+    public static bool IsArithmeticOverflow(Exception ex) {
+        if (ex is not OverflowException) return false;
+        foreach (var frame in new System.Diagnostics.StackTrace(ex).GetFrames()) {
+            Type? type = frame.GetMethod()?.DeclaringType;
+            if (type?.FullName is "System.Number" or "System.Convert" || type?.Namespace == "SPADE")
+                return false;
+        }
+        return true;
+    }
 }

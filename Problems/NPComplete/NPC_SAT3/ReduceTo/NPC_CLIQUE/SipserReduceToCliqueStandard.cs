@@ -122,9 +122,11 @@ class SipserReduceToCliqueStandard : IReversibleReduction<SAT3, CLIQUE, Assignme
                 legacyFromIds: new List<string>() { i.ToString() }));
         }
 
-        foreach (UtilCollection node1 in nodes)
-            foreach (UtilCollection node2 in nodes) {
-                if (node1.Equals(node2)) continue;
+        // Each pair of nodes once (j > i): an edge is a set, so {a,b} and {b,a} are the same edge.
+        List<UtilCollection> nodeList = nodes.ToList();
+        for (int i = 0; i < nodeList.Count; i++)
+            for (int j = i + 1; j < nodeList.Count; j++) {
+                UtilCollection node1 = nodeList[i], node2 = nodeList[j];
                 if (fromSameClause(node1, node2)) continue; //no edges between nodes of the same clause
                 if (isInverse(node1, node2)) continue; //no edges between literals that are always opposite of eachother
 
