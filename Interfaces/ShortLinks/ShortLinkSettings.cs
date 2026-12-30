@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -92,6 +93,28 @@ public static class ShortLinkContent {
             WriteCanonical(writer, element);
         }
         return buffer.ToArray();
+    }
+
+    /// <summary>
+    /// How many more characters <paramref name="element"/>'s numbers take when written without an exponent, as
+    /// PostgreSQL's jsonb gives them back: <c>1e5</c> becomes <c>100000</c>. Never less than the real growth.
+    /// </summary>
+    public static long ExtraDigits(JsonElement element) => element.ValueKind switch {
+        JsonValueKind.Object => element.EnumerateObject().Sum(p => ExtraDigits(p.Value)),
+        JsonValueKind.Array => element.EnumerateArray().Sum(ExtraDigits),
+        JsonValueKind.Number => ExponentSize(element.GetRawText()),
+        _ => 0,
+    };
+
+    // The exponent without its sign: it moves the point that many places, adding at most that many zeros ("0." for a
+    // negative one fits in the "e-" it replaces). Capped, so an exponent of any length can be summed safely.
+    private static long ExponentSize(string number) {
+        const long cap = int.MaxValue;
+        int e = number.IndexOfAny(['e', 'E']);
+        if (e < 0)
+            return 0;
+        return long.TryParse(number.AsSpan(e + 1).TrimStart("+-"), NumberStyles.None, CultureInfo.InvariantCulture, out long size)
+            ? Math.Min(size, cap) : cap;
     }
 
     private static void WriteCanonical(Utf8JsonWriter writer, JsonElement element) {

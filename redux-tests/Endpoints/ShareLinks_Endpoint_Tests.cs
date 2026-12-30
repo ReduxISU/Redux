@@ -243,6 +243,13 @@ public class ShareLinks_Endpoint_Tests : IClassFixture<ShareLinksAppFactory> {
     [InlineData("""{"view": {"problem": "SAT3", "instance": "a\u0000b"}}""")] // PostgreSQL can't keep U+0000
     [InlineData("""{"view": {"problem": "SAT3", "a\u0000": 1}}""")]
     [InlineData("""{"view": {"problem": "SAT3", "list": [["a\u0000"]]}}""")]
+    [InlineData("""{"view": {"problem": "SAT3", "instance": "\uD800"}}""")] // half of a surrogate pair
+    [InlineData("""{"view": {"problem": "SAT3", "instance": "\uDC00\uD800"}}""")]
+    [InlineData("""{"view": {"problem": "\uD800"}}""")]
+    [InlineData("""{"view": {"problem": "SAT3", "solver": "\uD800"}}""")]
+    [InlineData("""{"view": {"problem": "SAT3", "\uD800": 1}}""")]
+    [InlineData("""{"view": {"problem": "SAT3", "list": [{"a": "\uD800"}]}}""")]
+    [InlineData("""{"view": {"problem": "SAT3"}, "\uD800": 1}""")]
     public async Task Create_BodyThatIsNotAView_Answers400(string body) {
         var response = await _client.PostAsync("/ShareLinks", ShareLinkRequests.Json(body), Token);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -250,6 +257,34 @@ public class ShareLinks_Endpoint_Tests : IClassFixture<ShareLinksAppFactory> {
         Assert.Equal(ShortLinkErrors.Invalid, error.GetProperty("error").GetString());
         Assert.False(string.IsNullOrWhiteSpace(error.GetProperty("detail").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(error.GetProperty("hint").GetString()));
+    }
+
+    // Both halves together are a normal character.
+    [Fact]
+    public async Task Create_WholeSurrogatePair_IsSaved() {
+        string id = (await Create("""{"view":{"problem":"SAT3","instance":"\uD83D\uDE00"}}""")).GetProperty("id").GetString()!;
+        var body = await (await _client.GetAsync($"/ShareLinks/{id}", Token)).ReadJson();
+        Assert.Equal("\U0001F600", body.GetProperty("view").GetProperty("instance").GetString());
+    }
+
+    // jsonb writes numbers out in full, so their full length counts towards the size cap (2048 bytes here).
+    [Theory]
+    [InlineData("1e3000")]
+    [InlineData("1E+3000")]
+    [InlineData("-1.5e-3000")]
+    [InlineData("1e99999999999999999999999")]
+    [InlineData("[1e900,{\"a\":1e900},1e900]")]
+    public async Task Create_NumbersTooLongWrittenOut_Answers413(string value) {
+        var response = await _client.PostAsync("/ShareLinks", ShareLinkRequests.Json("{\"view\":{\"problem\":\"SAT3\",\"n\":" + value + "}}"), Token);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal(ShortLinkErrors.TooLarge, await response.ErrorCode());
+    }
+
+    [Theory]
+    [InlineData("1e1000")]
+    [InlineData("2.5E-3")]
+    public async Task Create_ShortScientificNumbers_AreSaved(string value) {
+        await Create("{\"view\":{\"problem\":\"SAT3\",\"n\":" + value + "}}");
     }
 
     // Nesting past the limit is refused; just under it is saved.

@@ -37,7 +37,7 @@ public class ShareLinksController : ControllerBase {
     /// </summary>
     /// <response code="201">The link was made (or found again): <c>{"id", "createdAt", "expiresAt"}</c>, with a <c>Location</c> of <c>/ShareLinks/{id}</c>.</response>
     /// <response code="400"><c>share_invalid</c>: the body is not valid JSON, <c>view</c> is not an object, it has no <c>problem</c> name, it names a problem, solver, verifier or reduction this server doesn't have (see <see cref="ShortLinkNames"/>), or it has a number too large to save.</response>
-    /// <response code="413"><c>share_too_large</c>: the body is bigger than <c>ShortLinks:MaxViewBytes</c> (1 MiB by default). Past <c>ComputeLimits:MaxRequestBodyBytes</c>, which caps every request first, it is <c>request_too_large</c>.</response>
+    /// <response code="413"><c>share_too_large</c>: the body is bigger than <c>ShortLinks:MaxViewBytes</c> (1 MiB by default), counting numbers like <c>1e100</c> as written out in full. Past <c>ComputeLimits:MaxRequestBodyBytes</c>, which caps every request first, it is <c>request_too_large</c>.</response>
     /// <response code="429"><c>share_rate_limited</c>: this address made too many links this hour; see the <c>Retry-After</c> header.</response>
     /// <response code="503"><c>short_links_unavailable</c>: no link database is set up, or it could not be reached.</response>
     [HttpPost]
@@ -60,11 +60,17 @@ public class ShareLinksController : ControllerBase {
             document = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = MaxDepth, AllowDuplicateProperties = false });
         } catch (JsonException e) {
             return BadRequest(ShortLinkErrors.InvalidBody($"The body is not valid JSON (at most {MaxDepth} levels deep, no repeated keys): {e.Message}"));
+        } catch (InvalidOperationException) {
+            // The check for repeated keys reads every key, and throws this for one that isn't valid Unicode.
+            return BadRequest(ShortLinkErrors.InvalidBody(InvalidUnicode));
         }
         using (document) {
             if (Validate(document.RootElement) is { } problem)
                 return BadRequest(ShortLinkErrors.InvalidBody(problem));
             var view = document.RootElement.GetProperty("view");
+            // jsonb writes 1e100000 out in full, so a small body could be saved as, and answered with, a huge one.
+            if (body.Length + ShortLinkContent.ExtraDigits(view) > _settings.MaxViewBytes)
+                return StatusCode(StatusCodes.Status413PayloadTooLarge, ShortLinkErrors.TooLargeBody(_settings.MaxViewBytes));
             try {
                 var created = await _store.CreateAsync(view, _time.GetUtcNow(), _settings.Lifetime, cancellationToken);
                 return Created($"/ShareLinks/{created.Id}", created);
@@ -128,8 +134,12 @@ public class ShareLinksController : ControllerBase {
         return buffer.ToArray();
     }
 
+    private const string InvalidUnicode = "The body has a text value or key that is not valid Unicode, such as half of a surrogate pair (\\uD800 on its own).";
+
     /// <summary>What is wrong with the body <paramref name="root"/>, or null when it is a view that can be saved.</summary>
     internal static string? Validate(JsonElement root) {
+        if (!HasOnlyValidUnicode(root))
+            return InvalidUnicode;
         if (root.ValueKind != JsonValueKind.Object)
             return $"The body must be a JSON object with a \"view\" key, but it is {Describe(root.ValueKind)}.";
         if (!root.TryGetProperty("view", out var view))
@@ -150,6 +160,20 @@ public class ShareLinksController : ControllerBase {
         JsonValueKind.True or JsonValueKind.False => "true or false",
         _ => "null",
     };
+
+    // JSON can parse although a text in it is not valid Unicode; reading that text is what throws.
+    private static bool HasOnlyValidUnicode(JsonElement element) {
+        try {
+            return element.ValueKind switch {
+                JsonValueKind.Object => element.EnumerateObject().All(p => p.Name is not null && HasOnlyValidUnicode(p.Value)),
+                JsonValueKind.Array => element.EnumerateArray().All(HasOnlyValidUnicode),
+                JsonValueKind.String => element.GetString() is not null,
+                _ => true,
+            };
+        } catch (InvalidOperationException) {
+            return false;
+        }
+    }
 
     // PostgreSQL's jsonb can't hold the character U+0000, so a view with one is refused here instead of failing in the store.
     private static bool HasNullCharacter(JsonElement element) => element.ValueKind switch {

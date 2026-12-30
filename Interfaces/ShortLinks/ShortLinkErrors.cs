@@ -7,7 +7,7 @@ namespace API.Interfaces.ShortLinks;
 public static class ShortLinkErrors {
     /// <summary>503: no short-link database is set up, or it could not be reached.</summary>
     public const string Unavailable = "short_links_unavailable";
-    /// <summary>413: the request body is bigger than <see cref="ShortLinkSettings.MaxViewBytes"/>.</summary>
+    /// <summary>413: the request body, with its numbers written out in full, is bigger than <see cref="ShortLinkSettings.MaxViewBytes"/>.</summary>
     public const string TooLarge = "share_too_large";
     /// <summary>400: the request body is not <c>{"view": {...}}</c> with a problem name in the view.</summary>
     public const string Invalid = "share_invalid";
@@ -28,7 +28,7 @@ public static class ShortLinkErrors {
     public static object TooLargeBody(int maxViewBytes) => new Dictionary<string, object?> {
         ["error"] = TooLarge,
         ["message"] = "This view is too big to share as a link.",
-        ["detail"] = $"A shared view can be at most {maxViewBytes} bytes.",
+        ["detail"] = $"A shared view can be at most {maxViewBytes} bytes, with numbers like 1e100 written out in full.",
         ["maxViewBytes"] = maxViewBytes,
         ["hint"] = "Share a smaller instance, or save the instance to a file and share the file.",
     };
