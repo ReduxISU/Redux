@@ -259,7 +259,7 @@ Each row lists the response `type`, the backend interface, the mockup module and
 | Automaton (`Automaton`) | DFA, NFA | `IAutomatonVisualization` | `automaton.js` | Layers from the start state, merged arrows, Garbage state for a DFA's missing moves, NFA runs for the one-path picker. |
 | Layered Graph (`LayeredGraph`) | Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components, SSSP, SPSP | `ILayeredVisualization` | `layered.js` | Ranked left to right, back edges marked, distances under nodes. |
 | Flow Network (`FlowNetwork`) | Minimum S-T Cut | `IFlowVisualization` | `flow.js` | Source left, sink right, flow/capacity, one augmenting path per step, S/T sides and cut at the end. |
-| Packing (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing | `IPackingVisualization` | `packing.js` | Items to scale, containers with target or limit lines. |
+| Packing (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing, Change-Making | `IPackingVisualization`, `IChangeVisualization` | `packing.js` | Items to scale, containers with target or limit lines. Change-Making: coins with counts, and the solver's table under the change. |
 | Board (`Board`) | Sudoku, N-Queens | `IBoardVisualization` | `board.js` | Clues, placed values, conflict links. Green only for the confirmed answer. |
 | Table (`Table`) | Edit Distance (grid), 0-1 Integer Programming (matrix); trace tables for DFA, NFA, SSSP, SPSP | `ITableVisualization` | `table.js` (HTML, not SVG) | The visualization fills the cells; the base adds focus and ids. |
 | Schedule (`Schedule`) | Job Sequencing, Pump Scheduling (both) | `IJobScheduleVisualization`, `IPumpScheduleVisualization` | `schedule.js` | One type, told apart by `payload.rule`. |

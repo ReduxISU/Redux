@@ -58,7 +58,7 @@ frame = { "event": "Try" | "Accept" | "Reject" | "Backtrack" | "Done", "caption"
 | [Automaton](#automaton) (`Automaton`) | DFA, NFA | `IAutomatonVisualization` |
 | [Layered Graph](#layered-graph) (`LayeredGraph`) | Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components, Single-Source and Single-Pair Shortest Path | `ILayeredVisualization` |
 | [Flow Network](#flow-network) (`FlowNetwork`) | Minimum S-T Cut | `IFlowVisualization` |
-| [Packing](#packing) (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing; drafts for Maximum-Value 0-1 Knapsack and Change-Making | `IPackingVisualization` |
+| [Packing](#packing) (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing, Change-Making; draft for Maximum-Value 0-1 Knapsack | `IPackingVisualization`, `IChangeVisualization` |
 | [Schedule](#schedule) (`Schedule`) | Job Sequencing, both Pump Scheduling problems | `IJobScheduleVisualization`, `IPumpScheduleVisualization` |
 | [Quantum Circuit](#quantum-circuit) (`QuantumCircuit`) | Deutsch, Deutsch-Jozsa, Bernstein-Vazirani, Simon's Problem, Unstructured Search, Prime Factorization | `IQuantumCircuitVisualization` |
 | [Board](#board) (`Board`) | Sudoku, N-Queens | `IBoardVisualization` |
@@ -627,7 +627,7 @@ The mockup also shows Subset Product on a log scale. That problem lives only on 
 
 ### Draft: Maximum-Value 0-1 Knapsack and Change-Making (#1059, #1014)
 
-*Mockup only, for review. Neither has backend code yet; both use `DummyVisualization` today.* Two new shapes on the Packing picture. The four shapes above are unchanged.
+*Change-Making is built (`IChangeVisualization`, [ChangeFrames.cs](../../Interfaces/Packing/ChangeFrames.cs), step shape `Change`). Maximum-Value 0-1 Knapsack is a mockup only: it has no backend code yet and uses `DummyVisualization`.* Two new shapes on the Packing picture. The four shapes above are unchanged.
 
 <table><tr>
 <td><img src="images/packing--maximum-value-knapsack-solved.png" alt="Maximum-Value 0-1 Knapsack, solved" width="420"></td>
@@ -641,9 +641,9 @@ The mockup also shows Subset Product on a log scale. That problem lives only on 
 | Problem (`rule`) | Containers |
 | --- | --- |
 | Maximum-Value 0-1 Knapsack (`maxValueKnapsack`) | "Knapsack", with weight limit W and no value line: value is maximized, so the row shows the current total and the best total so far |
-| Change-Making (`changeMaking`) | "Change": the amount must equal X (`target`), and the number of coins is at most K (`limit` on a count row). Items are the coin values, each drawn once |
+| Change-Making (`changeMaking`) | "Amount" (`measure: "amount"`), which must equal X (`target`), and "Coins" (`measure: "count"`), at most K (`limit`): two lines on the same change. Items are the coin values, each drawn once |
 
-**Payload, added fields.** Maximum-Value Knapsack: items carry `index` (1-based, the certificate names items by it). Change-Making: `items` are the distinct coin values in input order, `containers` get `measure: "amount" | "count"`, and the payload adds `table: { amounts: X + 1 }`.
+**Payload, added fields.** Maximum-Value Knapsack: items carry `index` (1-based, the certificate names items by it). Change-Making: `items` are the distinct coin values in input order, `containers` get `measure: "amount" | "count"`, and the payload adds `table: { amounts: X + 1 }`. The table is sent and drawn only when X is at most 100 (`ChangeFrames.LongestTable`); past that both `table` fields are missing, one step stands for the whole table, and coins of one value go in together.
 
 **Frame, added fields.**
 
@@ -666,7 +666,7 @@ table?: { best: (int | null | "inf")[],   // fewest coins for each amount 0..X; 
 - *Checks.* Weight within W, and value equal to the certificate's total: this is what the Solution Verifier checks. Optimality is a separate check, as Redux's Optimality Verifier is. For Modified Greedy the check can fail ("Not optimal: the best is 220"), which is how the default instance shows the 1/2-approximation falling short.
 - *Change-Making.* Badges (×2) are annotations, not states. While the table fills, the amount being worked out is `ElementHighlight`, the amounts it reads (one per coin) get a dashed amber ring, and the one it keeps gets a solid ring. The coin it ends with is highlighted in the pool. During the trace back, visited cells and the coins in the change are `Committed`, and the current cell and the coin just added are `ElementHighlight`. On a correct Done the path and the coins are `Solution`. On a "no" (more than K coins needed, or X can't be made) the X cell is `Rejected` and nothing is green. Memoization fills only the amounts reachable from X; the rest stay blank.
 
-**Why the DP table sits in the same picture.** It is drawn as a strip of amounts 0 to X, 20 to a line, under the change. It is not a second `Table` picture, for three reasons. The table is one-dimensional, so a Table grid would be a single row X + 1 wide. The trace back is the link between the table and the change: each step lights a cell and drops a coin. And Memoization's blank cells only make sense next to the amount being made. The cost is a new step shape for Packing (fewest coins per amount, plus the coin chosen at each), rather than reusing `TableCells`. If the team prefers a separate Table picture, the same frames fit a one-row `grid`, with the Packing picture getting only the trace back.
+**Why the DP table sits in the same picture.** It is drawn as a strip of amounts 0 to X under the change (the mockup has 20 to a line; the frontend draws 10, so a line is a decade and it fits a phone). It is not a second `Table` picture, for three reasons. The table is one-dimensional, so a Table grid would be a single row X + 1 wide. The trace back is the link between the table and the change: each step lights a cell and drops a coin. And Memoization's blank cells only make sense next to the amount being made. The cost is a new step shape for Packing (fewest coins per amount, plus the coin chosen at each), rather than reusing `TableCells`. If the team prefers a separate Table picture, the same frames fit a one-row `grid`, with the Packing picture getting only the trace back.
 
 <details><summary>More steps</summary>
 
