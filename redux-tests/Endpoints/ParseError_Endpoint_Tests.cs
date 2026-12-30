@@ -112,6 +112,7 @@ public class ParseError_Endpoint_Tests : IClassFixture<AppFactory> {
     [InlineData("MINCUT", "({a,b},{({a,b},1),({a,a},3)})", "Minimum Cut")]
     [InlineData("MINIMUMSPANNINGTREE", "({a,b},{({a,b},1),({a,a},3)})", "Minimum Spanning Tree")]
     [InlineData("MINIMUMVERTEXCOVER", "({a,b},{{a,b},{a,a}})", "Minimum Vertex Cover")]
+    [InlineData("PDTSP", "(({s,a,d},{({s,a},2),({a,d},3),({a,a},1)}),s,{(a,d)},9)", "Pickup and Delivery Traveling Salesperson")]
     [InlineData("STEINERTREE", "(({a,b},{{a,b},{a,a}}),{a,b},2)", "Steiner Tree")]
     [InlineData("TSP", "(({a,b},{({a,b},1),({a,a},3)}),5)", "Traveling Salesperson")]
     [InlineData("VERTEXCOVER", "(({a,b},{{a,b},{a,a}}),2)", "Vertex Cover")]
