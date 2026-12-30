@@ -17,10 +17,9 @@ class ArcSetBruteForce : ISolver<ARCSET> {
     // Declared, not derived. Unpruned exhaustive enumeration.
     public SolverType solverType { get; } = SolverType.BruteForce;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
-    // Declared, not derived. ChooseUpTo(K) enumerates edge subsets of size 1..K (K <= m,
+    // Declared, not derived. Tries removing nothing, then ChooseUpTo(K) enumerates edge subsets of size 1..K (K <= m,
     // but K can still be Theta(m), so the sum of C(m,i) terms is Theta(2^m) in the worst
-    // case -- bounded by K the same way CutBruteForce is bounded by K, but here the base is
-    // the edge count m rather than the node count n). Each candidate costs O(n^2 * m) to
+    // case). Each candidate costs O(n^2 * m) to
     // verify (ArcSetVerifier's isACyclical reachability fixpoint).
     // Written with the K bound, so the Big-O precheck (#843) does not refuse a small K for what a large K costs.
     public MathematicalFunction timeComplexity { get; } = new("min(2^|E|, (|E|+1)^K) * |N|^2 * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges, K = most arcs removed");
