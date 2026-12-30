@@ -110,7 +110,7 @@ internal static class ParseGuard {
             return (IProblem)Activator.CreateInstance(problemType, instance)!;
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
             Exception real = ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
-            if (real is ProblemParseException)
+            if (real is ProblemParseException || IsArithmeticOverflow(real))
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(real).Throw();
             throw new ProblemParseException(ProblemName(problemType), instance, real.Message, real);
         }
@@ -150,7 +150,23 @@ internal static class ParseGuard {
     /// exception types (and our own parse exceptions) out of the net.
     /// </summary>
     public static bool IsCertificateParseFailure(Exception ex) =>
-        ex is FormatException or InvalidOperationException or IndexOutOfRangeException or ArgumentException
+        (ex is FormatException or InvalidOperationException or IndexOutOfRangeException or ArgumentException
             or KeyNotFoundException or OverflowException or NullReferenceException or InvalidCastException
-        || ex.GetType() == typeof(Exception);
+        || ex.GetType() == typeof(Exception))
+        && !IsArithmeticOverflow(ex);
+
+    /// <summary>
+    /// True for an <see cref="OverflowException"/> from arithmetic (the API builds with checked arithmetic, #1121), as
+    /// opposed to one from reading a number too long for its type (int.Parse, Convert, SPADE), which is malformed input.
+    /// The first is passed through so the controller answers <c>number_too_large</c> instead of blaming the text.
+    /// </summary>
+    public static bool IsArithmeticOverflow(Exception ex) {
+        if (ex is not OverflowException) return false;
+        foreach (var frame in new System.Diagnostics.StackTrace(ex).GetFrames()) {
+            Type? type = frame.GetMethod()?.DeclaringType;
+            if (type?.FullName is "System.Number" or "System.Convert" || type?.Namespace == "SPADE")
+                return false;
+        }
+        return true;
+    }
 }
