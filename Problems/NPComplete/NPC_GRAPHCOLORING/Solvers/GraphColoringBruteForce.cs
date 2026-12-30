@@ -21,12 +21,12 @@ class GraphColoringBruteForce : ISolver<GRAPHCOLORING> {
     // (0..numColors) before carrying, so it's a base-(numColors+1) counter over n digits (same odometer
     // pattern as CliqueCoverBruteForce's nextBinary). The outer while's stopping condition (all digits
     // == numColors-1) fires close to, but before, the counter's natural rollover, so it still runs
-    // Theta((numColors+1)^n) candidates in the worst case. Each candidate costs O(n^2 * m) to verify
-    // (GraphColoringVerifier's worst case is one color group holding all n nodes: O(n^2) pairs x O(m)
-    // edge lookup each). numColors is capped at nodes.Count (see the K > nodes.Count guard in solve()),
+    // Theta((numColors+1)^n) candidates in the worst case. Each candidate costs O(n + m) to check
+    // on its digits; only one that passes, and so is the answer, goes to the verifier (#816). numColors
+    // is capped at nodes.Count (see the K > nodes.Count guard in solve()),
     // so worst case is Theta((n+1)^n) -- asymptotically worse than n!, i.e. worse than the existing
     // SolverComplexityBucket.Factorial tier; Exponential is kept only because no stronger bucket exists.
-    public MathematicalFunction timeComplexity { get; } = new("(min(K, |N|)+1)^|N| * |N|^2 * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges, K = number of colors");
+    public MathematicalFunction timeComplexity { get; } = new("(min(K, |N|)+1)^|N| * (|N| + |E|)", ", |N| = number of nodes, |E| = number of edges, K = number of colors");
 
     // --- Methods Including Constructors ---
     public GraphColoringBruteForce() {
