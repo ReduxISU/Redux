@@ -1,0 +1,52 @@
+name: preview
+
+# A push to `preview` puts this branch's backend on preview.thought.net: the checks run, then the image is published
+# as ghcr.io/reduxisu/redux:preview, which that server pulls every 10 minutes.
+#
+# `preview` is review/newVizSystem plus work that isn't there yet. Update it by merging into it, never by force-push.
+# Redux_Frontend's CI also tests against this image, so a broken one fails its checks too.
+#
+# This can't go through `rbs push`, which always moves `latest`, the tag production pulls. rbs skips its push here
+# because this branch isn't rbs.toml's `[push] on-branch`.
+
+on:
+  push:
+    branches: [preview]
+
+permissions:
+  contents: read
+  pull-requests: write
+  packages: write
+
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    uses: ReduxISU/Redux_Build_System/.github/workflows/ci.yml@main
+    secrets: inherit
+
+  publish:
+    needs: build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/reduxisu/redux
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:preview" -t "$IMAGE:preview-${GITHUB_SHA::7}" .
+      - name: Publish it as preview, and as preview-<commit> to go back to
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:preview-${GITHUB_SHA::7}"
+          docker push "$IMAGE:preview"
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
