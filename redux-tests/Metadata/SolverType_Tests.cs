@@ -311,7 +311,7 @@ public class SolverType_Tests : IClassFixture<AppFactory> {
     // ── Characterization report ─────────────────────────────────────────────────
     //
     // Always-passing gap-analysis dump, not an enforced check — "characterize rather than
-    // count". Visible via `dotnet test -v n` and in CI logs. Deliberately NOT written to a
+    // count". Visible via `dotnet test --output Detailed`. Deliberately NOT written to a
     // committed file: a committed report rots the moment anyone changes a tag without
     // regenerating it; this regenerates itself on every test run.
 

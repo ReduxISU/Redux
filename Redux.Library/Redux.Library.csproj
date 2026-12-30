@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <Compile Include="ReduxClient.cs" />
+    <Compile Include="CoverageExclusion.cs" />
     <!-- Share interface implementations while excluding API-only files. -->
     <Compile Include="../Interfaces/**/*.cs"
             Exclude="../Interfaces/ComputeWorker.cs;
