@@ -30,9 +30,10 @@ internal static class CspNumber {
         BigInteger coefficient = BigInteger.Parse(unsigned.Replace(".", ""), CultureInfo.InvariantCulture);
         if (text[0] == '-') coefficient = -coefficient;
         // Reconstruct decimal's signed 96-bit coefficient and stored scale. Its three
-        // coefficient words must be treated as unsigned before combining them.
+        // coefficient words must be treated as unsigned before combining them; unchecked
+        // because the API is built with checked arithmetic, which refuses a negative word.
         int[] bits = decimal.GetBits(value);
-        BigInteger stored = (BigInteger)(uint)bits[0] + ((BigInteger)(uint)bits[1] << 32) + ((BigInteger)(uint)bits[2] << 64);
+        BigInteger stored = (BigInteger)unchecked((uint)bits[0]) + ((BigInteger)unchecked((uint)bits[1]) << 32) + ((BigInteger)unchecked((uint)bits[2]) << 64);
         if (bits[3] < 0) stored = -stored;
         int storedScale = (bits[3] >> 16) & 255;
         // Cross-multiply using integers: comparing decimal values here would repeat

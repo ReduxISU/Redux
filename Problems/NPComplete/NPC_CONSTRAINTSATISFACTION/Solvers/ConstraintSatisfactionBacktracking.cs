@@ -10,7 +10,7 @@ class ConstraintSatisfactionBacktracking : ISolver<CONSTRAINTSATISFACTION> {
     public string solverDefinition => "Assigns variables in input order, pruning whenever a fully assigned constraint fails.";
     public string source => "Depth-first finite-domain constraint search.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors => Array.Empty<string>();
+    public string[] contributors { get; } = { "Reece Foulkrod", "Gabriel Ory", "Ziming Wang" };
     public SolverType solverType => SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket => SolverComplexityBucket.Exponential;
     public MathematicalFunction timeComplexity => new("(d+1)^|X| * (|X|+L+1)", ", conservative search bound; |X| = variable count, d = max(1, maximum domain size), L = constraint text length");

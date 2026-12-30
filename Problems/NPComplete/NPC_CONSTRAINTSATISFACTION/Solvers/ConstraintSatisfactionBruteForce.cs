@@ -9,7 +9,7 @@ class ConstraintSatisfactionBruteForce : ISolver<CONSTRAINTSATISFACTION> {
     public string solverDefinition => "Enumerates the Cartesian product of all domains and checks complete assignments.";
     public string source => "Exhaustive finite-domain enumeration.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors => Array.Empty<string>();
+    public string[] contributors { get; } = { "Reece Foulkrod", "Gabriel Ory", "Ziming Wang" };
     public SolverType solverType => SolverType.BruteForce;
     public SolverComplexityBucket complexityBucket => SolverComplexityBucket.Exponential;
     public MathematicalFunction timeComplexity => new("p * (|X|+L+1)", ", p = product of domain sizes, |X| = variable count, L = constraint text length; excludes input parsing");

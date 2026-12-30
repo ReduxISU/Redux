@@ -24,7 +24,7 @@ class CONSTRAINTSATISFACTION : IProblem<ConstraintSatisfactionIntelligent, Const
     private const string DefaultInstance = "((x,z,y),({0.5,1.5},{1.5,2,2.5},{1.5,2}),{\"x+y>=3\",\"y!=z\"})";
     public string defaultInstance { get; } = DefaultInstance;
     public string instanceFormat { get; } = "Format: (X,D,C). X is a parenthesized list of distinct identifiers; D is a parenthesized list of nonempty sets of exactly representable System.Decimal values, one per variable in the same order; C is a set of double-quoted constraint expressions. Identifiers use letters, digits and underscores, starting with a letter or underscore. Example: " + DefaultInstance;
-    public string certificateFormat { get; } = "A parenthesized list assigning every variable exactly once from its domain. Example: (x:1, y:2)";
+    public string certificateFormat { get; } = "A parenthesized list assigning every variable exactly once from its domain. Example: (x:1.5, z:2.5, y:2)";
     public string instance { get; set; } = string.Empty;
     public string wikiName { get; } = "Constraint_satisfaction_problem";
     public ConstraintSatisfactionIntelligent defaultSolver { get; } = new ConstraintSatisfactionIntelligent();

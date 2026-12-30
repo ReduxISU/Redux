@@ -1,17 +1,15 @@
 using System.Text.RegularExpressions;
 using API.Interfaces;
-using API.Problems.NPComplete.NPC_SAT3;
+using API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION;
 
-namespace API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.ReduceTo.NPC_SAT3;
+namespace API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_CONSTRAINTSATISFACTION;
 
-// Stored under the target as requested by the course assignment. The interface,
-// rather than the folder name, determines the SAT3 -> CSP navigation edge.
 class BooleanClauseEncodingReduction : IReduction<SAT3, CONSTRAINTSATISFACTION> {
     public string reductionName => "Boolean Clause Encoding Reduction";
     public string reductionDefinition => "Reduces 3SAT to finite-domain CSP using Boolean domains and one literal-sum inequality per clause.";
-    public string source => "Standard Boolean 0/1 clause encoding; construction and proof in ReductionReport.tex alongside this file.";
+    public string source => "Standard Boolean 0/1 clause encoding.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors => Array.Empty<string>();
+    public string[] contributors { get; } = { "Reece Foulkrod", "Gabriel Ory", "Ziming Wang" };
     public ReductionCost cost => ReductionCost.Linear;
     public ReductionType reductionType => ReductionType.Restriction;
     public ReductionComplexityBucket complexityBucket => ReductionComplexityBucket.Polynomial;

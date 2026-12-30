@@ -8,9 +8,10 @@ namespace API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.Solvers;
 class ConstraintSatisfactionIntelligent : ISolver<CONSTRAINTSATISFACTION> {
     public virtual string solverName => "Constraint Satisfaction Forward Checking";
     public string solverDefinition => "Uses minimum remaining values with optional forward checking to detect domain wipeouts before descending.";
-    public string source => "Finite-domain backtracking with minimum remaining values and forward checking.";
+    public string source => "R. M. Haralick and G. L. Elliott, \"Increasing tree search efficiency for constraint satisfaction problems,\" Artificial Intelligence, vol. 14, no. 3, pp. 263-313, 1980.";
+    public string sourceLink => "https://haralick.org/journals/haralick_elliot.pdf";
     public virtual string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors => Array.Empty<string>();
+    public string[] contributors { get; } = { "Reece Foulkrod", "Gabriel Ory", "Ziming Wang" };
     public SolverType solverType => SolverType.Backtracking;
     public SolverComplexityBucket complexityBucket => SolverComplexityBucket.Exponential;
     public MathematicalFunction timeComplexity => new("(d+1)^|X| * (|X|+1) * (d+1) * (L+1)", ", conservative forward-checking bound; |X| = variable count, d = max(1, maximum domain size), L = constraint text length");

@@ -1,8 +1,8 @@
 using API.Interfaces;
 using API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION;
-using API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.ReduceTo.NPC_SAT3;
 using API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.Solvers;
 using API.Problems.NPComplete.NPC_SAT3;
+using API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_CONSTRAINTSATISFACTION;
 using Xunit;
 
 namespace redux_tests;

@@ -5,13 +5,14 @@ namespace API.Problems.NPComplete.NPC_CONSTRAINTSATISFACTION.Verifiers;
 
 // Independently checks a complete assignment against the constraints.
 // Returns false if a valid assignment violates a constraint, and true if all constraints are satisfied.
-// Invalid input, domain violations, and evaluation errors throw exceptions.
+// An undefined constraint (division by zero, reversed range) counts as violated.
+// Invalid input, domain violations, and overflow throw exceptions.
 class ConstraintSatisfactionVerifier : IVerifier<CONSTRAINTSATISFACTION> {
     public string verifierName => "General Finite-Domain Constraint Satisfaction Problem Solution Verifier";
     public string verifierDefinition => "Validates a complete domain-respecting decimal assignment, then evaluates every constraint. Invalid certificates throw; false means an unsatisfied constraint.";
     public string source => "Direct certificate verification.";
     public string sourceFile { get; } = SourceFile.Path();
-    public string[] contributors => Array.Empty<string>();
+    public string[] contributors { get; } = { "Reece Foulkrod", "Gabriel Ory", "Ziming Wang" };
     public string certificate { get; private set; } = "";
 
     // Accepts a parenthesized identifier:number list in arbitrary variable order.

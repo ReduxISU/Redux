@@ -12,7 +12,7 @@ internal sealed class ConstraintSatisfactionModel {
     // Each arithmetic operand of a predicate has its own program and evaluation stack.
     private sealed record Arithmetic(Instruction[] Code) {
         // Executes a prepared operand. The enclosing constraint must first establish that
-        // all referenced variables are assigned. Arithmetic errors deliberately propagate.
+        // all referenced variables are assigned. Overflow deliberately propagates.
         internal decimal Evaluate(decimal?[] values, Action? checkTime) {
             // Postfix order removes the need for recursive tree evaluation: operands are
             // pushed before their operator. Cancellation is checked for each instruction.
@@ -54,17 +54,25 @@ internal sealed class ConstraintSatisfactionModel {
             }
             // Evaluate every operand eagerly. A matching set element must not conceal
             // division by zero or overflow in a later element of that same predicate.
+            // A constraint with no defined value (it divides by zero, or its range is reversed)
+            // is not satisfied, negated or not. Every solver and the verifier share this rule, so
+            // the answer never depends on which assignments a solver happens to try. Overflow
+            // still throws: there the constraint has a value, but decimal can't hold it.
             var operands = new decimal[Expressions.Length];
-            for (int i = 0; i < operands.Length; i++) operands[i] = Expressions[i].Evaluate(values, checkTime);
+            try {
+                for (int i = 0; i < operands.Length; i++) operands[i] = Expressions[i].Evaluate(values, checkTime);
+            } catch (DivideByZeroException) {
+                return false;
+            }
             decimal left = operands[0];
             bool result;
             if (Operator == "set") {
                 result = false;
                 for (int i = 1; i < operands.Length; i++) { checkTime?.Invoke(); result |= left == operands[i]; }
             } else if (Operator == "range") {
-                // Reversed bounds are invalid arithmetic input, not an empty interval.
+                // Reversed bounds are undefined, not an empty interval.
                 // Equal bounds form a singleton only when both endpoints are included.
-                if (operands[1] > operands[2]) throw new InvalidOperationException("Range lower bound exceeds upper bound.");
+                if (operands[1] > operands[2]) return false;
                 result = (LowerInclusive ? left >= operands[1] : left > operands[1]) &&
                     (UpperInclusive ? left <= operands[2] : left < operands[2]);
             } else result = Operator switch {
