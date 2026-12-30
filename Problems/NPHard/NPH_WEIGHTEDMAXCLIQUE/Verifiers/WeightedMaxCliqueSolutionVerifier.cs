@@ -26,7 +26,8 @@ internal sealed class WeightedMaxCliqueSolutionVerifier : IVerifier<WEIGHTEDMAXC
         try {
             // SPADE ignores some malformed separators and trailing input. Reuse the
             // instance's delimiter/entry guard before parsing any collections.
-            WeightedCliqueInputSyntax.Validate(text);
+            WeightedCliqueInputSyntax.Validate(text, WeightedCliqueInputSyntax.CertificateKind,
+                WeightedCliqueInputSyntax.CertificateShape);
             string compact = string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
             if (!compact.StartsWith("({", StringComparison.Ordinal))
                 throw new FormatException("certificate must be a ({vertices},totalWeight) tuple with a brace-delimited vertex set");
