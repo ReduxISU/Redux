@@ -75,6 +75,9 @@ public class IncrementalSolvers_Tests {
         ["kosarajusolver"] = true,
         ["ssspsolver"] = true,
         ["spspsolver"] = true,
+        ["kernelbruteforce"] = false,
+        ["kernelbacktracking"] = true,
+        ["kerneldpll"] = true,
         // Flow Network pictures
         ["minstcutsolver"] = true,
         // Placement (Packing pictures)
