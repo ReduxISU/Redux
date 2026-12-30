@@ -1,7 +1,7 @@
 using API.Interfaces;
-using API.Interfaces.Graphs.GraphParser;
 using API.Interfaces.JSON_Objects;
 using API.Problems.NPComplete.NPC_SUBGRAPHISOMORPHISM;
+using SPADE;
 
 namespace API.Problems.NPComplete.NPC_CLIQUE.ReduceTo.NPC_SUBGRAPHISOMORPHISM;
 
@@ -53,8 +53,11 @@ class CliqueToSubgraphIsomorphism : IReduction<CLIQUE, SUBGRAPHISOMORPHISM> {
         if (!reductionFrom.defaultVerifier.verify(reductionFrom, problemFromSolution!)) {
             throw new FormatException($"{problemFromSolution} is not a clique of size {reductionFrom.K} in the source graph.");
         }
-        List<string> clique = GraphParser.parseNodeListWithStringFunctions(problemFromSolution!);
-        return "{" + string.Join(",", clique.Select((node, i) => $"({PatternNode(i + 1)},{node.Trim()})")) + "}";
+        // Read the certificate as the verifier did: a set, so a node written twice is one node.
+        StringParser parser = new("{K | K is set}");
+        parser.parse(problemFromSolution!);
+        var clique = parser["K"].ToList();
+        return "{" + string.Join(",", clique.Select((node, i) => $"({PatternNode(i + 1)},{node})")) + "}";
     }
 
     private static string PatternNode(int i) => $"v{i}";

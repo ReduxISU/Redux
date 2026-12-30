@@ -201,6 +201,17 @@ public class SUBGRAPHISOMORPHISM_Tests {
         Assert.True(Verify(reduction.reductionTo, reduction.mapSolutions("{}")));
     }
 
+    // Clique's verifier reads a set, so a repeated node is accepted there and must be matched only once here.
+    [Theory]
+    [InlineData("{a,b,c,a}")]
+    [InlineData("{ a, b, c, c, b }")]
+    public void CliqueReduction_RepeatedCertificateNode_IsMappedOnce(string clique) {
+        var reduction = new CliqueToSubgraphIsomorphism("(({a,b,c,d},{{a,b},{b,c},{a,c},{c,d}}),3)");
+        string mapped = reduction.mapSolutions(clique);
+        Assert.Equal("{(v1,a),(v2,b),(v3,c)}", mapped);
+        Assert.True(Verify(reduction.reductionTo, mapped));
+    }
+
     // Patterns past 26 nodes need names beyond the alphabet.
     [Fact]
     public void CliqueReduction_LargePattern_Parses() {
