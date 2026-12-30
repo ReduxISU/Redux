@@ -50,7 +50,7 @@ public class ComplexityGroup_Tests : IClassFixture<AppFactory> {
     [InlineData("2^K * (|N| + |E|)", "K", ComplexityGroup.Exponential)]                                      // VertexCoverBoundedSearchTree
     [InlineData("K * (|N| + |E|) + 2^(2K) * |E|", "K", ComplexityGroup.Exponential)]                         // VertexCoverBussKernelization
     [InlineData("|N|^(K+1)", "K", ComplexityGroup.Exponential)]                                              // DominatingSetForcedVertex
-    [InlineData("(min(K, |N|)+1)^|N| * |N|^2 * (|E| + 1)", "K", ComplexityGroup.Exponential)]                // GraphColoringBruteForce
+    [InlineData("(min(K, |N|)+1)^|N| * (|N| + |E|)", "K", ComplexityGroup.Exponential)]                      // GraphColoringBruteForce
     [InlineData("min(2^|S|, K * C(|S|, min(K, |S|/2))) * K * |U|^2", "K", ComplexityGroup.Exponential)]      // SetCoverBruteForce
     [InlineData("C(|M|, |X|) * |X|^2", "", ComplexityGroup.Exponential)]                                     // ThreeDimensionalMatchingBruteForce
     [InlineData("n ^ (n^2)", "", ComplexityGroup.Exponential)]                                               // SudokuSolver
