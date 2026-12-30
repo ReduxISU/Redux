@@ -30,25 +30,19 @@ class SteinerTreeBruteForce : ISolver<STEINERTREE> {
 
     }
 
-    private long factorial(long x) {
-        long y = 1;
-        for (long i = 1; i <= x; i++) {
-            y *= i;
-        }
-        return y;
-    }
-
-    private List<int> nextComb(List<int> combination, int size) {
+    // Moves `combination` to the next set of its size drawn from 0..size-1, in order, and says whether there was one.
+    // Stepping until there is none needs no count of the sets: that count overflowed a long on large instances (#1024).
+    private static bool NextCombination(List<int> combination, int size) {
         for (int i = combination.Count - 1; i >= 0; i--) {
             if (combination[i] + 1 <= (i + size - combination.Count)) {
                 combination[i] += 1;
                 for (int j = i + 1; j < combination.Count; j++) {
                     combination[j] = combination[j - 1] + 1;
                 }
-                return combination;
+                return true;
             }
         }
-        return combination;
+        return false;
     }
 
     private string indexListToCertificate(List<int> binary, List<KeyValuePair<string, string>> edges) {
@@ -67,16 +61,15 @@ class SteinerTreeBruteForce : ISolver<STEINERTREE> {
                 combination.Add(j);
             }
 
-            long reps = factorial(steiner.edges.Count) / (factorial(i + 1) * factorial(steiner.edges.Count - i - 1));
-            for (int k = 0; k < reps; k++) {
+            // Each candidate has i edges, so there are C(|E|, i) of them (this once counted the sets of i + 1).
+            if (i > steiner.edges.Count) break; // no tree has more edges than the graph
+            do {
                 if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
                 string certificate = indexListToCertificate(combination, steiner.edges);
                 if (steiner.defaultVerifier.verify(steiner, certificate)) {
                     return certificate;
                 }
-                combination = nextComb(combination, steiner.edges.Count);
-
-            }
+            } while (NextCombination(combination, steiner.edges.Count));
 
         }
         return "{}";
