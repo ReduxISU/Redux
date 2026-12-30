@@ -101,6 +101,7 @@ class PDTSP : IGraphProblem {
 
         nodes = pdtsp["N"].ToList().Select(node => node.ToString()).ToList();
 
+        UtilCollectionGraph.RefuseLoops(pdtsp["E"], problemName, GInput);
         edges = pdtsp["E"]
             .ToList()
             .Select(edge => {
