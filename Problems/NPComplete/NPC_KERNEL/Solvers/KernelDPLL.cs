@@ -1,9 +1,13 @@
 // Contributors: Prashant Pant and Bektur Akkabakov. LLM implementation.
 using API.Interfaces;
+using API.Interfaces.Steps;
+using API.Problems.NPComplete.NPC_KERNEL.Visualizations;
 
 namespace API.Problems.NPComplete.NPC_KERNEL.Solvers;
 
-class KernelDPLL : ISolver<KERNEL> {
+// The steps Kernel DPLL records: an Accept for a vertex put in the set and a Try for one left out, each saying whether it was
+// forced or chosen, a Reject at a dead end, and a Backtrack for a choice that led to one; then the Done.
+class KernelDPLL : ISolver<KERNEL, NodeSet>, IIncrementalSolver {
     public string solverName { get; } = "Kernel DPLL";
     public string solverDefinition { get; } = "Encodes independence and absorption as CNF, propagates unit clauses to a fixed point, then branches on a literal in a shortest unresolved clause. Exact intelligent solver; returns a kernel as {v1,v2,...}, or {} if none exists (also the empty graph's kernel).";
     public string source { get; } = "M. Davis, G. Logemann, and D. Loveland, A machine program for theorem-proving, Communications of the ACM, vol. 5, no. 7, pp. 394-397, 1962, doi:10.1145/368273.368557. Kernel definition: V. Chvatal, Report CRM-300, 1973, https://users.encs.concordia.ca/~chvatal/kernel.html. The kernel-to-CNF encoding and branching choice are implementation adaptations.";
@@ -23,9 +27,19 @@ class KernelDPLL : ISolver<KERNEL> {
     private volatile bool expired;
     public bool timerHasExpired { get => expired; set => expired = value; }
 
-    public string solve(KERNEL problem) {
+    // How the steps show the search: the vertices put in the set so far, and the vertex (by index) the step is about.
+    private static RunSteps<(int[] Assignment, int Vertex), NodeSet> NewSteps(StepRecorder<NodeSet> rec, int[] vertices) => new(rec,
+        partial: s => Chosen(s.Assignment, vertices),
+        focus: s => [KernelVisualization.Name(vertices[s.Vertex])]);
+
+    private static NodeSet Chosen(int[] assignment, int[] vertices) => new(vertices.Where((v, i) => assignment[i + 1] == 1).Select(KernelVisualization.Name));
+
+    public string solve(KERNEL problem) => Solve(problem, StepRecorder<NodeSet>.Off);
+
+    public string Solve(KERNEL problem, StepRecorder<NodeSet> rec) {
         if (timerHasExpired) return SolveRun.TimedOutAnswer;
         int[] vertices = problem.vertices.ToArray();
+        var steps = NewSteps(rec, vertices);
         var index = new Dictionary<int, int>();
         var absorption = new List<int>[vertices.Length];
         for (int i = 0; i < vertices.Length; i++) {
@@ -48,12 +62,46 @@ class KernelDPLL : ISolver<KERNEL> {
             clauses.Add(clause.Distinct().ToArray());
         }
         int[] assignment = new int[vertices.Length + 1]; // 0 unset, 1 true, -1 false.
-        bool found = Search(clauses, assignment);
+        bool found = Search(clauses, assignment, vertices, steps);
         if (timerHasExpired) return SolveRun.TimedOutAnswer;
+        if (found) steps.Done(Chosen(assignment, vertices), true, $"{Words.Braces(Chosen(assignment, vertices).Nodes)} is a kernel: no arrow joins two of its vertices, and every other vertex has an arrow into it.");
+        else steps.Done(new NodeSet([]), false, $"Every choice led to a dead end. This graph has no kernel.");
         return found ? "{" + string.Join(",", vertices.Where((v, i) => assignment[i + 1] == 1)) + "}" : "{}";
     }
 
-    private bool Search(List<int[]> clauses, int[] assignment) {
+    // Records a vertex put in the set or left out: literal is its index plus one, negative to leave it out. clause is the rule
+    // that forced it, or null for a choice.
+    private static void Decided(RunSteps<(int[] Assignment, int Vertex), NodeSet> steps, int[] assignment, int literal, int[]? clause, int[] vertices) {
+        int vertex = Math.Abs(literal) - 1;
+        if (literal > 0) steps.Accept((assignment, vertex), $"{WhyIn(vertex, clause, vertices)}");
+        else steps.Try((assignment, vertex), $"{WhyOut(vertex, clause, vertices)}");
+    }
+
+    // Only "in the set, or an arrow into it" can force a vertex in. Its first literal is the vertex that needs the arrow.
+    private static string WhyIn(int vertex, int[]? clause, int[] vertices) {
+        string name = $"{vertices[vertex]}";
+        if (clause is null) return $"Nothing is forced. Choose to put {name} in the set.";
+        if (clause.Length == 1) return $"{name} has no arrow to another vertex, so it must be in the set.";
+        if (clause[0] == vertex + 1) return $"No vertex {name} points to can be in the set, so {name} must be.";
+        return $"{vertices[clause[0] - 1]} is outside the set and can only point to {name} now, so {name} must be in the set.";
+    }
+
+    // Only an arrow (or a loop, a rule about one vertex) can force a vertex out.
+    private static string WhyOut(int vertex, int[]? clause, int[] vertices) {
+        string name = $"{vertices[vertex]}";
+        if (clause is null) return $"Nothing is forced. Choose to leave {name} out.";
+        if (clause.Length == 1) return $"{name} has an arrow to itself, so it must stay out.";
+        int other = clause.First(l => l != -(vertex + 1));
+        return $"An arrow joins {name} and {vertices[-other - 1]}, which is in the set, so {name} must stay out.";
+    }
+
+    // Why a rule can no longer be met.
+    private static string WhyDead(int[] clause, int[] vertices) =>
+        clause[0] > 0 ? $"Dead end: {vertices[clause[0] - 1]} is outside the set and has no way left to point into it."
+        : clause.Length == 1 ? $"Dead end: {vertices[-clause[0] - 1]} is in the set but has an arrow to itself."
+        : $"Dead end: {vertices[-clause[0] - 1]} and {vertices[-clause[1] - 1]} are both in the set, and an arrow joins them.";
+
+    private bool Search(List<int[]> clauses, int[] assignment, int[] vertices, RunSteps<(int[] Assignment, int Vertex), NodeSet> steps) {
         while (true) {
             if (timerHasExpired) return false;
             bool changed = false;
@@ -71,9 +119,13 @@ class KernelDPLL : ISolver<KERNEL> {
                     }
                 }
                 if (satisfied) continue;
-                if (unset == 0) return false;
+                if (unset == 0) {
+                    steps.Reject((assignment, Math.Abs(clause[0]) - 1), $"{WhyDead(clause, vertices)}");
+                    return false;
+                }
                 if (unset == 1) {
                     assignment[Math.Abs(candidate)] = candidate > 0 ? 1 : -1;
+                    Decided(steps, assignment, candidate, clause, vertices);
                     changed = true;
                 } else if (unset < shortest) { shortest = unset; branch = candidate; }
             }
@@ -82,14 +134,18 @@ class KernelDPLL : ISolver<KERNEL> {
             int variable = Math.Abs(branch);
             int[] child = (int[])assignment.Clone();
             child[variable] = branch > 0 ? 1 : -1;
-            if (Search(clauses, child)) {
+            Decided(steps, child, branch, null, vertices);
+            if (Search(clauses, child, vertices, steps)) {
                 Array.Copy(child, assignment, assignment.Length);
                 return true;
             }
             if (timerHasExpired) return false;
             child = (int[])assignment.Clone();
             child[variable] = branch > 0 ? -1 : 1;
-            if (!Search(clauses, child)) return false;
+            // Going back undoes everything the choice forced, and takes the other choice.
+            if (branch > 0) steps.Backtrack((child, variable - 1), $"Nothing works with {vertices[variable - 1]} in the set. Go back and leave it out.");
+            else steps.Backtrack((child, variable - 1), $"Nothing works with {vertices[variable - 1]} left out. Go back and put it in the set.");
+            if (!Search(clauses, child, vertices, steps)) return false;
             Array.Copy(child, assignment, assignment.Length);
             return true;
         }

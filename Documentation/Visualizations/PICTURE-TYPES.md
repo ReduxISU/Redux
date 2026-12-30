@@ -56,7 +56,7 @@ frame = { "event": "Try" | "Accept" | "Reject" | "Backtrack" | "Done", "caption"
 | [Formula](#formula) (`Formula`) | SAT, 3SAT (a second view, next to the Grouped Graph and Factor Graph); the [generalization](#formula-generalized) adds Prime Factorization, 0-1 Integer Linear Programming and Subset Sum (opt-in second views) | `IFormulaVisualization`, `IFormulaExprVisualization` |
 | [Nested Set](#nested-set) (`NestedSet`) | Set Cover, Exact Cover, Hitting Set (a second view, next to the Bipartite Graph) | *Proposed:* `INestedSetVisualization` |
 | [Automaton](#automaton) (`Automaton`) | DFA, NFA | `IAutomatonVisualization` |
-| [Layered Graph](#layered-graph) (`LayeredGraph`) | Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components, Single-Source and Single-Pair Shortest Path | `ILayeredVisualization` |
+| [Layered Graph](#layered-graph) (`LayeredGraph`) | Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components, Single-Source and Single-Pair Shortest Path, Kernel | `ILayeredVisualization` |
 | [Flow Network](#flow-network) (`FlowNetwork`) | Minimum S-T Cut | `IFlowVisualization` |
 | [Packing](#packing) (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing; drafts for Maximum-Value 0-1 Knapsack and Change-Making | `IPackingVisualization` |
 | [Schedule](#schedule) (`Schedule`) | Job Sequencing, both Pump Scheduling problems | `IJobScheduleVisualization`, `IPumpScheduleVisualization` |
@@ -534,6 +534,7 @@ Directed graphs drawn left to right in ranks, so most edges point forward. Edges
 | Feedback Node Set (`feedbackNodeSet`) | `removedSet` | `NodeSet` | Removed nodes are the answer; their edges `Untraveled`; a surviving cycle `Rejected` |
 | Strongly Connected Components (`stronglyConnectedComponents`) | `groups` | `Components` | Components as group colors; visited nodes `Covered`; Kosaraju's finish order in `finish` |
 | SSSP (`singleSourceShortestPath`), SPSP (`singlePairShortestPath`) | `distances` | `Distances` | Each node's distance under it, ∞ until reached. Settled nodes and their tree edges kept, reached ones `Covered`, unreachable ones `Untraveled`. SPSP ends with only the path green. |
+| Kernel (`kernel`) | `chosenSet` | `NodeSet` | Chosen nodes are the answer; an edge between two of them `Rejected`. A node outside the set with an edge into it is `Covered`, as is that edge; without one it is `Rejected` once a whole candidate is judged |
 
 **Payload**
 
