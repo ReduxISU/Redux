@@ -80,6 +80,7 @@ public class ComputePrecheck_Tests {
         "integerlinearprogramming", "intprogramming01", "jobseq", "knapsack", "maximumvalueknapsack", "minesweeper", "akari", "nqueens", "partition",
         "primefactor",
         "sat", "sat3", "setcover", "subsetsum", "weightedmax3sat", "weightedmaxsat", "weightedminimumsetcover",
+        "subgraphisomorphism", "zigzagnumberlink",
     };
 
     [Fact]
@@ -298,13 +299,13 @@ public class ComputePrecheck_Tests {
     private static readonly string[] Skipped = {
         // Solvers that prune their search (SolverType.Backtracking): their worst-case Big-O says little about how long
         // they run, so the precheck leaves them to the timer.
-        "CarraghanPardalos", "DominatingSetForcedVertex", "DominatingSetNaiveInclusionExclusion",
+        "SubgraphIsomorphismUllmann", "CarraghanPardalos", "DominatingSetForcedVertex", "DominatingSetNaiveInclusionExclusion",
         "TSPBranchAndBound", "VertexCoverBoundedSearchTree", "WeightedMaxCliqueBranchAndBoundSolver",
         "DancingLinks", "ExactCoverRecursive", "HeuristicSolver", "IntegerLinearProgrammingSolver", "NQueensBacktracking",
         "Sat3BacktrackingSolver", "MinesweeperSolver", "MaximumValueKnapsackBranchAndBoundSolver",
         "ConstraintSatisfactionBacktracking", "ConstraintSatisfactionIntelligent",
         "UnrestrictedLongestPathBacktracking",
-        "KernelBacktracking", "KernelDPLL",
+        "KernelBacktracking", "SATDPLLSolver", "NumberlinkIntelligentSolver", "NumberlinkMRVBacktracking",
         "AkariBacktracking", "AkariConstraintPropagation", "WeightedMinimumSetCoverBranchAndBoundSolver",
         // Quantum solvers: their work runs on the external quantum service, not the server's processor.
         "BernsteinVaziraniQuantumSolver", "DeutschQuantumSolver", "DeutschJozsaQuantumSolver", "MaxCutQAOASolver",
