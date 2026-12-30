@@ -44,6 +44,14 @@ public class SolverReplay_Tests {
             // Node-set answers are "{a,b,c}"; "{}" is no answer. Order does not matter (NodeSet sorts).
             return new NodeSet(answer.Replace("{", "").Replace("}", "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0));
         }
+        if (lastPartial is ChosenSets) {
+            if (answer == "{}" || answer == SolveRun.TimedOutAnswer) return new ChosenSets([]);
+            // Weighted selection certificates are ({identifiers},objective).
+            // Derive the shape independently of the problem's certificate parser.
+            var match = System.Text.RegularExpressions.Regex.Match(answer, @"\A\(\{([^{}]*)\},[0-9]+\)\z");
+            Assert.True(match.Success, $"Unexpected chosen-sets certificate: {answer}");
+            return new ChosenSets(match.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()));
+        }
         if (lastPartial is Distances distances) {
             // The answer's paths (every innermost {...} group: SSSP lists one per node, SPSP is a single path) must
             // follow the final predecessors, and every node on them must have a distance.
