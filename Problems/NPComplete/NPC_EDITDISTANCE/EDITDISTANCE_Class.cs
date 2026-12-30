@@ -13,7 +13,7 @@ namespace API.Problems.NPComplete.NPC_EDITDISTANCE;
 class EDITDISTANCE : IProblem<EditDistanceDPSolver, EditDistanceVerifier, DummyVisualization> {
     public string problemName { get; } = "Edit Distance";
     public string problemLink { get; } = "https://en.wikipedia.org/wiki/Edit_distance";
-    public string formalDefinition { get; } = "{(x,y,k) | x and y are strings, k is int, and there exists a sequence of k operations to transform x into y}";
+    public string formalDefinition { get; } = "Edit Distance(x,y) = the minimum number of single-character insertions, deletions and substitutions that transform x into y, where x and y are strings";
     public string problemDefinition { get; } = "Find the minimum number of operations (insertion, deletion, substitution) required to transform one string into another.";
     public string inputDescription { get; } = "x and y, two strings";
     public string outputDescription { get; } = "The minimum number of single-character edit operations required to transform x into y";
