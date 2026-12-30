@@ -14,7 +14,8 @@ namespace ContributorStatsSync;
 //   --scan-only    (weekly job) auto-detects new GitHub identities committing to either repo that
 //                  aren't tracked yet, and names credited in a `contributors` list that have no
 //                  entry, and writes them as stub entries with zeroed counts, for a human to
-//                  review. No counting happens here.
+//                  review. No counting happens here. --summary=path also writes what each new
+//                  person contributed, for the PR description (ContributionSummary.cs).
 //   --counts-only  (release build) fills prsMerged/reviews for every contributor who already has
 //                  a githubUsername, by scanning every PR of each repo once through the GraphQL
 //                  API -- a handful of requests total. (Per-contributor Search API calls took
@@ -73,7 +74,8 @@ internal static partial class Program {
                   --scan-only    find new contributors and add them as stub entries with zeroed counts
                   --counts-only  fill PRs-merged/reviewed counts for existing contributors (GraphQL)
                 Optional: --dry-run (compute and print, write nothing), --only=login1,login2 (with
-                --counts-only), and a path to contributorInfo.json (default wwwroot/contributorInfo.json).
+                --counts-only), --summary=path (with --scan-only: write what each new contributor
+                did, as Markdown), and a path to contributorInfo.json (default wwwroot/contributorInfo.json).
                 """);
             return 1;
         }
@@ -84,6 +86,8 @@ internal static partial class Program {
             : onlyArg["--only=".Length..]
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var summaryPath = args.FirstOrDefault(a => a.StartsWith("--summary=", StringComparison.Ordinal))?["--summary=".Length..];
 
         var jsonPath = args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal))
             ?? Path.Combine("wwwroot", "contributorInfo.json");
@@ -115,6 +119,7 @@ internal static partial class Program {
         }
 
         var newEntryNames = new List<string>();
+        var commitsByLogin = new Dictionary<string, List<SummaryItem>>(StringComparer.OrdinalIgnoreCase);
 
         if (scanOnly) {
             Console.WriteLine("Scanning commit history for contributors not yet tracked...");
@@ -132,6 +137,11 @@ internal static partial class Program {
                         }
                         continue;
                     }
+
+                    if (!commitsByLogin.TryGetValue(login, out var commits)) {
+                        commitsByLogin[login] = commits = [];
+                    }
+                    commits.Add(new SummaryItem(repo, commit.Commit!.Message.Split('\n')[0].Trim(), commit.HtmlUrl));
 
                     if (IsExcluded(login) || knownLoginToName.ContainsKey(login) || !seenThisRepo.Add(login)) {
                         continue;
@@ -174,13 +184,29 @@ internal static partial class Program {
         }
 
         if (scanOnly) {
-            AddCreditedNames(root, jsonPath, newEntryNames);
+            var creditedFiles = CreditedFiles(jsonPath);
+            AddCreditedNames(root, creditedFiles.Keys, newEntryNames);
 
             // Leave the file untouched when nobody new turned up, so the weekly job has no diff
             // and opens no PR.
             if (newEntryNames.Count == 0) {
                 Console.WriteLine("No new contributors found -- file left unchanged.");
                 return 0;
+            }
+
+            if (summaryPath is not null) {
+                var newContributors = new List<NewContributor>();
+                foreach (var name in newEntryNames) {
+                    var login = LoginsOf(root[name]).FirstOrDefault();
+                    var (merged, mergedCount) = login is null ? ([], 0) : await MergedPullRequestsOfAsync(http, login);
+                    newContributors.Add(new NewContributor(name, login, merged, mergedCount,
+                        login is null ? [] : commitsByLogin[login], creditedFiles.GetValueOrDefault(name) ?? []));
+                }
+                var summary = SummaryMarkdown(newContributors);
+                Console.WriteLine(summary);
+                if (!dryRun) {
+                    await File.WriteAllTextAsync(summaryPath, summary);
+                }
             }
             return await FinishAsync(jsonPath, root, newEntryNames, dryRun);
         }
@@ -228,30 +254,44 @@ internal static partial class Program {
     // A problem can credit someone whose commits don't lead to that name (a different GitHub
     // profile name, or an email with no account), so the credited names are added too. They have
     // no GitHub login: the person reviewing the weekly PR merges them with any new account entry.
-    private static void AddCreditedNames(JsonObject root, string jsonPath, List<string> newEntryNames) {
-        var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(jsonPath)))!;
+    private static void AddCreditedNames(JsonObject root, IEnumerable<string> creditedNames, List<string> newEntryNames) {
         var known = root.Select(kv => kv.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(repoRoot, "Problems"), "*.cs", SearchOption.AllDirectories)) {
-            foreach (var name in CreditedNames(File.ReadAllText(file))) {
-                if (!known.Add(name)) {
-                    continue;
-                }
+        foreach (var name in creditedNames) {
+            if (!known.Add(name)) {
+                continue;
+            }
 
-                Console.WriteLine($"  New credited name found: {name}");
-                root[name] = new JsonObject {
-                    ["email"] = "",
-                    ["education"] = "",
-                    ["major"] = "",
-                    ["bio"] = "Auto-detected by the contributor stats sync workflow from a contributors list -- "
-                        + "bio, education, and major not yet filled in.",
-                    ["githubUsername"] = "",
-                    ["reduxStats"] = StatsToNode(default),
-                    ["reduxGuiStats"] = StatsToNode(default),
-                };
-                newEntryNames.Add(name);
+            Console.WriteLine($"  New credited name found: {name}");
+            root[name] = new JsonObject {
+                ["email"] = "",
+                ["education"] = "",
+                ["major"] = "",
+                ["bio"] = "Auto-detected by the contributor stats sync workflow from a contributors list -- "
+                    + "bio, education, and major not yet filled in.",
+                ["githubUsername"] = "",
+                ["reduxStats"] = StatsToNode(default),
+                ["reduxGuiStats"] = StatsToNode(default),
+            };
+            newEntryNames.Add(name);
+        }
+    }
+
+    // Every name credited under Problems, with the files (paths from the repo root) crediting it.
+    private static Dictionary<string, List<string>> CreditedFiles(string jsonPath) {
+        var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(jsonPath)))!;
+        var credited = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(repoRoot, "Problems"), "*.cs", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal)) {
+            foreach (var name in CreditedNames(File.ReadAllText(file)).Distinct(StringComparer.OrdinalIgnoreCase)) {
+                if (!credited.TryGetValue(name, out var files)) {
+                    credited[name] = files = [];
+                }
+                files.Add(Path.GetRelativePath(repoRoot, file).Replace('\\', '/'));
             }
         }
+        return credited;
     }
 
     // The strings in a `contributors` declaration, leaving out anything that isn't one person's
