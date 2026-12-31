@@ -21,12 +21,12 @@ class GraphColoringBruteForce : ISolver<GRAPHCOLORING> {
     // (0..numColors) before carrying, so it's a base-(numColors+1) counter over n digits (same odometer
     // pattern as CliqueCoverBruteForce's nextBinary). The outer while's stopping condition (all digits
     // == numColors-1) fires close to, but before, the counter's natural rollover, so it still runs
-    // Theta((numColors+1)^n) candidates in the worst case. Each candidate costs O(n^2 * m) to verify
-    // (GraphColoringVerifier's worst case is one color group holding all n nodes: O(n^2) pairs x O(m)
-    // edge lookup each). numColors is capped at nodes.Count (see the K > nodes.Count guard in solve()),
+    // Theta((numColors+1)^n) candidates in the worst case. Each candidate costs O(n + m) to check
+    // on its digits; only one that passes, and so is the answer, goes to the verifier (#816). numColors
+    // is capped at nodes.Count (see the K > nodes.Count guard in solve()),
     // so worst case is Theta((n+1)^n) -- asymptotically worse than n!, i.e. worse than the existing
     // SolverComplexityBucket.Factorial tier; Exponential is kept only because no stronger bucket exists.
-    public MathematicalFunction timeComplexity { get; } = new("(min(K, |N|)+1)^|N| * |N|^2 * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges, K = number of colors");
+    public MathematicalFunction timeComplexity { get; } = new("(min(K, |N|)+1)^|N| * (|N| + |E|)", ", |N| = number of nodes, |E| = number of edges, K = number of colors");
 
     // --- Methods Including Constructors ---
     public GraphColoringBruteForce() {
@@ -70,11 +70,31 @@ class GraphColoringBruteForce : ISolver<GRAPHCOLORING> {
 
         int numColors = gColor.K;
         if (gColor.K > gColor.nodes.Count) numColors = gColor.nodes.Count();
+        // No colors to give: nextBinary could never carry, so stop here. Only a graph with no nodes is colored, by "{}".
+        if (numColors <= 0) return "{}";
 
 
         List<int> binary = new List<int>();
         foreach (var i in gColor.nodes) {
             binary.Add(0);
+        }
+
+        // The verifier accepts a candidate only if every node has a color (no digit is numColors, the odometer's extra
+        // value) and no edge joins two different nodes of the same color. Checking that on the digits first, and building
+        // and verifying the certificate only for a candidate that passes, skips the string work for every other candidate
+        // without changing which candidates are tried or which one is returned (#816).
+        var nodeIndex = new Dictionary<string, int>();
+        for (int i = 0; i < gColor.nodes.Count; i++) nodeIndex.TryAdd(gColor.nodes[i], i);
+        var clashes = gColor.edges
+            .Where(e => !e.Key.Equals(e.Value) && nodeIndex.ContainsKey(e.Key) && nodeIndex.ContainsKey(e.Value))
+            .Select(e => (nodeIndex[e.Key], nodeIndex[e.Value]))
+            .ToArray();
+        bool MightBeAColoring() {
+            for (int i = 0; i < binary.Count; i++)
+                if (binary[i] >= numColors) return false;
+            foreach (var (u, v) in clashes)
+                if (binary[u] == binary[v]) return false;
+            return true;
         }
 
         // Use a do-while so the initial all-zero candidate is always evaluated at least
@@ -86,9 +106,11 @@ class GraphColoringBruteForce : ISolver<GRAPHCOLORING> {
         // numColors - 1 >= 1 yet), so this restructuring does not change behavior there.
         do {
             if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
-            string certificate = BinaryToCertificate(binary, gColor.nodes, numColors);
-            if (gColor.defaultVerifier.verify(gColor, certificate)) {
-                return certificate;
+            if (MightBeAColoring()) {
+                string certificate = BinaryToCertificate(binary, gColor.nodes, numColors);
+                if (gColor.defaultVerifier.verify(gColor, certificate)) {
+                    return certificate;
+                }
             }
             nextBinary(binary, numColors);
 
