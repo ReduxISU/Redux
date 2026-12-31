@@ -4,6 +4,7 @@ using API.Interfaces.Board;
 using API.Interfaces.Schedule;
 using API.Interfaces.Geometry;
 using API.Interfaces.CodeTree;
+using API.Interfaces.Logic;
 using API.Interfaces.Steps;
 using API.Interfaces.Tripartite;
 using Xunit;
@@ -199,6 +200,10 @@ public class SolverReplay_Tests {
             var vis = ProblemProvider.Visualizers.Values.First(hook.IsAssignableFrom);
             var parsed = (HuffmanForest)hook.GetMethod("ParseAnswer")!.Invoke(Activator.CreateInstance(vis), [problem, answer])!;
             return new HuffmanForest(forest.Merges, parsed.Codes);
+        }
+        if (lastPartial is CircuitValues) {
+            // A CircuitSAT answer assigns the inputs; every gate's value follows from them.
+            return CircuitFrames.ParseAnswer(((API.Problems.NPComplete.NPC_CIRCUITSAT.CIRCUITSAT)problem).circuit, answer);
         }
         if (lastPartial is QuantumProgress quantum) {
             // A quantum problem's answer is the certificate itself; the rest (columns applied, oracle calls, the outcome read)

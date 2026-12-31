@@ -200,4 +200,12 @@ public enum VisualizationType {
     /// </summary>
     [Display(Description = "Each set drawn as a region around its elements, or as a list, with the sets a solver picks.")]
     NestedSet = 1 << 25,
+    /// <summary>
+    /// The Boolean Circuit picture (CircuitSAT): the inputs on the left, the gates in evaluation order, the output on the right,
+    /// and the 0 or 1 on every wire; a static payload plus one frame of values and named states per solver step (#1056). Like
+    /// <see cref="Graph"/> it is reported only as the <c>type</c> of the <c>format=frames</c> response of
+    /// <c>/ProblemProvider/visualize</c>; /info keeps the legacy <see cref="GraphD3"/>.
+    /// </summary>
+    [Display(Description = "A circuit of AND, OR and NOT gates from its inputs to its output, with the value on every wire as a solver evaluates it.")]
+    BooleanCircuit = 1 << 26,
 }

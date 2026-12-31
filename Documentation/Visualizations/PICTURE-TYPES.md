@@ -67,7 +67,8 @@ frame = { "event": "Try" | "Accept" | "Reject" | "Backtrack" | "Done", "caption"
 | [Search Tree](#search-tree-and-game-tree) (`SearchTree`) | Second view for 3SAT, Graph Coloring, Traveling Salesperson, N-Queens, 3-Dimensional Matching | `ISearchTreeVisualization` |
 | [Reduction](#reduction) (`Reduction`) | 20 reductions (listed in that section) | `ReductionView`, endpoint `reductionView` |
 | [Game Tree](#search-tree-and-game-tree) | QBF, Generalized Geography | *Planned* (#662) |
-| [Boolean Circuit and Grammar](#boolean-circuit-and-grammar) | Circuit Value, Circuit-SAT, CFG Membership | *Planned* (#662) |
+| [Boolean Circuit](#boolean-circuit-and-grammar) (`BooleanCircuit`) | CircuitSAT | `ICircuitVisualization` |
+| [Grammar](#boolean-circuit-and-grammar), and Circuit Value on the Boolean Circuit | CFG Membership, Circuit Value | *Planned* (#662) |
 | [Tape and Stack Machines](#tape-and-stack-machines) | Turing machine, LBA, PDA | *Planned* (#662) |
 | [Dominoes and Two-Graph Mapping](#dominoes-and-two-graph-mapping) | Post Correspondence, Graph Isomorphism, Subgraph Isomorphism | *Planned* (#662) |
 
@@ -961,19 +962,29 @@ During Build, the target shows the first `builtNodes` nodes and `builtEdges` edg
 
 ## Boolean Circuit and Grammar
 
-*Planned (#662).* Two picture types defined so Circuit Value, Circuit-SAT and Context-Free Grammar Membership can be added later. There is no backend code yet; the formats below are the mockup's proposal.
+The Boolean Circuit is built, for CircuitSAT (`BooleanCircuit`; `ICircuitVisualization`, step shape `CircuitValues`; #1056). Circuit Value, which would use the same picture, and the Grammar picture are *planned (#662)*: there is no backend code for them yet, and their formats below are the mockup's proposal. The images are the mockup's.
 
 <table><tr>
 <td><img src="images/cgram--circuit-value-steps.png" alt="Circuit Value, steps" width="420"></td>
 <td><img src="images/cgram--context-free-grammar-membership-solved.png" alt="CYK table and parse tree" width="420"></td>
 </tr><tr><td>Boolean Circuit: evaluating gate by gate</td><td>Grammar: the CYK table, then the parse tree</td></tr></table>
 
-**Boolean Circuit.** Inputs on the left, gates in evaluation order, the output on the right. A wire carrying 1 is thick and solid, a wire carrying 0 thin and dashed, so values read without color; green stays reserved for the answer. The gate being evaluated and the wires it reads are `ElementHighlight`. Circuit-SAT steps through input assignments.
+**Boolean Circuit.** Inputs on the left, gates in evaluation order, the output on the right. A wire carrying 1 is thick and solid, a wire carrying 0 thin and dashed, so values read without color; green stays reserved for the answer. The gate being evaluated and the wires it reads are `ElementHighlight`. CircuitSAT steps through input assignments: a step sets the inputs, one step per gate evaluates it, and the output is then `Rejected` (0) or, in the answer, `Solution` (1).
+
+```
+payload: { kind: "circuit", inputs: string[], gates: { name, op, in: string[] }[], output }
+frame:   { event, caption, focus, values: { name -> 0 | 1 }, nodes: { name -> { state } }, edges: { "g1.1" -> { state } }, step, ok? }
+```
+
+- `op` is `AND`, `OR` or `NOT`, the gates of Redux's circuits; the gates are in the instance's order, each after the wires it reads. `output` may be an input.
+- A wire has the name of the input or gate it comes from. `values` holds the wires known so far; one that is absent has no value yet.
+- `edges` are the connections into a gate, `{gate}.{k}` for its k-th input (from 1), so a gate that reads one wire twice has two.
+- In Redux_Frontend a wire that skips a column has a row of its own there, a dot marks where one wire splits, and on a narrow screen the circuit runs from top to bottom.
 
 **Grammar (CYK).** A triangle of cells, shortest substrings first. The cell being filled is `ElementHighlight`, with dashed amber marks on the pairs of cells that produced something. If the top cell holds the start variable, the parse tree is drawn and its cells outlined green. Grammars must be in Chomsky Normal Form.
 
 ```
-// Circuit:  inputs: string[]; gates: { name, op, in: string[] }[]; output: string; assign?
+// Circuit Value (planned): the circuit payload above, with assign: { input -> 0 | 1 }
 // Grammar:  V, Σ: string[]; rules: { head, body: [a] | [B, C] }[]; start: string; w: string
 ```
 

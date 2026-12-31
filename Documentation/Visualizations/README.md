@@ -123,7 +123,7 @@ A solver implements `ISolver<TProblem, TPartial>` and writes one method, `string
 ### 3.3 Picture types and the manifest
 
 - `Interfaces/VisualizationType.cs` is checked by CI against `Documentation/visualization-types.json`. Redux_GUI keeps a vendored copy (`components/Visualization/svgs/visualizationTypes.json`) cross-checked daily. Add new values in all three places in the same change set.
-- The new types are `Graph`, `GroupedGraph`, `BipartiteGraph`, `Automaton`, `LayeredGraph`, `FlowNetwork`, `Packing`, `Table`, `Board`, `Schedule`, `TripartiteMatching`, `Geometry`, `CodeTree`, `QuantumCircuit`, `SearchTree` and `Reduction`. Two more are proposed and not built: `Formula` and `NestedSet` (§5). They appear only as the `type` of a frames response (and as `pictureType` in `/info`). Each visualization keeps its legacy `visualizationType` in `/info`.
+- The new types are `Graph`, `GroupedGraph`, `BipartiteGraph`, `Automaton`, `LayeredGraph`, `FlowNetwork`, `Packing`, `Table`, `Board`, `Schedule`, `TripartiteMatching`, `Geometry`, `CodeTree`, `BooleanCircuit`, `QuantumCircuit`, `SearchTree` and `Reduction`. Two more are proposed and not built: `Formula` and `NestedSet` (§5). They appear only as the `type` of a frames response (and as `pictureType` in `/info`). Each visualization keeps its legacy `visualizationType` in `/info`.
 - Every payload carries a `kind` discriminator (see #524). It is not always the type name: an automaton's `kind` is `dfa` or `nfa`.
 
 ### 3.4 Shared frames builders
@@ -270,7 +270,8 @@ Each row lists the response `type`, the backend interface, the mockup module and
 | Search Tree (`SearchTree`) | Second view for 3SAT, Graph Coloring, TSP, N-Queens, 3-Dimensional Matching | `ISearchTreeVisualization` | `searchtree.js` | Built from `SolverStep.Tree` patches. Folds past 12 leaves. |
 | Reduction (`Reduction`) | 20 reductions | `ReductionView` (endpoint `reductionView`) | `reduction.js` | Three phases, gadget map, cross-pane hover. |
 | Tape and stack machines | Turing machine, LBA, PDA | *planned* (#662) | `machine.js` | The problems aren't in Redux yet. |
-| Boolean Circuit, Grammar | Circuit Value, Circuit-SAT, CFG membership | *planned* (#662) | `circuitgrammar.js` | The problems aren't in Redux yet. |
+| Boolean Circuit (`BooleanCircuit`) | CircuitSAT | `ICircuitVisualization` | `circuitgrammar.js` | 0 and 1 by line weight and dash, gate by gate. |
+| Grammar, and Circuit Value | Circuit Value, CFG membership | *planned* (#662) | `circuitgrammar.js` | The problems aren't in Redux yet. |
 | Dominoes, Two-Graph Mapping | Post Correspondence, Graph Isomorphism, Subgraph Isomorphism | *planned* (#662) | `pairview.js` | The problems aren't in Redux yet. |
 | Game Tree | QBF, Generalized Geography | *planned* (#662) | `searchtree.js` | `SearchNodeState.Skipped` exists for it; no solver uses it yet. |
 
