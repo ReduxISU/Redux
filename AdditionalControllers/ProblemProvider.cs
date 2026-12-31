@@ -727,11 +727,22 @@ public class ProblemProvider : ControllerBase {
             ?.GetGenericArguments()[0];
 
     /// <summary>
-    /// Whether a solver can run on the problem a visualization draws. The visualization's own solver always
-    /// matches. Any other solver must declare its problem through ISolver&lt;T&gt;; if either problem type cannot
-    /// be determined, the solver is rejected.
+    /// Whether a solver can build its problem from instance text. A solver for an interface or abstract problem type
+    /// (DummySolver solves IProblem) cannot, so running it fails as if the instance were malformed (#768).
+    /// </summary>
+    private static bool SolverCanRun(Type solverType) {
+        Type? solverProblem = ProblemTypeOf(solverType, typeof(ISolver<>));
+        return solverProblem == null || !(solverProblem.IsInterface || solverProblem.IsAbstract);
+    }
+
+    /// <summary>
+    /// Whether a solver can run on the problem a visualization draws. A solver that cannot run at all never matches.
+    /// The visualization's own solver matches otherwise. Any other solver must declare its problem through
+    /// ISolver&lt;T&gt;; if either problem type cannot be determined, the solver is rejected.
     /// </summary>
     internal static bool SolverMatchesVisualization(Type solverType, IVisualization vis) {
+        if (!SolverCanRun(solverType))
+            return false;
         if (solverType == vis.solver.GetType())
             return true;
         Type? solverProblem = ProblemTypeOf(solverType, typeof(ISolver<>));
