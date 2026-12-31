@@ -73,7 +73,15 @@ sealed record PackingContainerDto(
     [JsonPropertyName("atLeast")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? AtLeast { get; init; }
+
+    /// <summary>Change-Making only: what the container adds up, the coins' values (<c>amount</c>) or how many there are (<c>count</c>).</summary>
+    [JsonPropertyName("measure")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Measure { get; init; }
 }
+
+/// <summary>Change-Making's table: how many amounts it has (0 up to the target).</summary>
+sealed record ChangeTableSize([property: JsonPropertyName("amounts")] int Amounts);
 
 /// <summary>
 /// The static part of a Packing picture, sent once per response. <c>total</c> is the sum of every item's size.
@@ -89,6 +97,11 @@ sealed record PackingPayload(
     [JsonPropertyName("maxBins")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? MaxBins { get; init; }
+
+    /// <summary>Change-Making only, and only when its table is short enough to draw (<see cref="ChangeFrames.LongestTable"/>).</summary>
+    [JsonPropertyName("table")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChangeTableSize? Table { get; init; }
 }
 
 /// <summary>What a container holds in one frame: the sum of its items' sizes and, for Knapsack, of their values.</summary>
@@ -116,6 +129,16 @@ sealed record PackingFrame(
     [JsonPropertyName("step")]
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public int? Step { get; init; }
+
+    /// <summary>Change-Making only: how many of each item (coin) are in the change.</summary>
+    [JsonPropertyName("counts")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? Counts { get; init; }
+
+    /// <summary>Change-Making only: the table as far as it is worked out, when the payload has one.</summary>
+    [JsonPropertyName("table")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChangeTable? Table { get; init; }
 
     [JsonPropertyName("ok")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -1,12 +1,12 @@
 using API.Interfaces;
-using API.DummyClasses;
 using API.Problems.NPComplete.NPC_CHANGEMAKING.Solvers;
 using API.Problems.NPComplete.NPC_CHANGEMAKING.Verifiers;
+using API.Problems.NPComplete.NPC_CHANGEMAKING.Visualizations;
 using SPADE;
 
 namespace API.Problems.NPComplete.NPC_CHANGEMAKING;
 
-class CHANGEMAKING : IProblem<ChangeMakingDP, ChangeMakingVerifier, DummyVisualization> {
+class CHANGEMAKING : IProblem<ChangeMakingDP, ChangeMakingVerifier, ChangeMakingVisualization> {
 
     // --- Fields ---
     public string problemName { get; } = "Change-Making";
@@ -31,7 +31,7 @@ class CHANGEMAKING : IProblem<ChangeMakingDP, ChangeMakingVerifier, DummyVisuali
     public string wikiName { get; } = "";
     public ChangeMakingDP defaultSolver { get; } = new ChangeMakingDP();
     public ChangeMakingVerifier defaultVerifier { get; } = new ChangeMakingVerifier();
-    public DummyVisualization defaultVisualization { get; } = new DummyVisualization();
+    public ChangeMakingVisualization defaultVisualization { get; } = new ChangeMakingVisualization();
     // Declared, not derived. NP-complete when the coin values are part of the input (Lueker, 1975);
     // in NP because a certificate of per-coin counts is polynomial in the bit length of X.
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;

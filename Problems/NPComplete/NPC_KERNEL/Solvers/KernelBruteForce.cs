@@ -1,9 +1,14 @@
 ﻿using System.Numerics;
 using API.Interfaces;
+using API.Interfaces.Steps;
+using API.Problems.NPComplete.NPC_KERNEL.Visualizations;
 
 namespace API.Problems.NPComplete.NPC_KERNEL.Solvers;
 
-class KernelBruteForce : ISolver<KERNEL> {
+// The steps Kernel Brute Force records: one per set of vertices it tries, a Reject naming the arrow inside the set or the
+// vertex with no arrow into it, or the Accept that ends the search; then the Done. The recorder's cap hides the rest of a
+// long run.
+class KernelBruteForce : ISolver<KERNEL, NodeSet> {
 
     // --- Fields ---
     public string solverName { get; } = "Kernel Brute Force";
@@ -27,7 +32,17 @@ class KernelBruteForce : ISolver<KERNEL> {
     // --- Methods Including Constructors ---
     public KernelBruteForce() { }
 
-    public string solve(KERNEL problem) {
+    // How the steps show a candidate: the vertices it chooses, every one of them in focus.
+    private static RunSteps<HashSet<int>, NodeSet> NewSteps(StepRecorder<NodeSet> rec) => new(rec,
+        partial: kernel => new NodeSet(kernel.Select(KernelVisualization.Name)),
+        focus: kernel => kernel.Select(KernelVisualization.Name).ToArray());
+
+    private static string Show(HashSet<int> kernel) => Words.Braces(kernel.OrderBy(v => v).Select(KernelVisualization.Name));
+
+    public string solve(KERNEL problem) => Solve(problem, StepRecorder<NodeSet>.Off);
+
+    public string Solve(KERNEL problem, StepRecorder<NodeSet> rec) {
+        var steps = NewSteps(rec);
 
         int[] vertices = problem.vertices.ToArray();
         int n = vertices.Length;
@@ -63,6 +78,7 @@ class KernelBruteForce : ISolver<KERNEL> {
                 // Independence: no edge between vertices in S
                 if (uInKernel && vInKernel) {
                     valid = false;
+                    steps.Reject(kernel, $"Try {Show(kernel)}: {KernelVisualization.Conflict(u, v)}.");
                     break;
                 }
 
@@ -79,14 +95,21 @@ class KernelBruteForce : ISolver<KERNEL> {
                 if (timerHasExpired) return SolveRun.TimedOutAnswer;
                 if (!kernel.Contains(u) && !absorbed.Contains(u)) {
                     valid = false;
+                    steps.Reject(kernel, $"Try {Show(kernel)}: {u} is outside the set and has no arrow into it.");
                     break;
                 }
             }
 
-            if (valid)
+            if (valid) {
+                steps.Accept(kernel, $"Try {Show(kernel)}. No arrow joins two chosen vertices, and every other vertex has an arrow into the set.");
+                steps.Done(new NodeSet(kernel.Select(KernelVisualization.Name)), true, $"{Show(kernel)} is a kernel. Found after {Tries(candidate + 1)}.");
                 return "{" + string.Join(", ", kernel.OrderBy(v => v)) + "}";
+            }
         }
 
+        steps.Done(new NodeSet([]), false, $"Checked every set of vertices ({Tries(nSubsets)}). None is a kernel.");
         return "{}";
     }
+
+    private static string Tries(long n) => $"{Words.Number(n)} {(n == 1 ? "try" : "tries")}";
 }

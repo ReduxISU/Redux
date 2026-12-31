@@ -1,11 +1,12 @@
 using API.Interfaces;
+using API.Interfaces.Steps;
 using System.Numerics;
 using SPADE;
 
 namespace API.Problems.NPComplete.NPC_CHANGEMAKING.Solvers;
 
 [ExactSearchLimit("a target amount of at most 10,000,000")] // MaxAmount
-class ChangeMakingDP : ISolver<CHANGEMAKING> {
+class ChangeMakingDP : ISolver<CHANGEMAKING, Change>, IIncrementalSolver {
 
     // --- Fields ---
     public string solverName { get; } = "Change-Making Dynamic Programming";
@@ -30,7 +31,10 @@ class ChangeMakingDP : ISolver<CHANGEMAKING> {
 
     }
 
-    public string solve(CHANGEMAKING problem) {
+    public string solve(CHANGEMAKING problem) => Solve(problem, StepRecorder<Change>.Off);
+
+    // The steps are described in ChangeMakingSteps, which ChangeMakingMemo shares.
+    public string Solve(CHANGEMAKING problem, StepRecorder<Change> rec) {
         int x = problem.X;
         List<int> coins = problem.C.Distinct().ToList();
 
@@ -42,6 +46,8 @@ class ChangeMakingDP : ISolver<CHANGEMAKING> {
         // used in one such way.
         int[] best = new int[x + 1];
         int[] last = new int[x + 1];
+        var steps = new ChangeMakingSteps(rec, coins, x, problem.K);
+        steps.Start(() => $"Amount 0 takes no coins. Each amount after it is one coin more than an amount already worked out.");
         for (int v = 1; v <= x; v++) {
             if (timerHasExpired) return SolveRun.TimedOutAnswer;
 
@@ -52,19 +58,24 @@ class ChangeMakingDP : ISolver<CHANGEMAKING> {
                     last[v] = c;
                 }
             }
+            steps.WorkedOut(v, best[v], last[v]);
         }
+        steps.TableDone(x, best[x]);
 
         if (best[x] > problem.K) return "{}";
 
-        return Certificate(coins, x, v => last[v]);
+        return Certificate(coins, x, v => last[v], steps);
     }
 
     // Follows lastCoin back from x to 0 and writes the coins used as {(c,n),...}, in the order of coins.
     // Shared with ChangeMakingMemo, which records the coin it chose at each amount the same way.
-    internal static string Certificate(List<int> coins, int x, Func<int, int> lastCoin) {
+    internal static string Certificate(List<int> coins, int x, Func<int, int> lastCoin, ChangeMakingSteps steps) {
         Dictionary<int, int> counts = new Dictionary<int, int>();
-        for (int v = x; v > 0; v -= lastCoin(v))
+        for (int v = x; v > 0; v -= lastCoin(v)) {
             counts[lastCoin(v)] = counts.GetValueOrDefault(lastCoin(v)) + 1;
+            steps.PutIn(v, lastCoin(v));
+        }
+        steps.Answer();
 
         UtilCollection certificate = new UtilCollection("{}");
         foreach (int c in coins.Where(counts.ContainsKey))

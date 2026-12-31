@@ -13,6 +13,7 @@ enum LayeredRule {
     StronglyConnectedComponents,
     SingleSourceShortestPath,
     SinglePairShortestPath,
+    Kernel,
 }
 
 /// <summary>One edge as the instance lists it: from, to, and its weight in a weighted graph.</summary>
@@ -193,6 +194,9 @@ sealed record LayeredFrame(
 /// are <c>Untraveled</c>; for a single pair only the path is <c>Solution</c> (other settled nodes are <c>Covered</c>), and an
 /// unreached target is <c>Rejected</c>. The Accept that settles a single pair's target (it ends the run) already draws the path
 /// <c>Solution</c>, with the other settled nodes still <c>Committed</c> (#892).</item>
+/// <item><b>Chosen set</b> (Kernel): the chosen nodes are drawn as a removed set's are; an edge between two of them is
+/// <c>Rejected</c>. A node outside the set with an edge into it is <c>Covered</c>, as is that edge; in a whole candidate that is
+/// judged, and in the answer, a node outside the set without one is <c>Rejected</c>.</item>
 /// <item>The focus is <c>ElementHighlight</c>, or <c>Rejected</c> in a Reject step of an incremental run
 /// (<see cref="GraphSubsetFrames.FocusMark"/>). A whole candidate's focus (a brute force) is only highlighted.</item>
 /// </list>
@@ -210,6 +214,7 @@ static class LayeredFrames {
         LayeredRule.StronglyConnectedComponents => "stronglyConnectedComponents",
         LayeredRule.SingleSourceShortestPath => "singleSourceShortestPath",
         LayeredRule.SinglePairShortestPath => "singlePairShortestPath",
+        LayeredRule.Kernel => "kernel",
         _ => throw new ArgumentOutOfRangeException(nameof(rule)),
     };
 
@@ -218,6 +223,7 @@ static class LayeredFrames {
         LayeredRule.FeedbackArcSet or LayeredRule.FeedbackNodeSet => "removedSet",
         LayeredRule.StronglyConnectedComponents => "groups",
         LayeredRule.SingleSourceShortestPath or LayeredRule.SinglePairShortestPath => "distances",
+        LayeredRule.Kernel => "chosenSet",
         _ => throw new ArgumentOutOfRangeException(nameof(rule)),
     };
 
@@ -225,7 +231,7 @@ static class LayeredFrames {
     public static Type StepShape(LayeredRule rule) => rule switch {
         LayeredRule.TopologicalSort => typeof(Tour),
         LayeredRule.FeedbackArcSet => typeof(EdgeSet),
-        LayeredRule.FeedbackNodeSet => typeof(NodeSet),
+        LayeredRule.FeedbackNodeSet or LayeredRule.Kernel => typeof(NodeSet),
         LayeredRule.StronglyConnectedComponents => typeof(Components),
         LayeredRule.SingleSourceShortestPath or LayeredRule.SinglePairShortestPath => typeof(Distances),
         _ => throw new ArgumentOutOfRangeException(nameof(rule)),
@@ -480,6 +486,9 @@ static class LayeredFrames {
             case EdgeSet removed:
                 frame = ArcSetFrame(m, removed, ev, picked, edges);
                 break;
+            case NodeSet chosen when m.Spec.Rule == LayeredRule.Kernel:
+                frame = KernelFrame(m, chosen, ev, picked, incremental, known, nodes, edges);
+                break;
             case NodeSet removed:
                 frame = NodeSetFrame(m, removed, ev, picked, known, nodes, edges);
                 break;
@@ -532,6 +541,29 @@ static class LayeredFrames {
             foreach (var id in ring) GraphSubsetFrames.Raise(edges, id, PictureState.Rejected);
         foreach (var e in m.Edges)
             if (gone.Contains(e.A) || gone.Contains(e.B)) GraphSubsetFrames.Raise(edges, e.Id, PictureState.Untraveled);
+        return Blank(StepEvent.Try, "", []);
+    }
+
+    // A kernel has no arrow between two of its nodes, and every other node has an arrow into it. A node without one fails only
+    // once the set is complete: in a whole candidate that is judged, or in the answer. While a solver builds the set piece by
+    // piece it may still get one, so nothing is said about it.
+    private static LayeredFrame KernelFrame(Model m, NodeSet set, StepEvent ev, PictureState picked, bool incremental, HashSet<string> known,
+        Dictionary<string, PictureState> nodes, Dictionary<string, PictureState> edges) {
+        var chosen = new HashSet<string>(set.Nodes.Where(known.Contains), StringComparer.Ordinal);
+        foreach (var n in chosen) GraphSubsetFrames.Raise(nodes, NodeId(n), picked);
+        foreach (var e in m.Edges.Where(e => chosen.Contains(e.B))) {
+            if (chosen.Contains(e.A)) {
+                GraphSubsetFrames.Raise(edges, e.Id, PictureState.Rejected);
+            } else {
+                GraphSubsetFrames.Raise(edges, e.Id, PictureState.Covered);
+                GraphSubsetFrames.Raise(nodes, NodeId(e.A), PictureState.Covered);
+            }
+        }
+        // (A Done with nothing chosen says there is no kernel; it is not a candidate that failed.)
+        bool complete = ev == StepEvent.Done ? chosen.Count > 0 : !incremental && ev is (StepEvent.Try or StepEvent.Reject);
+        if (complete)
+            foreach (var n in m.Nodes)
+                if (!nodes.ContainsKey(NodeId(n))) GraphSubsetFrames.Raise(nodes, NodeId(n), PictureState.Rejected);
         return Blank(StepEvent.Try, "", []);
     }
 
@@ -668,13 +700,13 @@ static class LayeredFrames {
 
     /// <summary>
     /// A solver's answer string as the rule's partial answer, for the Done frame of a run whose steps cannot be drawn:
-    /// an order <c>(1,2,3)</c>, removed edges <c>{(2,3)}</c> or nodes <c>{2}</c>, components <c>{{1,2},{3}}</c>, shortest
+    /// an order <c>(1,2,3)</c>, removed edges <c>{(2,3)}</c>, removed or chosen nodes <c>{2}</c>, components <c>{{1,2},{3}}</c>, shortest
     /// paths <c>{(1,{1}),(2,{1,2}),(3,{})}</c> or a path <c>{1,3,5}</c>. Anything unreadable is the empty answer.
     /// </summary>
     public static object ParseAnswer(LayeredSpec spec, string answer) => spec.Rule switch {
         LayeredRule.TopologicalSort => new Tour(Names(answer.Trim().TrimStart('(').TrimEnd(')'))),
         LayeredRule.FeedbackArcSet => ParseArcs(answer),
-        LayeredRule.FeedbackNodeSet => new NodeSet(Names(answer.Replace("{", "").Replace("}", ""))),
+        LayeredRule.FeedbackNodeSet or LayeredRule.Kernel => new NodeSet(Names(answer.Replace("{", "").Replace("}", ""))),
         LayeredRule.StronglyConnectedComponents => ParseComponents(answer),
         LayeredRule.SinglePairShortestPath => DistancesOf(spec, new[] { Names(answer.Replace("{", "").Replace("}", "")) }.Where(p => p.Count > 0)),
         _ => DistancesOf(spec, NodePath.Matches(answer).Select(x => Names(x.Groups[2].Value)).Where(p => p.Count > 0)),

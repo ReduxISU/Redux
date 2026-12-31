@@ -149,6 +149,14 @@ public class SolverReplay_Tests {
             var vis = ProblemProvider.Visualizers.Values.First(hook.IsAssignableFrom);
             return hook.GetMethod("ParseAnswer")!.Invoke(Activator.CreateInstance(vis), [problem, answer])!;
         }
+        if (lastPartial is Change change) {
+            // Change-Making answers say how many of each coin ("{(25,1),(7,2)}"). The table and the way back through it are the
+            // solver's own, not in the answer; they are checked in ChangeMakingPicture_Tests.
+            var hook = typeof(IChangeVisualization<>).MakeGenericType(problem.GetType());
+            var vis = ProblemProvider.Visualizers.Values.First(hook.IsAssignableFrom);
+            var parsed = (Change)hook.GetMethod("ParseAnswer")!.Invoke(Activator.CreateInstance(vis), [problem, answer])!;
+            return new Change(parsed.Counts) { Best = change.Best, Path = change.Path };
+        }
         if (lastPartial is BoardCells) {
             // Board answers are the puzzle's own certificate (a filled grid, a set of queens): the problem's Board visualization
             // reads them as a board.

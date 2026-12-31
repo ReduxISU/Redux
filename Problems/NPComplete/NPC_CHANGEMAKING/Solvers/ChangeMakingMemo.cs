@@ -1,10 +1,11 @@
 using System.Numerics;
 using API.Interfaces;
+using API.Interfaces.Steps;
 
 namespace API.Problems.NPComplete.NPC_CHANGEMAKING.Solvers;
 
 [ExactSearchLimit("at most 2,000,000 amounts remembered")] // MaxAmounts
-class ChangeMakingMemo : ISolver<CHANGEMAKING> {
+class ChangeMakingMemo : ISolver<CHANGEMAKING, Change>, IIncrementalSolver {
 
     // --- Fields ---
     public string solverName { get; } = "Change-Making Memoization";
@@ -31,13 +32,19 @@ class ChangeMakingMemo : ISolver<CHANGEMAKING> {
 
     }
 
-    public string solve(CHANGEMAKING problem) {
+    public string solve(CHANGEMAKING problem) => Solve(problem, StepRecorder<Change>.Off);
+
+    // The steps are described in ChangeMakingSteps, which ChangeMakingDP shares.
+    public string Solve(CHANGEMAKING problem, StepRecorder<Change> rec) {
         int x = problem.X;
         List<int> coins = problem.C.Distinct().ToList();
 
         // memo[v] = (fewest coins making exactly v, or int.MaxValue if unreachable; a coin used in one
         // such way). An amount is in memo once it is done.
         Dictionary<int, (int fewest, int last)> memo = new Dictionary<int, (int, int)> { [0] = (0, 0) };
+
+        var steps = new ChangeMakingSteps(rec, coins, x, problem.K);
+        steps.Start(() => $"Start at {x} and work down: an amount is worked out once every amount one coin below it is. 0 takes no coins.");
 
         // Each frame is an amount and the index of the next coin whose subproblem it still has to visit.
         // Subproblems are strictly smaller amounts, so the frames on the stack are always distinct and
@@ -67,10 +74,12 @@ class ChangeMakingMemo : ISolver<CHANGEMAKING> {
                     best = (sub + 1, c);
             }
             memo[v] = best;
+            steps.WorkedOut(v, best.fewest, best.last);
         }
+        steps.TableDone(memo.Count - 1, memo[x].fewest);
 
         if (memo[x].fewest > problem.K) return "{}";
 
-        return ChangeMakingDP.Certificate(coins, x, v => memo[v].last);
+        return ChangeMakingDP.Certificate(coins, x, v => memo[v].last, steps);
     }
 }

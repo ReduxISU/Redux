@@ -75,6 +75,9 @@ public class IncrementalSolvers_Tests {
         ["kosarajusolver"] = true,
         ["ssspsolver"] = true,
         ["spspsolver"] = true,
+        ["kernelbruteforce"] = false,
+        ["kernelbacktracking"] = true,
+        ["kerneldpll"] = true,
         // Flow Network pictures
         ["minstcutsolver"] = true,
         // Placement (Packing pictures)
@@ -85,6 +88,9 @@ public class IncrementalSolvers_Tests {
         ["knapsackdp"] = true,
         ["binpackingbruteforce"] = true,
         ["binpackingffd"] = true,
+        // Change (Change-Making's Packing picture)
+        ["changemakingdp"] = true,
+        ["changemakingmemo"] = true,
         // TableCells and Assignment (Table pictures)
         ["editdistancedpsolver"] = true,
         ["integerprogrammingbruteforce"] = false,
@@ -120,7 +126,7 @@ public class IncrementalSolvers_Tests {
     };
 
     // The answer shapes a Graph, Grouped Graph, Bipartite, Layered Graph, Flow Network, Packing, Table, Board, Schedule, Tripartite Matching, Geometry, Code Tree or Quantum Circuit picture draws.
-    private static readonly Type[] GraphShapes = [typeof(NodeSet), typeof(EdgeSet), typeof(Groups), typeof(Tour), typeof(Assignment), typeof(ChosenSets), typeof(Components), typeof(Distances), typeof(NetworkFlow), typeof(Placement), typeof(TableCells), typeof(BoardCells), typeof(JobOrder), typeof(PumpPlan), typeof(ChosenTriples), typeof(HullBuild), typeof(HuffmanForest), typeof(QuantumProgress)];
+    private static readonly Type[] GraphShapes = [typeof(NodeSet), typeof(EdgeSet), typeof(Groups), typeof(Tour), typeof(Assignment), typeof(ChosenSets), typeof(Components), typeof(Distances), typeof(NetworkFlow), typeof(Placement), typeof(Change), typeof(TableCells), typeof(BoardCells), typeof(JobOrder), typeof(PumpPlan), typeof(ChosenTriples), typeof(HullBuild), typeof(HuffmanForest), typeof(QuantumProgress)];
 
     private static Type? StepShapeOf(Type solver) =>
         solver.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ISolver<,>))?.GetGenericArguments()[1];
