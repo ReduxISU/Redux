@@ -39,6 +39,7 @@ class WeightedCutVerifier : IVerifier<WEIGHTEDCUT> {
         long total = 0;
         try {
             UtilCollection edgeList = new(certificate);
+            edgeList.assertUnordered();
             foreach (UtilCollection i in edgeList) {
                 List<UtilCollection> cast = i[0].ToList();
                 if (cast.Count != 2 || !int.TryParse(i[1].ToString(), out int weight)) {

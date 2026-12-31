@@ -1,4 +1,5 @@
 using API.Interfaces;
+using SPADE;
 
 namespace API.Problems.NPComplete.NPC_EXACTCOVER.Verifiers;
 
@@ -27,23 +28,26 @@ class ExactCoverVerifier : IVerifier<EXACTCOVER> {
     public ExactCoverVerifier() {
 
     }
-    private List<List<string>> parseCertificate(string certificate) {
-        List<List<string>> parsedCertificate = new List<List<string>>();
-        string compact = certificate.Replace(" ", "").Split(":")[0];
-        // {} is the empty collection, which exactly covers an empty universe (#775).
-        if (compact == "{}") return parsedCertificate;
-        List<string> SubsetStringList = compact.Split("},{").ToList();
-        foreach (string stringSet in SubsetStringList) {
-            string items = stringSet.Replace("{", "").Replace("}", "");
-            List<string> subset = items.Length == 0 ? new List<string>() : items.Split(",").ToList();
-            parsedCertificate.Add(subset);
+    /// <summary>
+    /// The certificate's subsets. {} is the empty collection, which exactly covers an empty universe (#775), and
+    /// {{}} holds one empty subset. Throws when the text isn't a set of sets.
+    /// </summary>
+    private static List<List<string>> parseCertificate(EXACTCOVER problem, string certificate) {
+        try {
+            UtilCollection subsets = new(certificate);
+            subsets.assertUnordered();
+            // Read as multisets, which keep repeats: a subset or an element given twice covers twice, and a set would hide it.
+            return subsets.AsMultiset().ToList().Select(subset => {
+                subset.assertUnordered();
+                return subset.AsMultiset().ToList().Select(element => element.ToString()).ToList();
+            }).ToList();
+        } catch (Exception ex) {
+            throw new CertificateParseException(problem, certificate, ex.Message, ex);
         }
-
-        return parsedCertificate;
     }
-    //Example certificate "{{1,2,3},{2,3,4},{1,2}}
+    //Example certificate "{{1,2,3},{2,3,4},{1,2}}"
     public bool verify(EXACTCOVER problem, string certificate) {
-        List<List<string>> parsedCertificate = parseCertificate(certificate);
+        List<List<string>> parsedCertificate = parseCertificate(problem, certificate);
 
         foreach (var subset_i in parsedCertificate) {
             bool inS = false;

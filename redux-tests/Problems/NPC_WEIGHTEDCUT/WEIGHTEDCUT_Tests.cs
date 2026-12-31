@@ -81,6 +81,11 @@ public class WEIGHTEDCUT_Tests {
         Assert.Equal(expected, new WeightedCutVerifier().verify(new WEIGHTEDCUT(instance), "{}"));
     }
 
+    [Fact] // an empty list isn't the empty set of edges
+    public void WEIGHTEDCUT_verifier_rejects_an_empty_list() {
+        Assert.False(new WeightedCutVerifier().verify(new WEIGHTEDCUT("(({1,2,3},{({1,2},3)}),0)"), "()"));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("garbage")]

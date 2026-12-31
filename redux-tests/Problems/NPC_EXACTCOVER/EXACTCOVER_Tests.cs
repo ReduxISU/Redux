@@ -362,6 +362,33 @@ public class EXACTCOVER_Tests {
         Assert.Equal(valid, new ExactCoverVerifier().verify(new EXACTCOVER(instance), certificate));
     }
 
+    // Text that isn't a set of sets is refused as unreadable, not judged. "{{1},{" was once read as {{1},{}}.
+    [Theory]
+    [InlineData("{{1},{")]
+    [InlineData("{{1},{}")]
+    [InlineData("{{1},{}}}")]
+    [InlineData("{{1},}")]
+    [InlineData("{{1}}:{}")]
+    [InlineData("{1},{}")]        // no outer braces
+    [InlineData("")]
+    [InlineData("1")]
+    [InlineData("{1}")]           // elements, not subsets
+    [InlineData("({1},{})")]      // a list of subsets
+    [InlineData("{(1),{}}")]      // a list as a subset
+    public void ExactCoverVerifier_Refuses_A_Malformed_Certificate(string certificate) {
+        Assert.Throws<CertificateParseException>(() => new ExactCoverVerifier().verify(new EXACTCOVER("({1},{{1},{}})"), certificate));
+    }
+
+    // As sets, {{1},{1}} and {{1,1}} are both {{1}}; as a cover, each covers 1 twice.
+    [Theory]
+    [InlineData("{{1},{1}}", false)]
+    [InlineData("{{1,1}}", false)]
+    [InlineData("{{1}}", true)]
+    [InlineData("{ {1}, {} }", true)]
+    public void ExactCoverVerifier_Counts_Repeats(string certificate, bool valid) {
+        Assert.Equal(valid, new ExactCoverVerifier().verify(new EXACTCOVER("({1},{{1},{}})"), certificate));
+    }
+
     [Theory]
     [InlineData("({},{})")]
     [InlineData("({},{{}})")]
