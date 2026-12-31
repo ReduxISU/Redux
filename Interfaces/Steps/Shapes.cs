@@ -275,6 +275,40 @@ sealed class Placement : IEquatable<Placement> {
 }
 
 /// <summary>
+/// Change made from coins that can be used again and again (Change-Making), with the solver's table of the fewest coins for each
+/// amount as far as it has got.
+/// <list type="bullet">
+/// <item><see cref="Counts"/>: how many of each coin are in the change, by the coin's position among the distinct coin
+/// values. The answer is the last one.</item>
+/// <item><see cref="Best"/>: the fewest coins for each amount, from 0 up; null for an amount not worked out (yet), and
+/// <see cref="CannotBeMade"/>. Empty when the table is too long to draw.</item>
+/// <item><see cref="Current"/>: the amount the step is about, or null. <see cref="Reads"/>: the smaller amounts it read, one per
+/// coin that fits; <see cref="Pick"/>: the one it kept, or null.</item>
+/// <item><see cref="Path"/>: the amounts the trace-back has gone through, from the target down.</item>
+/// </list>
+/// </summary>
+sealed class Change : IEquatable<Change> {
+    /// <summary>An amount no coins add up to, in <see cref="Best"/>.</summary>
+    public const int CannotBeMade = -1;
+
+    [JsonPropertyName("counts")] public int[] Counts { get; }
+    [JsonPropertyName("best")] public int?[] Best { get; init; } = [];
+    [JsonPropertyName("current")] public int? Current { get; init; }
+    [JsonPropertyName("reads")] public int[] Reads { get; init; } = [];
+    [JsonPropertyName("pick")] public int? Pick { get; init; }
+    [JsonPropertyName("path")] public int[] Path { get; init; } = [];
+    public Change(IEnumerable<int> counts) {
+        Counts = counts.ToArray();
+    }
+    public bool Equals(Change? other) =>
+        other != null && Counts.SequenceEqual(other.Counts) && Best.SequenceEqual(other.Best) && Current == other.Current
+            && Reads.SequenceEqual(other.Reads) && Pick == other.Pick && Path.SequenceEqual(other.Path);
+    public override bool Equals(object? obj) => Equals(obj as Change);
+    public override int GetHashCode() =>
+        HashCode.Combine(ShapeUtil.HashOf(Counts.Select(c => c.ToString(System.Globalization.CultureInfo.InvariantCulture))), Current, Pick, Path.Length);
+}
+
+/// <summary>
 /// A table a dynamic-programming solver fills (Edit Distance's grid), as far as it has got. Cells are named by position,
 /// <c>r{i}c{j}</c> for row i and column j (0-based, see <c>TableFrames.CellId</c>), never by their contents, so no id
 /// needs escaping.
