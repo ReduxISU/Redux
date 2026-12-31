@@ -21,6 +21,14 @@ internal sealed record CircuitGate(CircuitGateKind Kind, string Output, IReadOnl
     /// <summary>The operator's instance text: <c>and</c>, <c>or</c> or <c>not</c>.</summary>
     public string OperatorText => Text(Kind);
 
+    /// <summary>The gate's output, given a value for every wire it reads.</summary>
+    public bool Evaluate(IReadOnlyDictionary<string, bool> values) => Kind switch {
+        CircuitGateKind.Not => !values[Inputs[0]],
+        CircuitGateKind.And => values[Inputs[0]] && values[Inputs[1]],
+        CircuitGateKind.Or => values[Inputs[0]] || values[Inputs[1]],
+        _ => throw new InvalidOperationException($"unknown gate kind '{Kind}'"),
+    };
+
     /// <summary>The gate as it appears inside an instance, e.g. <c>(g1,and,x1,x2)</c>.</summary>
     public string ToDefinitionString() => "(" + string.Join(",", new[] { Output, OperatorText }.Concat(Inputs)) + ")";
 
@@ -85,12 +93,7 @@ internal sealed class BooleanCircuit {
             values[wire] = inputs[wire];
         }
         foreach (CircuitGate gate in Gates) {
-            values[gate.Output] = gate.Kind switch {
-                CircuitGateKind.Not => !values[gate.Inputs[0]],
-                CircuitGateKind.And => values[gate.Inputs[0]] && values[gate.Inputs[1]],
-                CircuitGateKind.Or => values[gate.Inputs[0]] || values[gate.Inputs[1]],
-                _ => throw new InvalidOperationException($"unknown gate kind '{gate.Kind}'"),
-            };
+            values[gate.Output] = gate.Evaluate(values);
         }
         return values;
     }
