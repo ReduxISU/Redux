@@ -1,17 +1,17 @@
 name: preview
 
-# A push to `preview` puts this branch's backend on preview.thought.net: the checks run, then the image is published
+# A push to `production` puts this branch's backend on preview.thought.net: the checks run, then the image is published
 # as ghcr.io/reduxisu/redux:preview, which that server pulls every 10 minutes.
 #
-# `preview` is review/newVizSystem plus work that isn't there yet. Update it by merging into it, never by force-push.
+# `production` (named `preview` until 2026-12-30) is review/newVizSystem plus work that isn't there yet. Update it by merging into it, never by force-push.
 # Redux_Frontend's CI also tests against this image, so a broken one fails its checks too.
 #
-# This can't go through `rbs push`, which always moves `latest`, the tag production pulls. rbs skips its push here
+# This can't go through `rbs push`, which always moves `latest`, the tag the live site pulls. rbs skips its push here
 # because this branch isn't rbs.toml's `[push] on-branch`.
 
 on:
   push:
-    branches: [preview]
+    branches: [production]
 
 permissions:
   contents: read
