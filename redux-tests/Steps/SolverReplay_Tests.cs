@@ -157,6 +157,10 @@ public class SolverReplay_Tests {
             var parsed = (Change)hook.GetMethod("ParseAnswer")!.Invoke(Activator.CreateInstance(vis), [problem, answer])!;
             return new Change(parsed.Counts) { Best = change.Best, Path = change.Path };
         }
+        if (lastPartial is BestSelection) {
+            // Maximum-Value Knapsack answers name the items by 1-based position, with their total value ("({2,3},220)").
+            return new BestSelection(answer[2..answer.IndexOf('}')].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(i => int.Parse(i) - 1));
+        }
         if (lastPartial is BoardCells) {
             // Board answers are the puzzle's own certificate (a filled grid, a set of queens): the problem's Board visualization
             // reads them as a board.

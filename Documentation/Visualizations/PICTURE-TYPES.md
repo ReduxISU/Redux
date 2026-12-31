@@ -58,7 +58,7 @@ frame = { "event": "Try" | "Accept" | "Reject" | "Backtrack" | "Done", "caption"
 | [Automaton](#automaton) (`Automaton`) | DFA, NFA | `IAutomatonVisualization` |
 | [Layered Graph](#layered-graph) (`LayeredGraph`) | Topological Sort, Feedback Arc Set, Feedback Node Set, Strongly Connected Components, Single-Source and Single-Pair Shortest Path, Kernel | `ILayeredVisualization` |
 | [Flow Network](#flow-network) (`FlowNetwork`) | Minimum S-T Cut | `IFlowVisualization` |
-| [Packing](#packing) (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing, Change-Making; draft for Maximum-Value 0-1 Knapsack | `IPackingVisualization`, `IChangeVisualization` |
+| [Packing](#packing) (`Packing`) | Partition, Subset Sum, Knapsack, Bin Packing, Change-Making, Maximum-Value 0-1 Knapsack | `IPackingVisualization`, `IChangeVisualization`, `IMaxKnapsackVisualization` |
 | [Schedule](#schedule) (`Schedule`) | Job Sequencing, both Pump Scheduling problems | `IJobScheduleVisualization`, `IPumpScheduleVisualization` |
 | [Quantum Circuit](#quantum-circuit) (`QuantumCircuit`) | Deutsch, Deutsch-Jozsa, Bernstein-Vazirani, Simon's Problem, Unstructured Search, Prime Factorization | `IQuantumCircuitVisualization` |
 | [Board](#board) (`Board`) | Sudoku, N-Queens | `IBoardVisualization` |
@@ -626,9 +626,9 @@ Every number problem here is the same question in a different container: which i
 The mockup also shows Subset Product on a log scale. That problem lives only on a demo branch, not in Redux.
 </details>
 
-### Draft: Maximum-Value 0-1 Knapsack and Change-Making (#1059, #1014)
+### Maximum-Value 0-1 Knapsack and Change-Making (#1059, #1014)
 
-*Change-Making is built (`IChangeVisualization`, [ChangeFrames.cs](../../Interfaces/Packing/ChangeFrames.cs), step shape `Change`). Maximum-Value 0-1 Knapsack is a mockup only: it has no backend code yet and uses `DummyVisualization`.* Two new shapes on the Packing picture. The four shapes above are unchanged.
+*Backend: Change-Making is `IChangeVisualization` ([ChangeFrames.cs](../../Interfaces/Packing/ChangeFrames.cs), step shape `Change`). Maximum-Value 0-1 Knapsack is `IMaxKnapsackVisualization` ([MaxKnapsackFrames.cs](../../Interfaces/Packing/MaxKnapsackFrames.cs), step shape `BestSelection`).* Two more shapes on the Packing picture. The four shapes above are unchanged.
 
 <table><tr>
 <td><img src="images/packing--maximum-value-knapsack-solved.png" alt="Maximum-Value 0-1 Knapsack, solved" width="420"></td>
@@ -644,7 +644,7 @@ The mockup also shows Subset Product on a log scale. That problem lives only on 
 | Maximum-Value 0-1 Knapsack (`maxValueKnapsack`) | "Knapsack", with weight limit W and no value line: value is maximized, so the row shows the current total and the best total so far |
 | Change-Making (`changeMaking`) | "Amount" (`measure: "amount"`), which must equal X (`target`), and "Coins" (`measure: "count"`), at most K (`limit`): two lines on the same change. Items are the coin values, each drawn once |
 
-**Payload, added fields.** Maximum-Value Knapsack: items carry `index` (1-based, the certificate names items by it). Change-Making: `items` are the distinct coin values in input order, `containers` get `measure: "amount" | "count"`, and the payload adds `table: { amounts: X + 1 }`. The table is sent and drawn only when X is at most 100 (`ChangeFrames.LongestTable`); past that both `table` fields are missing, one step stands for the whole table, and coins of one value go in together.
+**Payload, added fields.** Maximum-Value Knapsack: items carry `index` (1-based, the certificate names items by it). Its weights and values can be 64-bit and are sent as plain numbers, which a browser rounds past 2^53: fine for the length of a bar, and the exact numbers are in the labels and captions. Change-Making: `items` are the distinct coin values in input order, `containers` get `measure: "amount" | "count"`, and the payload adds `table: { amounts: X + 1 }`. The table is sent and drawn only when X is at most 100 (`ChangeFrames.LongestTable`); past that both `table` fields are missing, one step stands for the whole table, and coins of one value go in together.
 
 **Frame, added fields.**
 
@@ -652,7 +652,7 @@ The mockup also shows Subset Product on a log scale. That problem lives only on 
 // Maximum-Value 0-1 Knapsack
 assign                     // the set being looked at now (0 = in, -1 = out)
 best?:      int[]          // the best set so far, same shape as assign
-bestValue?: int
+bestValue?: int            // best and bestValue are missing in the Done frame, whose set is the answer
 bound?:     int            // Branch and Bound: the most this branch could still reach (fractional bound, rounded down)
 
 // Change-Making

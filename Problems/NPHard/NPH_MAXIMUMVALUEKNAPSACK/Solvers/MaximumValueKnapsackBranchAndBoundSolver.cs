@@ -1,9 +1,11 @@
 using System.Numerics;
 using API.Interfaces;
+using API.Interfaces.Steps;
+using static API.Problems.NPHard.NPH_MAXIMUMVALUEKNAPSACK.MaximumValueKnapsackSteps;
 
 namespace API.Problems.NPHard.NPH_MAXIMUMVALUEKNAPSACK.Solvers;
 
-internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUMVALUEKNAPSACK> {
+internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUMVALUEKNAPSACK, BestSelection>, IIncrementalSolver {
     public string solverName { get; } = "Maximum-Value 0-1 Knapsack Exact Branch and Bound";
     public string solverDefinition { get; } = "Uses explicit-stack, include-first depth-first search in descending exact value/weight density, breaking density ties by original item index. Prunes with a fractional-knapsack upper bound calculated with BigInteger and rounded down for integer objectives. Maintains a feasible greedy incumbent and returns an optimum only on completion. There is no 20-item limit; worst-case search remains exponential. Positive-value zero-weight items are always included and zero-value or individually overweight items are omitted. Tied incumbents are retained deterministically.";
     public string source { get; } = "Fractional-knapsack relaxation and branch-and-bound search for 0-1 knapsack; Kellerer, Pferschy, and Pisinger, Knapsack Problems (2004).";
@@ -20,7 +22,11 @@ internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUM
     internal long SearchNodes { get; private set; }
     internal long PrunedBranches { get; private set; }
 
-    public string solve(MAXIMUMVALUEKNAPSACK problem) {
+    public string solve(MAXIMUMVALUEKNAPSACK problem) => Solve(problem, StepRecorder<BestSelection>.Off);
+
+    // Records the order, the first guess, then a step per branch: an Accept when it beats the best so far, a Reject when its bound
+    // stops it, else a Try.
+    public string Solve(MAXIMUMVALUEKNAPSACK problem, StepRecorder<BestSelection> rec) {
         SearchNodes = PrunedBranches = 0;
         if (timerHasExpired) return SolveRun.TimedOutAnswer;
         var selected = new List<int>();
@@ -39,6 +45,9 @@ internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUM
         MaximumValueKnapsackItem[] priority = candidates.ToArray();
         if (!SortByDensity(priority)) return SolveRun.TimedOutAnswer;
 
+        var steps = New(rec);
+        steps.Update(new(selected), $"{Sorted(problem, priority)}");
+
         var best = new List<int>(selected);
         long bestValue = freeValue;
         long remaining = problem.capacity;
@@ -49,6 +58,9 @@ internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUM
             bestValue = checked(bestValue + item.Value);
             best.Add(item.Index);
         }
+        steps.Accept(new(selected, best, bestValue), $"A quick first guess: go down that order and take every item that still fits: {Items(best)}, value {Words.Number(bestValue)}. That's the best so far.");
+        // Branches the bound stopped with items still undecided, for the last caption (PrunedBranches counts finished ones too).
+        long stoppedEarly = 0;
 
         // Each pending node stores a prefix length and at most one new selection.
         // DFS leaves that prefix in the mutable path, so no per-node path copies
@@ -61,12 +73,29 @@ internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUM
             selected.RemoveRange(node.PrefixCount, selected.Count - node.PrefixCount);
             if (node.AddIndex != 0) selected.Add(node.AddIndex);
             if (SearchNodes < long.MaxValue) SearchNodes++;
-            if (node.Value > bestValue) {
+            bool better = node.Value > bestValue;
+            if (better) {
                 bestValue = node.Value;
                 best = new List<int>(selected);
             }
             BigInteger bound = UpperBound(priority, node.Next, node.Remaining, node.Value);
             if (timerHasExpired) return SolveRun.TimedOutAnswer;
+            bool finished = node.Next == priority.Length, stops = bound <= bestValue && !finished;
+            if (stops && stoppedEarly < long.MaxValue) stoppedEarly++;
+            State state = new(selected, best, bestValue, (long)bound, node.AddIndex);
+            if (better) steps.Accept(state, $"{Branch()}");
+            else if (stops) steps.Reject(state, $"{Branch()}");
+            else steps.Try(state, $"{Branch()}");
+            string Branch() {
+                string at = $"value {Words.Number(node.Value)}, room left {Words.Number(node.Remaining)}.";
+                string text = node.Next == 0 ? $"Start the search with {(selected.Count == 0 ? "nothing" : Items(selected))} taken: {at}"
+                    : node.AddIndex != 0 ? $"Take {Item(problem.items[node.AddIndex - 1])}: {at}"
+                    : $"Leave out {Item(priority[node.Next - 1])}: {at}";
+                if (better) text += " That beats the best so far, so keep it.";
+                if (finished) return text + (better ? "" : $" No better than the best so far, {Words.Number(bestValue)}.") + " Every item is decided.";
+                return text + (stops ? $" At most {Words.Number(bound)} is reachable from here{(better ? "" : $", not more than the best so far, {Words.Number(bestValue)}")}, so stop this branch."
+                    : $" Up to {Words.Number(bound)} may be reachable from here, so keep going.");
+            }
             if (bound <= bestValue) {
                 if (PrunedBranches < long.MaxValue) PrunedBranches++;
                 continue;
@@ -80,7 +109,9 @@ internal sealed class MaximumValueKnapsackBranchAndBoundSolver : ISolver<MAXIMUM
         }
         if (timerHasExpired) return SolveRun.TimedOutAnswer;
         string certificate = problem.FormatCertificate(best);
-        return timerHasExpired ? SolveRun.TimedOutAnswer : certificate;
+        if (timerHasExpired) return SolveRun.TimedOutAnswer;
+        steps.Done(Answer(best), true, $"Search done: {Words.Number(SearchNodes)} {(SearchNodes == 1 ? "branch" : "branches")} looked at, {Words.Number(stoppedEarly)} stopped early. The best is {Items(best)}, value {Words.Number(bestValue)}.");
+        return certificate;
     }
 
     private BigInteger UpperBound(IReadOnlyList<MaximumValueKnapsackItem> priority, int start, long remaining, long value) {
