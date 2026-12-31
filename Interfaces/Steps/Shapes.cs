@@ -543,6 +543,22 @@ sealed class HuffmanForest : IEquatable<HuffmanForest> {
     public override int GetHashCode() => HashCode.Combine(Merges.Length, ShapeUtil.HashOf(Codes.Select(p => $"{p.Key}={p.Value}")));
 }
 
+/// <summary>
+/// The wires of a Boolean circuit whose value is known (CircuitSAT), by name: the inputs an assignment sets, then each gate's output
+/// as it is evaluated. A wire with no value yet is left out. The answer is the last one: every wire's value under the assignment
+/// that makes the output True, or no wires when there is none.
+/// </summary>
+sealed class CircuitValues : IEquatable<CircuitValues> {
+    [JsonPropertyName("values")] public IReadOnlyDictionary<string, bool> Values { get; }
+    public CircuitValues(IEnumerable<KeyValuePair<string, bool>> values) {
+        Values = values.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+    }
+    public bool Equals(CircuitValues? other) =>
+        other != null && Values.Count == other.Values.Count && Values.All(p => other.Values.TryGetValue(p.Key, out bool v) && v == p.Value);
+    public override bool Equals(object? obj) => Equals(obj as CircuitValues);
+    public override int GetHashCode() => ShapeUtil.HashOf(Values.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}={p.Value}"));
+}
+
 /// <summary>One classical call to an oracle: the input x (its bits, read as a number) and the output f(x).</summary>
 sealed record OracleQuery(
     [property: JsonPropertyName("input")] int Input,
@@ -625,6 +641,7 @@ static class Shapes {
         : shape == typeof(ChosenTriples) ? new ChosenTriples([])
         : shape == typeof(HullBuild) ? new HullBuild([], [], [], [], [])
         : shape == typeof(HuffmanForest) ? new HuffmanForest([], [])
+        : shape == typeof(CircuitValues) ? new CircuitValues([])
         : shape == typeof(QuantumProgress) ? new QuantumProgress()
         : null;
 }

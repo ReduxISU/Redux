@@ -1,12 +1,12 @@
-using API.DummyClasses;
 using API.Interfaces;
 using API.Interfaces.Logic;
 using API.Problems.NPComplete.NPC_CIRCUITSAT.Solvers;
 using API.Problems.NPComplete.NPC_CIRCUITSAT.Verifiers;
+using API.Problems.NPComplete.NPC_CIRCUITSAT.Visualizations;
 
 namespace API.Problems.NPComplete.NPC_CIRCUITSAT;
 
-class CIRCUITSAT : IProblem<CircuitSatBruteForceSolver, CircuitSatVerifier, DummyVisualization> {
+class CIRCUITSAT : IProblem<CircuitSatBruteForceSolver, CircuitSatVerifier, CircuitSatVisualization> {
 
     // --- Fields ---
     public string problemName { get; } = "CircuitSAT";
@@ -34,7 +34,7 @@ class CIRCUITSAT : IProblem<CircuitSatBruteForceSolver, CircuitSatVerifier, Dumm
     public string certificateFormat { get; } = "Comma-separated variable: Boolean pairs, optionally wrapped in parentheses. Booleans must be capitalized True/False (T/F also accepted); ':' or '=' may be used as the separator. Name input wires only (a gate's wire is computed, not assigned); unassigned inputs are read as False. Example: (x1:True,x2:True,x3:False)";
     public CircuitSatBruteForceSolver defaultSolver { get; } = new CircuitSatBruteForceSolver();
     public CircuitSatVerifier defaultVerifier { get; } = new CircuitSatVerifier();
-    public DummyVisualization defaultVisualization { get; } = new DummyVisualization();
+    public CircuitSatVisualization defaultVisualization { get; } = new CircuitSatVisualization();
     public ComplexityClass complexityClass { get; } = ComplexityClass.NPComplete;
     public ProblemType problemType { get; } = ProblemType.Logic;
     // Declared, not derived (#616): the instance carries no bound and the answer is yes/no —
