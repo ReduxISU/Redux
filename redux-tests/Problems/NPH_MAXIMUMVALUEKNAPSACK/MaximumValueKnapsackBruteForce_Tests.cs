@@ -79,7 +79,9 @@ public class MaximumValueKnapsackBruteForce_Tests {
             SolveRun run = solver.Run(input, steps, TimeSpan.Zero);
             Assert.True(run.TimedOut);
             Assert.Equal(SolveRun.TimedOutAnswer, run.Answer);
-            Assert.Empty(run.Steps);
+            // With steps, only the closing "Stopped" one.
+            Assert.Equal(steps ? 1 : 0, run.Steps.Count);
+            Assert.All(run.Steps, s => Assert.False(Assert.IsType<API.Interfaces.Steps.SolverStep<API.Interfaces.Steps.BestSelection>>(s).Ok));
         }
         solver.ResetTimer();
         Assert.True(((IVerifier)new MaximumValueKnapsackSolutionVerifier()).verify(input, solver.solve(input)));

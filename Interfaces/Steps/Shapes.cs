@@ -309,6 +309,34 @@ sealed class Change : IEquatable<Change> {
 }
 
 /// <summary>
+/// A search for the most valuable set of items that fits a knapsack (Maximum-Value 0-1 Knapsack): the set the step looks at and
+/// the best one found before or in it. Items are named by position (0-based, instance order).
+/// <list type="bullet">
+/// <item><see cref="Current"/>: the set being looked at, in ascending order. The answer is the last one.</item>
+/// <item><see cref="Best"/>: the best set found so far, or null when there is none yet and in the Done step, where
+/// <see cref="Current"/> is the answer. <see cref="BestValue"/> is its value.</item>
+/// <item><see cref="Bound"/>: the most any set the search can still reach from <see cref="Current"/> is worth (Branch and
+/// Bound), or null.</item>
+/// </list>
+/// </summary>
+sealed class BestSelection : IEquatable<BestSelection> {
+    [JsonPropertyName("current")] public int[] Current { get; }
+    [JsonPropertyName("best")] public int[]? Best { get; }
+    [JsonPropertyName("bestValue")] public long? BestValue { get; }
+    [JsonPropertyName("bound")] public long? Bound { get; init; }
+    public BestSelection(IEnumerable<int> current, IEnumerable<int>? best = null, long? bestValue = null) {
+        Current = current.Order().ToArray();
+        Best = best?.Order().ToArray();
+        BestValue = bestValue;
+    }
+    public bool Equals(BestSelection? other) =>
+        other != null && Current.SequenceEqual(other.Current) && BestValue == other.BestValue && Bound == other.Bound
+            && (Best == null ? other.Best == null : other.Best != null && Best.SequenceEqual(other.Best));
+    public override bool Equals(object? obj) => Equals(obj as BestSelection);
+    public override int GetHashCode() => HashCode.Combine(Current.Length, Best?.Length, BestValue, Bound);
+}
+
+/// <summary>
 /// A table a dynamic-programming solver fills (Edit Distance's grid), as far as it has got. Cells are named by position,
 /// <c>r{i}c{j}</c> for row i and column j (0-based, see <c>TableFrames.CellId</c>), never by their contents, so no id
 /// needs escaping.

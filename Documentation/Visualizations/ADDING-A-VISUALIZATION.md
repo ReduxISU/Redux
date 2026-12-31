@@ -88,10 +88,11 @@ Find your problem in the index of [PICTURE-TYPES.md](PICTURE-TYPES.md). If it's 
 
 | Problem | Type | What is missing |
 | --- | --- | --- |
-| Maximum-Value 0-1 Knapsack | Packing | There is no value goal V. Under `PackingRule.Knapsack` a missing `AtLeast` becomes 0, so the picture says "Value at least 0" and is always met. Its own rule is a [draft](PICTURE-TYPES.md#draft-maximum-value-0-1-knapsack-and-change-making-1059-1014). |
 | Minesweeper | Board | `BoardGame` has only Sudoku and Queens, and a board is square (`Size` by `Size`). A 1 by 4 minefield is drawn as 4 by 4, and a covered square looks like an empty one. |
 
-Check number sizes too. Packing sizes and values are `int`. If your problem allows larger numbers (`long`), a plain `(int)` cast silently draws wrong amounts; use `checked((int)x)`, which fails instead.
+A knapsack with no value goal has its own interface: `IMaxKnapsackVisualization` (Maximum-Value 0-1 Knapsack). Under `PackingRule.Knapsack` a missing `AtLeast` becomes 0, so the picture would say "Value at least 0" and always be met.
+
+Check number sizes too. Packing sizes and values are `int`. (`IMaxKnapsackVisualization` takes `long`.) If your problem allows larger numbers (`long`), a plain `(int)` cast silently draws wrong amounts; use `checked((int)x)`, which fails instead.
 
 If none fits, open an issue under the tracker (#655) with a sketch before writing code. New picture types are mocked up and approved first ([README.md](README.md) §1). To draw it by hand without a picture type in the meantime, see §8: a handwritten visualization is tagged "Unclassified" and still drawn wherever a frontend can draw it.
 
