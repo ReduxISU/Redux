@@ -7,6 +7,7 @@ using API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK.Verifiers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace API.Problems.NPComplete.NPC_ZIGZAGNUMBERLINK;
 
@@ -107,23 +108,45 @@ class ZIGZAGNUMBERLINK : IProblem<NumberlinkIntelligentSolver, NumberlinkVerifie
                     throw new ProblemParseException(problemName, inp, $"cell ({x},{y}) is negative");
 
                 grid[y][x] = v;
-                if (v != 0) {
-                    // bx is -1 until the second endpoint is found.
-                    if (!endpoints.TryGetValue(v, out var e)) endpoints[v] = (x, y, -1, -1);
-                    else if (e.bx < 0) endpoints[v] = (e.ax, e.ay, x, y);
-                    else throw new ProblemParseException(problemName, inp, $"number {v} must appear exactly twice but appears more often");
-                }
                 x++;
+            }
+        }
+        FindPairs();
+    }
+
+    /// <summary>
+    /// A grid that is already in memory, with the text that says the same. For the 3SAT reduction, whose grids have 100,000
+    /// cells and more: reading its own text back took most of its time. The caller makes sure that text and grid agree.
+    /// </summary>
+    internal ZIGZAGNUMBERLINK(string text, int[][] cells) {
+        instance = text;
+        grid = cells;
+        FindPairs();
+    }
+
+    // Fills in the spans, the endpoints and the pair numbers from the grid, and checks that every number appears twice.
+    private void FindPairs() {
+        spanY = grid.Length;
+        spanX = grid[0].Length;
+        endpoints = new(spanX * spanY / 2);
+        for (int y = 0; y < spanY; y++) {
+            int[] row = grid[y];
+            for (int x = 0; x < row.Length; x++) {
+                int v = row[x];
+                if (v == 0) continue;
+                // bx is -1 until the second endpoint is found.
+                ref var e = ref CollectionsMarshal.GetValueRefOrAddDefault(endpoints, v, out bool seen);
+                if (seen && e.bx >= 0)
+                    throw new ProblemParseException(problemName, instance, $"number {v} must appear exactly twice but appears more often");
+                e = seen ? (e.ax, e.ay, x, y) : (x, y, -1, -1);
             }
         }
 
         foreach (var (id, e) in endpoints) {
             if (e.bx < 0)
-                throw new ProblemParseException(problemName, inp, $"number {id} must appear exactly twice but appears once");
+                throw new ProblemParseException(problemName, instance, $"number {id} must appear exactly twice but appears once");
         }
 
-        spanX = width;
-        spanY = rows.Length;
         pairIds = endpoints.Keys.ToArray();
         Array.Sort(pairIds);
     }
