@@ -151,15 +151,7 @@ public class VisualizationType_Tests : IClassFixture<AppFactory> {
     // The API reports a problem's defaultVisualization in /ProblemProvider/info, and
     // visualizeReduction draws a reduction's target with it. A problem that defaults to
     // DummyVisualization shows "Unimplemented" there even when a working visualization
-    // for it exists (#922: SAT and Set Cover).
-
-    private static readonly string[] DefaultsToPlaceholderAllowlist =
-    {
-        // Both Deutsch visualizations ask the external quantum server for the circuit, so
-        // making one the default would put that network call on /info's default path.
-        // Choosing Deutsch's default is a separate decision from #922.
-        "DEUTSCH",
-    };
+    // for it exists (#922: SAT and Set Cover, #956: Deutsch).
 
     [Fact]
     public void ProblemsWithARealVisualization_DoNotDefaultToUnimplemented() {
@@ -169,11 +161,9 @@ public class VisualizationType_Tests : IClassFixture<AppFactory> {
                 && type != nameof(VisualizationType.Unimplemented))
             .Select(e => e.problemName)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var allowlist = new HashSet<string>(DefaultsToPlaceholderAllowlist, StringComparer.OrdinalIgnoreCase);
 
         var offenders = MetadataReflection.TopLevelClassNames
             .Where(problemsWithARealVisualization.Contains)
-            .Where(name => !allowlist.Contains(name))
             .Where(name => MetadataReflection.Instances.TryGetValue(name, out var problem)
                 && problem.defaultVisualization.visualizationType == VisualizationType.Unimplemented)
             .OrderBy(name => name, StringComparer.Ordinal)
@@ -187,6 +177,7 @@ public class VisualizationType_Tests : IClassFixture<AppFactory> {
     [Theory]
     [InlineData("SAT", "BooleanSatisfiability")]
     [InlineData("SETCOVER", "SetD3")]
+    [InlineData("DEUTSCH", "QuantumCircuitQjs")]
     public async Task Info_ReportsARealDefaultVisualization(string problem, string expectedType) {
         var response = await _client.GetAsync(
             $"/ProblemProvider/info?interface={problem}", TestContext.Current.CancellationToken);

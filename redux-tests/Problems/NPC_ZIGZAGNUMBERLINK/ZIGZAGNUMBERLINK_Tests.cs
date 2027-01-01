@@ -217,4 +217,18 @@ public class ZIGZAGNUMBERLINK_Tests {
         Assert.Equal("No solution", new NumberlinkIntelligentSolver().solve(p));
         Assert.Equal("No solution", new NumberlinkMRVBacktracking().solve(p));
     }
+
+    // The 3SAT reduction hands its target the grid it built instead of having it read the text back, so the two must agree.
+    [Theory]
+    [InlineData("(x1 | !x2 | x3) & (!x1 | x3 | x1) & (x2 | !x3 | x1)")]
+    [InlineData("(a | b | c)")]
+    [InlineData("(a | !b)")]
+    public void ReductionTarget_IsTheSameAsItsTextParsed(string formula) {
+        ZIGZAGNUMBERLINK target = new API.Problems.NPComplete.NPC_SAT3.ReduceTo.NPC_ZIGZAGNUMBERLINK.AdcockSat3Numberlink(formula).reductionTo;
+        var parsed = new ZIGZAGNUMBERLINK(target.instance);
+        Assert.Equal((parsed.spanX, parsed.spanY), (target.spanX, target.spanY));
+        Assert.Equal(parsed.grid, target.grid);
+        Assert.Equal(parsed.pairIds, target.pairIds);
+        Assert.Equal(parsed.endpoints, target.endpoints);
+    }
 }

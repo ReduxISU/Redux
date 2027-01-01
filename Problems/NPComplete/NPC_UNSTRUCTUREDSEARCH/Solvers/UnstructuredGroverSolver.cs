@@ -1,6 +1,7 @@
 ﻿using API.Interfaces;
 using API.Tools;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace API.Problems.NPComplete.NPC_UNSTRUCTUREDSEARCH.Solvers;
 
@@ -54,10 +55,26 @@ class UnstructuredGroverSolver : ISolver<UNSTRUCTUREDSEARCH> {
         return SolveAsSat(problem, satproblem, nbits);
     }
 
-    public static string ReverseString(string s) {
-        var a = s.ToArray();
-        Array.Reverse(a);
-        return new string(a);
+    /// <summary>
+    /// The variables of <paramref name="formula"/> in the quantum service's order: every distinct name, sorted by code point
+    /// (ReduxISU/quantumsolver, sat_quantum.py: <c>sorted(list(set(re.findall(r"[A-Za-z0-9_]+", expr))))</c>).
+    /// </summary>
+    public static List<string> ServiceVariableOrder(string formula) =>
+        Regex.Matches(formula, "[A-Za-z0-9_]+").Select(m => m.Value).Distinct().OrderBy(v => v, StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// The item the service's <paramref name="bits"/> name: character i is variable i of the service's order
+    /// (<see cref="ServiceVariableOrder"/>), and variable xb is bit b of the item. From 11
+    /// variables up that order is not x0, x1, ...: x10 comes before x2 (#883). With no variable named (nothing is marked, so
+    /// the formula is empty), character i is bit i.
+    /// </summary>
+    public static int Item(string formula, string bits) {
+        List<string> order = ServiceVariableOrder(formula);
+        int item = 0;
+        for (int i = 0; i < bits.Length; i++)
+            if (bits[i] == '1')
+                item |= 1 << (i < order.Count ? int.Parse(order[i][1..]) : i);
+        return item;
     }
 
     public class JSON_Sat_Problem {
@@ -90,7 +107,7 @@ class UnstructuredGroverSolver : ISolver<UNSTRUCTUREDSEARCH> {
                 string bits = answerElement.GetString() ?? "";
                 if (bits.Length == 0 || bits.Length != nbits || bits.Any(c => c != '0' && c != '1'))
                     throw new InvalidDataException($"its 'answer_bitstring' is not {nbits} binary digits: {response}");
-                return Convert.ToInt32(ReverseString(bits), 2).ToString();
+                return Item(problemInstance, bits).ToString();
             }
 
             throw QuantumServerAPI.MissingAnswer("answer_bitstring", response);
