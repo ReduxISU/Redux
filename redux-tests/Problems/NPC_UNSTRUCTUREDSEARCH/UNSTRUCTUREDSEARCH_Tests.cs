@@ -54,6 +54,30 @@ public class UNSTRUCTUREDSEARCH_tests {
         Assert.Equal($"{certificate}", solvedString);
     }
 
+    // #811: "no solution" is the problem's own answer when nothing is marked; an index outside the table is just wrong.
+    [Theory]
+    [InlineData("(0,0,0,0)", "no solution", true)]
+    [InlineData("(0,1,0,0)", "no solution", false)]
+    [InlineData("(0,1,0,0)", "7", false)]
+    [InlineData("(0,1,0,0)", "4", false)]
+    [InlineData("(0,1,0,0)", "-1", false)]
+    public void UNSTRUCTUREDSEARCH_verifier_NoSolutionAndOutOfRange(string instance, string certificate, bool expected) {
+        Assert.Equal(expected, new UnstructuredSearchVerifier().verify(new UNSTRUCTUREDSEARCH(instance), certificate));
+    }
+
+    [Theory]
+    [InlineData("(0,0,0,0)")]
+    [InlineData("(0,0,1,0)")]
+    public void UNSTRUCTUREDSEARCH_solver_AnswerIsVerified(string instance) {
+        var problem = new UNSTRUCTUREDSEARCH(instance);
+        Assert.True(new UnstructuredSearchVerifier().verify(problem, new UnstructuredSearchSolver().solve(problem)));
+    }
+
+    [Fact]
+    public void UNSTRUCTUREDSEARCH_verifier_NotAnIndex_IsACertificateError() {
+        Assert.Throws<API.Interfaces.CertificateParseException>(() => ((API.Interfaces.IVerifier)new UnstructuredSearchVerifier()).verify("(0,1,0,0)", "one"));
+    }
+
     // -------------------------------------------------------------------------
     // Format declarations
     // -------------------------------------------------------------------------
@@ -87,12 +111,13 @@ public class UNSTRUCTUREDSEARCH_tests {
     // UnstructuredGroverSolver
     //
     // solve() delegates to an external quantum-simulation HTTP service (QuantumServerAPI,
-    // reading QuantumSolverSettingsGlobal). These statics are only populated by the real
-    // app's Program.cs startup, so tests install a fake IHttpClientFactory directly
-    // (QuantumSolverSettingsGlobal's setters are `internal`, exposed to this test project
-    // via [assembly: InternalsVisibleTo("redux-tests")]) to exercise the solver's SAT-
-    // expression building and response handling deterministically, without any real
-    // network call.
+    // reading QuantumSolverSettingsGlobal). Those statics are populated by the real app's
+    // Program.cs startup, which every endpoint test class runs in parallel with this one,
+    // so tests install a fake IHttpClientFactory for their own async flow only
+    // (QuantumSolverSettingsGlobal.UseForThisFlow is `internal`, exposed to this test
+    // project via [assembly: InternalsVisibleTo("redux-tests")]) to exercise the solver's
+    // SAT-expression building and response handling deterministically, without any real
+    // network call and without leaking the fake into other tests (#809).
     // -------------------------------------------------------------------------
 
     [Theory]
@@ -119,10 +144,10 @@ public class UNSTRUCTUREDSEARCH_tests {
     public void UnstructuredGroverSolver_Solve_Returns_Decoded_Index_From_Mocked_Server() {
         // funcValues = (0,1,0,0): only index 1 is non-zero, encoding to the 2-bit SAT
         // expression "(x0 & !x1)". The mocked quantum server answers with bitstring "10",
-        // which ReverseString flips to "01" -> Convert.ToInt32(_, 2) = 1.
+        // whose first character is x0 in the service's order -> item 1.
         var problem = new UNSTRUCTUREDSEARCH("(0, 1, 0, 0)");
         var handler = new FakeQuantumHandler("{\"qasm\":\"mock-circuit-xyz\",\"answer_bitstring\":\"10\"}");
-        InstallFakeQuantumServer(handler);
+        using var fake = InstallFakeQuantumServer(handler);
         var solver = new UnstructuredGroverSolver();
 
         string result = solver.solve(problem);
@@ -133,18 +158,56 @@ public class UNSTRUCTUREDSEARCH_tests {
         Assert.Contains("\"boolexpr\":\"(x0 \\u0026 !x1)\"", handler.LastRequestBody);
     }
 
+    // #883: the quantum service orders a formula's variables by sorting their names by code point, so from 11 variables
+    // up x10 comes before x2, and the bits it measures pair with the names in that order, not x0, x1, ...
+    [Fact]
+    public void UnstructuredGroverSolver_ServiceVariableOrder_SortsNamesByCodePoint() {
+        string formula = "(" + string.Join(" & ", Enumerable.Range(0, 12).Select(b => $"x{b}")) + ")";
+        Assert.Equal(new[] { "x0", "x1", "x10", "x11", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9" },
+            UnstructuredGroverSolver.ServiceVariableOrder(formula));
+    }
+
+    [Theory]
+    // 12 variables: character 2 is x10 and character 3 is x11, not x2 and x3.
+    [InlineData(12, "001000000000", 1024)]
+    [InlineData(12, "000100000000", 2048)]
+    [InlineData(12, "000010000000", 4)]
+    [InlineData(12, "111111111111", 4095)]
+    // 11 variables: item 1027 is x0, x1 and x10, the service's first three characters.
+    [InlineData(11, "11100000000", 1027)]
+    // Below 11 the service's order is x0, x1, ...: character i is bit i, as before.
+    [InlineData(4, "1010", 5)]
+    [InlineData(2, "10", 1)]
+    public void UnstructuredGroverSolver_Item_ReadsEachBitAsTheVariableTheServiceNamed(int variables, string bits, int item) {
+        string formula = "(" + string.Join(" & ", Enumerable.Range(0, variables).Select(b => $"x{b}")) + ")";
+        Assert.Equal(item, UnstructuredGroverSolver.Item(formula, bits));
+    }
+
+    [Fact]
+    public void UnstructuredGroverSolver_Solve_ElevenVariables_AnswersTheMarkedItem() {
+        // 2^11 items with only 1027 (x0, x1 and x10) marked. The fake answers in the service's order, x10 third, so
+        // reading the bits as x0, x1, x2, ... gave item 7.
+        var values = new int[2048];
+        values[1027] = 1;
+        var problem = new UNSTRUCTUREDSEARCH("(" + string.Join(",", values) + ")");
+        using var fake = InstallFakeQuantumServer(new FakeQuantumHandler("{\"answer_bitstring\":\"11100000000\"}"));
+
+        Assert.Equal("1027", new UnstructuredGroverSolver().solve(problem));
+        Assert.True(problem.defaultVerifier.verify(problem, "1027"));
+    }
+
     [Fact]
     public void UnstructuredGroverSolver_Solve_Missing_Qasm_Field_Leaves_Circuit_Empty() {
         // When the response has no "qasm" field, problem.circuit is never assigned and
         // keeps its default value ("").
         var problem = new UNSTRUCTUREDSEARCH("(0, 0, 1, 0)");
         var handler = new FakeQuantumHandler("{\"answer_bitstring\":\"01\"}");
-        InstallFakeQuantumServer(handler);
+        using var fake = InstallFakeQuantumServer(handler);
         var solver = new UnstructuredGroverSolver();
 
         string result = solver.solve(problem);
 
-        // "01" reversed is "10" -> 2.
+        // "01": x1 is set -> 2.
         Assert.Equal("2", result);
         Assert.Equal("", problem.circuit);
     }
@@ -155,7 +218,7 @@ public class UNSTRUCTUREDSEARCH_tests {
         // String.Join(" | ", exprs) produces an empty boolexpr string.
         var problem = new UNSTRUCTUREDSEARCH("(0, 0, 0, 0)");
         var handler = new FakeQuantumHandler("{\"qasm\":\"c\",\"answer_bitstring\":\"00\"}");
-        InstallFakeQuantumServer(handler);
+        using var fake = InstallFakeQuantumServer(handler);
         var solver = new UnstructuredGroverSolver();
 
         solver.solve(problem);
@@ -172,21 +235,43 @@ public class UNSTRUCTUREDSEARCH_tests {
         // the endpoints answer with 503 solver_unavailable.
         var problem = new UNSTRUCTUREDSEARCH("(0, 1, 0, 0)");
         var handler = new FakeQuantumHandler("{\"qasm\":\"c\"}");
-        InstallFakeQuantumServer(handler);
+        using var fake = InstallFakeQuantumServer(handler);
         var solver = new UnstructuredGroverSolver();
 
         var ex = Assert.Throws<API.Interfaces.SolverUnavailableException>(() => solver.solve(problem));
         Assert.Contains("answer_bitstring", ex.Message);
     }
 
+    [Fact]
+    public void UnstructuredGroverSolver_FakeServer_IsThisTestsOnly() {
+        // Regression test for #809. Test classes run in parallel, and the quantum settings were one process-wide pair that
+        // both this class's fake and every app an endpoint test starts (Program.cs) wrote: an app starting between installing
+        // the fake and solving took the fake away, and an endpoint test running meanwhile was answered by the fake. Code
+        // running outside this test (here, a thread that does not inherit its context) must not see the fake.
+        var handler = new FakeQuantumHandler("{\"answer_bitstring\":\"11\"}");
+        using var fake = InstallFakeQuantumServer(handler);
+        var mine = (QuantumSolverSettingsGlobal.QuantumSolver, QuantumSolverSettingsGlobal.HttpClientFactory);
+
+        (QuantumSolverSettings, IHttpClientFactory) elsewhere = default;
+        using (ExecutionContext.SuppressFlow()) {
+            var other = new Thread(() => elsewhere = (QuantumSolverSettingsGlobal.QuantumSolver, QuantumSolverSettingsGlobal.HttpClientFactory));
+            other.Start();
+            other.Join();
+        }
+
+        Assert.NotSame(mine.Item1, elsewhere.Item1);
+        Assert.NotSame(mine.Item2, elsewhere.Item2);
+        Assert.Equal("3", new UnstructuredGroverSolver().solve(new UNSTRUCTUREDSEARCH("(0, 0, 0, 1)")));
+        Assert.NotNull(handler.LastRequestBody);
+    }
+
     // -------------------------------------------------------------------------
     // Fakes for the quantum HTTP dependency
     // -------------------------------------------------------------------------
 
-    private static void InstallFakeQuantumServer(HttpMessageHandler handler) {
-        QuantumSolverSettingsGlobal.QuantumSolver = new QuantumSolverSettings { BaseURL = "http://fake-quantum-server" };
-        QuantumSolverSettingsGlobal.HttpClientFactory = new FakeHttpClientFactory(handler);
-    }
+    // The fake serves this test only, until disposed (see #809).
+    private static IDisposable InstallFakeQuantumServer(HttpMessageHandler handler) =>
+        QuantumSolverSettingsGlobal.UseForThisFlow(new QuantumSolverSettings { BaseURL = "http://fake-quantum-server" }, new FakeHttpClientFactory(handler));
 
     private sealed class FakeQuantumHandler : HttpMessageHandler {
         private readonly string _responseJson;

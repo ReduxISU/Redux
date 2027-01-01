@@ -28,6 +28,8 @@ class HittingSetVerifier : IVerifier<HITTINGSET> {
     }
 
     public bool verify(HITTINGSET problem, string certificate) {
+        // An empty answer names no set at all, so it is not a hitting set (#776).
+        if (string.IsNullOrWhiteSpace(certificate)) return false;
         UtilCollection choosenSet = new UtilCollection(certificate);
         // W must be a subset of U.
         foreach (UtilCollection element in choosenSet) {
