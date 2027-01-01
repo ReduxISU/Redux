@@ -126,32 +126,11 @@ public class ContributorProfileController : ControllerBase {
         }
     }
 
-    /// <summary>Returns all the problem folder names — mostly used for internal tooling, not the About Us page</summary>
-    /// <response code="200">Array of folder names under the Problems directory</response>
-    [ProducesResponseType(typeof(string[]), 200)]
+    /// <summary>Every contributor's name and GitHub username, the same list as /directory</summary>
+    /// <response code="200">Array of { name, githubUsername } — githubUsername is an empty string if the contributor hasn't added theirs yet</response>
+    [ProducesResponseType(typeof(ContributorDirectoryEntry[]), 200)]
     [HttpGet("all")]
-    public IActionResult GetAllContributors() {
-        try {
-            string projectSourcePath = ProjectSourcePath.Value;
-            string problemsPath = Path.Combine(projectSourcePath, "Problems");
-
-            if (!Directory.Exists(problemsPath)) {
-                return NotFound(new { message = "Problems directory not found" });
-            }
-
-            // Just grab the top-level folder names under Problems/
-            var problemFolders = Directory.GetDirectories(problemsPath)
-                .Select(Path.GetFileName)
-                .ToArray();
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            string jsonString = JsonSerializer.Serialize(problemFolders, options);
-
-            return Ok(jsonString);
-        } catch (Exception ex) {
-            return BadRequest(new { error = ex.Message });
-        }
-    }
+    public IActionResult GetAllContributors() => GetContributorDirectory();
 
     // Each lookup reads the index built once (#456) rather than constructing every registered item again.
     private static IEnumerable<string> GetAllProblems(string contributorName) =>
