@@ -1,5 +1,4 @@
 using API.Interfaces;
-using API.DummyClasses;
 using API.Problems.NPComplete.NPC_DEUTSCH.Solvers;
 using API.Problems.NPComplete.NPC_DEUTSCH.Verifiers;
 using SPADE;
@@ -8,7 +7,7 @@ namespace API.Problems.NPComplete.NPC_DEUTSCH;
 
 using System.Text.Json.Serialization;
 
-class DEUTSCH : IProblem<DeutschClassicalSolver, DeutschClassicalVerifier, DummyVisualization> {
+class DEUTSCH : IProblem<DeutschClassicalSolver, DeutschClassicalVerifier, DeutschDefaultVisualization> {
 
     // --- Fields ---
     public string problemName { get; } = "Deutsch"; // Name as it appears in the dropdown selection panel
@@ -30,7 +29,7 @@ class DEUTSCH : IProblem<DeutschClassicalSolver, DeutschClassicalVerifier, Dummy
     public string wikiName { get; } = ""; // Wiki name or link? - not used yet
     public DeutschClassicalSolver defaultSolver { get; } = new DeutschClassicalSolver();
     public DeutschClassicalVerifier defaultVerifier { get; } = new DeutschClassicalVerifier();
-    public DummyVisualization defaultVisualization { get; } = new DummyVisualization();
+    public DeutschDefaultVisualization defaultVisualization { get; } = new DeutschDefaultVisualization();
     public string[] contributors { get; } = { "Eric Hill", "Paul Gilbreath", "Max Grünwoldt", "Alex Svancara", "Jason L. Wright", "Michael Trosper" };
     // Declared, not derived. Deutsch's algorithm solves this promise problem with a
     // single oracle query and zero error probability — exact, not merely bounded-error

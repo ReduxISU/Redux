@@ -47,8 +47,8 @@ Run these from the repo root (always name `Redux.slnx`; a bare `dotnet build` fa
 ```bash
 dotnet format Redux.slnx
 dotnet build Redux.slnx -c Release
-dotnet test Redux.slnx -c Release --filter "Category!=Performance"
-dotnet test Redux.slnx -c Release --filter "Category=Performance"
+dotnet test --solution Redux.slnx -c Release --filter "Category!=Performance"
+dotnet test --project redux-tests/redux-tests.csproj -c Release --filter "Category=Performance"
 ```
 
 - The Release build checks formatting and treats compiler warnings as errors, so run `dotnet format Redux.slnx` first.

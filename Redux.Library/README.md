@@ -20,7 +20,7 @@ Run these commands from the ****Redux repository root****:
 
 dotnet build Redux.Library/Redux.Library.csproj -c Release
 
-dotnet test Redux.Library.Tests/Redux.Library.Tests.csproj -c Release
+dotnet test --project Redux.Library.Tests/Redux.Library.Tests.csproj -c Release
 
 dotnet pack Redux.Library/Redux.Library.csproj -c Release -p:PackageVersion=0.1.0 -o ./nupkgs
 
@@ -347,7 +347,7 @@ From the Redux repository root:
 
 ```bash
 
-dotnet test Redux.Library.Tests/Redux.Library.Tests.csproj -c Release
+dotnet test --project Redux.Library.Tests/Redux.Library.Tests.csproj -c Release
 
 ```
 

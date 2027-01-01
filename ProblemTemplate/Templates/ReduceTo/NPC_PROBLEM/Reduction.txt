@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 using API.Interfaces;
 using API.Interfaces.JSON_Objects;
-using API.Problems.NPComplete.NPC_{REDUCE_TO};
+using {REDUCE_TO_NAMESPACE};
 
-namespace API.Problems.NPComplete.NPC_{REDUCE_FROM}.ReduceTo.NPC_{REDUCE_TO};
+namespace {REDUCE_FROM_NAMESPACE}.ReduceTo.{REDUCE_TO_FOLDER};
 
 class {REDUCTION_PASCAL_CASE} : IReduction<{REDUCE_FROM}, {REDUCE_TO}> {
 
