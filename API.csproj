@@ -15,7 +15,7 @@
 
 
   <ItemGroup>
-    <PackageReference Include="NCalc" Version="7.6.0" />
+    <PackageReference Include="NCalc" Version="7.7.0" />
     <PackageReference Include="Npgsql" Version="10.0.4" />
     <PackageReference Include="SPADE" Version="0.2.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
