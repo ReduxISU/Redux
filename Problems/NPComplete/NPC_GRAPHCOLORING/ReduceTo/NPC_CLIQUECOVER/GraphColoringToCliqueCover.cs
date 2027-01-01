@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using API.Interfaces;
+using API.Problems.NPComplete.NPC_GRAPHCOLORING.ReduceTo;
 using API.Interfaces.JSON_Objects;
 using API.Problems.NPComplete.NPC_CLIQUECOVER;
 using SPADE;
@@ -63,6 +64,8 @@ class GraphColoringToCliqueCover : IReduction<GRAPHCOLORING, CLIQUECOVER> {
     public GraphColoringToCliqueCover(string instance) : this(new GRAPHCOLORING(instance)) { }
     public GraphColoringToCliqueCover() : this(new GRAPHCOLORING()) { }
     public CLIQUECOVER reduce() {
+        // Built afresh on every call, so calling reduce() again does not add a second copy of each gadget.
+        gadgets.Clear();
         CLIQUECOVER reducedCLIQUECOVER = new CLIQUECOVER();
 
         string instance = "(({";
@@ -70,13 +73,15 @@ class GraphColoringToCliqueCover : IReduction<GRAPHCOLORING, CLIQUECOVER> {
             instance += node + ',';
         }
 
-        instance = instance.TrimEnd(',') + "},{{";
+        // The complement: every pair of distinct nodes that G does not join, in either order (#822).
+        var pairs = new List<string>();
+        instance = instance.TrimEnd(',') + "},{";
         foreach (var node in reductionFrom.nodes) {
             foreach (var node2 in reductionFrom.nodes) {
                 KeyValuePair<string, string> pairCheck1 = new KeyValuePair<string, string>(node, node2);
                 KeyValuePair<string, string> pairCheck2 = new KeyValuePair<string, string>(node2, node);
-                if (!(reductionFrom.edges.Contains(pairCheck1) || reductionFrom.edges.Contains(pairCheck1)) && node != node2) {
-                    instance += node + ',' + node2 + "},{";
+                if (!(reductionFrom.edges.Contains(pairCheck1) || reductionFrom.edges.Contains(pairCheck2)) && node != node2) {
+                    pairs.Add("{" + node + ',' + node2 + "}");
                 }
             }
         }
@@ -86,18 +91,21 @@ class GraphColoringToCliqueCover : IReduction<GRAPHCOLORING, CLIQUECOVER> {
         }
         // --- Generate G string for new CLIQUE ---
 
-        instance = instance.TrimEnd('{').TrimEnd(',') + "})," + reductionFrom.K.ToString() + ')';
+        instance += string.Join(",", pairs) + "})," + reductionFrom.K.ToString() + ')';
 
-        reducedCLIQUECOVER.K = reductionFrom.K;
-        reducedCLIQUECOVER.nodes = reductionFrom.nodes;
-        reducedCLIQUECOVER.instance = instance;
+        // Parsed from its own text, so its graph is this one and not the default instance's (#823).
+        reducedCLIQUECOVER = new CLIQUECOVER(instance);
 
         reductionTo = reducedCLIQUECOVER;
         return reducedCLIQUECOVER;
     }
 
+    // A K-coloring is a cover of the complement by K cliques: a color class has no edge in G, so every two of its nodes are
+    // joined in the complement. Each color class is one clique (#823).
     public string mapSolutions(string problemFromSolution) {
-        return "";
+        Dictionary<string, int> color = ColoringAnswer.Read(this, reductionFrom, problemFromSolution);
+        var cliques = color.GroupBy(p => p.Value).OrderBy(g => g.Key).Select(g => "{" + string.Join(",", g.Select(p => p.Key)) + "}");
+        return "{" + string.Join(",", cliques) + "}";
     }
 }
 // return an instance of what you are reducing to

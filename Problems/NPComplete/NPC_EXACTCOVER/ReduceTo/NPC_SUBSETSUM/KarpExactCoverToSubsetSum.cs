@@ -119,8 +119,32 @@ class KarpExactCoverToSubsetSum : IReduction<EXACTCOVER, SUBSETSUM> {
         return reducedSUBSETSUM;
     }
 
+    /// <summary>
+    /// Maps an Exact Cover answer to a Subset Sum answer (#828): each chosen set becomes its number. The sets of an exact
+    /// cover hold every element once, so their numbers have a 1 in every digit and add up to T. A set S does not have is a 400.
+    /// </summary>
     public string mapSolutions(string reductionFromSolution) {
-        return "";
+        var used = new bool[reductionFrom.S.Count];
+        var numbers = new List<string>();
+        foreach (var listed in ReadSets(reductionFromSolution)) {
+            int j = Enumerable.Range(0, reductionFrom.S.Count).FirstOrDefault(k => !used[k] && reductionFrom.S[k].ToHashSet(StringComparer.Ordinal).SetEquals(listed), -1);
+            if (j < 0)
+                throw new ReductionInputException(this, reductionFromSolution, reductionFrom.certificateFormat, $"'{{{string.Join(",", listed)}}}' is not a set of S");
+            used[j] = true;
+            numbers.Add(reductionTo.S[j]);
+        }
+        return "{" + string.Join(",", numbers) + "}";
+    }
+
+    // An Exact Cover answer, {{2,3},{4,1}}: the chosen sets by their elements.
+    private List<HashSet<string>> ReadSets(string certificate) {
+        string text = certificate.Trim();
+        try {
+            if (text.Length < 2 || text[0] != '{' || text[^1] != '}') throw new FormatException();
+            return new SPADE.UtilCollection(text).ToList().Select(s => s.ToList().Select(e => e.ToString()).ToHashSet(StringComparer.Ordinal)).ToList();
+        } catch (Exception ex) when (ParseGuard.IsCertificateParseFailure(ex)) {
+            throw new ReductionInputException(this, certificate, reductionFrom.certificateFormat, $"'{certificate}' is not a set of sets like {{{{2,3}},{{4,1}}}}", ex);
+        }
     }
 
 }

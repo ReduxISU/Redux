@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using API.Interfaces;
+using API.Interfaces.Graphs.GraphParser;
 using API.Problems.NPComplete.NPC_SETCOVER;
 
 namespace API.Problems.NPComplete.NPC_VERTEXCOVER.ReduceTo.NPC_SETCOVER;
@@ -66,6 +67,14 @@ class KarpVertexCoverToSetCover : IReduction<VERTEXCOVER, SETCOVER> {
     }
     public KarpVertexCoverToSetCover(string instance) : this(new VERTEXCOVER(instance)) { }
     public KarpVertexCoverToSetCover() : this(new VERTEXCOVER()) { }
+
+    // An edge {u,v} is the element "u_v". A name that holds "_" (or the escape character) is written with a \ before
+    // every \ and "_", so two different edges never share an element; other names are written as they are (#824).
+    private static string EdgeElement(string u, string v) => ElementName(u) + "_" + ElementName(v);
+
+    private static string ElementName(string name) =>
+        name.IndexOfAny(['\\', '_']) < 0 ? name : name.Replace(@"\", @"\\").Replace("_", @"\_");
+
     /***************************************************
      * reduce() called after GareyAndJohnsonReduction reduction, and returns a THREE_DM object, that
      * is a reduction from the VERTEXCOVER object passed into GareyAndJohnsonReduction.
@@ -81,8 +90,9 @@ class KarpVertexCoverToSetCover : IReduction<VERTEXCOVER, SETCOVER> {
             subsets.Add(new List<string>());
             foreach (var j in reductionFrom.edges) {
                 if (j.Key == reductionFrom.nodes[i] || j.Value == reductionFrom.nodes[i]) {
-                    subsets[i].Add(j.Key + "_" + j.Value);
-                    if (!universal.Contains(j.Key + "_" + j.Value)) universal.Add(j.Key + "_" + j.Value);
+                    string element = EdgeElement(j.Key, j.Value);
+                    subsets[i].Add(element);
+                    if (!universal.Contains(element)) universal.Add(element);
                 }
             }
         }
@@ -102,16 +112,32 @@ class KarpVertexCoverToSetCover : IReduction<VERTEXCOVER, SETCOVER> {
             if (i.Count == 0) instance = instance.TrimEnd('{').TrimEnd(',').TrimEnd('}');
         }
         instance = instance.TrimEnd('{').TrimEnd(',') + "}," + reductionFrom.K + ")";
+        // With no edges every set is empty and dropped, and the trimming above eats into the universe too: nothing to
+        // cover and no sets (#826).
+        if (universal.Count == 0) instance = "({},{}," + reductionFrom.K + ")";
 
         reducedSetCover.universal = universal;
         reducedSetCover.subsets = subsets;
+        // The bound is A's K, as the instance text says; the object kept the default instance's K = 3 (#823).
+        reducedSetCover.K = reductionFrom.K;
         reducedSetCover.instance = instance;
 
         //return new THREE_DM();
         return reducedSetCover;
     }
 
+    // A vertex cover is a set cover of the target: node i's set holds the edges that touch it, so the chosen nodes' sets
+    // cover every edge. Each node of the cover gives its set; a node with no edges has an empty set, which the instance
+    // leaves out, so it gives nothing (#823).
     public string mapSolutions(string problemFromSolution) {
-        return "";
+        List<string> cover = GraphParser.parseNodeListWithStringFunctions(problemFromSolution);
+        var sets = new List<string>();
+        foreach (string node in cover) {
+            int i = reductionFrom.nodes.IndexOf(node);
+            if (i < 0)
+                throw new ReductionInputException(this, problemFromSolution, reductionFrom.certificateFormat, $"'{node}' is not a node of the graph");
+            if (reductionTo.subsets[i].Count > 0) sets.Add("{" + string.Join(",", reductionTo.subsets[i]) + "}");
+        }
+        return "{" + string.Join(",", sets) + "}";
     }
 }
