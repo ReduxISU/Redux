@@ -1,6 +1,6 @@
 using API.Interfaces;
 
-namespace API.Problems.NPComplete.NPC_{PROBLEM}.Solvers;
+namespace {PROBLEM_NAMESPACE}.Solvers;
 
 // Not finishing this solver yet? Delete this file. A problem with no [DefaultFor] solver uses
 // DummySolver, which answers "", until someone adds one.

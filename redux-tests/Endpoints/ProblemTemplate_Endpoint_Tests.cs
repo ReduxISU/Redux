@@ -106,6 +106,49 @@ public class ProblemTemplate_Endpoint_Tests : IClassFixture<AppFactory> {
         Assert.Contains("CLIQUE", entries[key]);
     }
 
+    // #1150: the folders and namespaces are where each problem really lives, not always NP-complete.
+    [Theory]
+    [InlineData("SAT3", "CLIQUE", "NPComplete.NPC_SAT3", "NPComplete.NPC_CLIQUE")]
+    [InlineData("DFA", "SAT", "P.P_DFA", "NPComplete.NPC_SAT")]
+    [InlineData("SAT", "INTEGERLINEARPROGRAMMING", "NPComplete.NPC_SAT", "NPHard.NPH_ILP")]
+    [InlineData("NQUEENS", "MINCUT", "P.P_NQUEENS", "P.P_MINCUT")]
+    [InlineData("NOTINREDUX", "CLIQUE", "NPComplete.NPC_NOTINREDUX", "NPComplete.NPC_CLIQUE")]
+    public async Task Reduction_UsesEachProblemsOwnFolderAndNamespace(string from, string to, string fromHome, string toHome) {
+        var entries = await GetZipEntries(
+            $"/ProblemTemplate/reduction?problemFrom={from}&problemTo={to}&reductionName=My%20Reduction");
+        string fromFolder = fromHome.Split('.')[1], toFolder = toHome.Split('.')[1];
+
+        var (key, content) = Assert.Single(entries);
+        Assert.Equal($"{fromFolder}/ReduceTo/{toFolder}/MyReduction.cs", key);
+        Assert.Contains($"using API.Problems.{toHome};", content);
+        Assert.Contains($"namespace API.Problems.{fromHome}.ReduceTo.{toFolder};", content);
+        AssertNoPlaceholders(content);
+    }
+
+    // #1150: a C# class name can't start with a digit.
+    [Fact]
+    public async Task Reduction_NameStartingWithADigitGetsAValidClassName() {
+        var entries = await GetZipEntries(
+            "/ProblemTemplate/reduction?problemFrom=SAT3&problemTo=SUDOKU&reductionName=3SAT%20to%20Sudoku");
+
+        var (key, content) = Assert.Single(entries);
+        Assert.EndsWith("/_3SATToSudoku.cs", key);
+        Assert.Contains("class _3SATToSudoku : IReduction<SAT3, SUDOKU>", content);
+        Assert.Contains("reductionName { get; } = \"3SAT to Sudoku\"", content); // the display name keeps its digit
+    }
+
+    // #1150: the separate solver, verifier and visualization downloads follow the problem's folder too.
+    [Theory]
+    [InlineData("solver?solverName=My%20Class", "Solvers")]
+    [InlineData("verifier?verifierName=My%20Class", "Verifiers")]
+    [InlineData("visualization?visualizationName=My%20Class", "Visualizations")]
+    public async Task SeparateDownloads_UseTheProblemsOwnFolderAndNamespace(string query, string folder) {
+        var entries = await GetZipEntries($"/ProblemTemplate/{query}&problemName=DFA");
+
+        Assert.Contains($"P_DFA/{folder}/MyClass.cs", entries.Keys);
+        Assert.Contains($"namespace API.Problems.P.P_DFA.{folder};", entries[$"P_DFA/{folder}/MyClass.cs"]);
+    }
+
     // ── GET /ProblemTemplate/solver ───────────────────────────────────────────
 
     [Fact]

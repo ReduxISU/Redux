@@ -565,15 +565,13 @@ public class ContributorProfile_Tests {
     }
 
     [Fact]
-    public void GetAllContributors_ReturnsKnownComplexityFolders() {
-        var ok = _controller.GetAllContributors() as OkObjectResult;
-        Assert.NotNull(ok);
-        var json = ok.Value as string;
-        Assert.NotNull(json);
-        var folders = JsonSerializer.Deserialize<string[]>(json);
-        Assert.NotNull(folders);
-        Assert.Contains("NPComplete", folders);
-        Assert.Contains("P", folders);
-        Assert.Contains("NPHard", folders);
+    public void GetAllContributors_ReturnsContributorsNotFolders() { // #226: it returned the folders under Problems/
+        var all = Assert.IsType<ContributorDirectoryEntry[]>((_controller.GetAllContributors() as OkObjectResult)?.Value);
+        var directory = Assert.IsType<ContributorDirectoryEntry[]>((_controller.GetContributorDirectory() as OkObjectResult)?.Value);
+
+        Assert.NotEmpty(all);
+        Assert.Contains(all, c => c.Name == "Himanshu Jha");
+        Assert.DoesNotContain(all, c => c.Name == "NPComplete");
+        Assert.Equal(directory.Select(c => (c.Name, c.GithubUsername)), all.Select(c => (c.Name, c.GithubUsername)));
     }
 }

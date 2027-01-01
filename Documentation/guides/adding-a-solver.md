@@ -84,14 +84,14 @@ Success looks like `"{1,12,15}"`. A solver is also used by the visualization end
 
 You have two options. Both give you the same file.
 
-- **Copy it by hand.** The template is [ProblemTemplate/Templates/Solvers/ProblemSolver.txt](../../ProblemTemplate/Templates/Solvers/ProblemSolver.txt). Copy it to your new folder, rename it `<ClassName>.cs`, and replace the placeholders `{PROBLEM}`, `{SOLVER}`, and `{SOLVER_PASCAL_CASE}`.
+- **Copy it by hand.** The template is [ProblemTemplate/Templates/Solvers/ProblemSolver.txt](../../ProblemTemplate/Templates/Solvers/ProblemSolver.txt). Copy it to your new folder, rename it `<ClassName>.cs`, and replace the placeholders `{PROBLEM_NAMESPACE}` (for example `API.Problems.P.P_DFA`), `{PROBLEM}`, `{SOLVER}`, and `{SOLVER_PASCAL_CASE}`.
 - **Download it from a running API.** Start the API, then call `GET /ProblemTemplate/solver?problemName=SUBSETSUM&solverName=My Subset Sum Solver`. The two query parameters are `problemName` (the problem's class name, for example `SUBSETSUM`) and `solverName` (the display name; the class name is made from it by removing spaces and odd characters). It returns a zip containing `NPC_SUBSETSUM/Solvers/MySubsetSumSolver.cs` and a README. The code for this is in [ProblemTemplate/ProblemTemplate.cs](../../ProblemTemplate/ProblemTemplate.cs).
 
 **Where each file in the zip goes.** Paths are from the repo root (the folder that contains `Redux.slnx`):
 
 | The file in the zip | Where it goes in the repo | What it is, and what to do with it |
 | --- | --- | --- |
-| `NPC_SUBSETSUM/Solvers/MySubsetSumSolver.cs` | `Problems/NPComplete/NPC_SUBSETSUM/Solvers/MySubsetSumSolver.cs` | Your solver. Throws `NotImplementedException` until you write it. The zip always uses the `NPC_` prefix: for a problem under `Problems/NPHard/` or `Problems/P/`, use that problem's own folder (`NPH_` or `P_`) and fix the namespace. |
+| `NPC_SUBSETSUM/Solvers/MySubsetSumSolver.cs` | `Problems/NPComplete/NPC_SUBSETSUM/Solvers/MySubsetSumSolver.cs` | Your solver. Throws `NotImplementedException` until you write it. The folder and namespace are the problem's own, so a problem under `Problems/NPHard/` or `Problems/P/` gets `NPH_` or `P_`. |
 | `README.md` | Nowhere. It is not copied into the repo. | Reference only: a description of every member you fill in. Read it, then leave it in the zip. |
 
 The tests for your solver go in the problem's test file (see "Tests you write yourself" below).
