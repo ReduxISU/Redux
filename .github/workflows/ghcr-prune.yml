@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Prune ghcr.io/reduxisu/redux
         # dataaxiom/ghcr-cleanup-action v1.2.2, pinned by commit: a third-party action with packages: write.
-        uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b
         with:
           package: redux
           # latest is what the servers pull; preview is the director's build on redux.thought.net. Never deleted.
