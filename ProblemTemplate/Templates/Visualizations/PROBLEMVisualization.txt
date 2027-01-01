@@ -1,8 +1,8 @@
 using API.Interfaces;
 using API.Interfaces.JSON_Objects;
-using API.Problems.NPComplete.NPC_{PROBLEM};
+using {PROBLEM_NAMESPACE};
 
-namespace API.Problems.NPComplete.NPC_{PROBLEM}.Visualizations;
+namespace {PROBLEM_NAMESPACE}.Visualizations;
 
 // Not finishing this visualization yet? Delete this file. A problem with no [DefaultFor] visualization
 // uses DummyVisualization, which draws nothing, until someone adds one.

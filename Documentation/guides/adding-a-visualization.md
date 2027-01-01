@@ -114,7 +114,7 @@ Problems/NPComplete/NPC_<PROBLEM>/Visualizations/<ClassName>.cs
 
 You have two options. Both give you the same file.
 
-- **Copy it by hand.** The template is [ProblemTemplate/Templates/Visualizations/PROBLEMVisualization.txt](../../ProblemTemplate/Templates/Visualizations/PROBLEMVisualization.txt). Copy it to your folder, rename it `<ClassName>.cs`, and replace the placeholders `{PROBLEM}`, `{VISUALIZATION}`, and `{VISUALIZATION_PASCAL_CASE}`.
+- **Copy it by hand.** The template is [ProblemTemplate/Templates/Visualizations/PROBLEMVisualization.txt](../../ProblemTemplate/Templates/Visualizations/PROBLEMVisualization.txt). Copy it to your folder, rename it `<ClassName>.cs`, and replace the placeholders `{PROBLEM_NAMESPACE}` (for example `API.Problems.P.P_DFA`), `{PROBLEM}`, `{VISUALIZATION}`, and `{VISUALIZATION_PASCAL_CASE}`.
 - **Download it from a running API.** Start the API, then call `GET /ProblemTemplate/visualization` with two query parameters:
 
   | Parameter | Meaning | Example |
@@ -132,7 +132,7 @@ You have two options. Both give you the same file.
 
   | The file in the zip | Where it goes in the repo | What it is, and what to do with it |
   | --- | --- | --- |
-  | `NPC_CLIQUE/Visualizations/MyCliqueVisualization.cs` | `Problems/NPComplete/NPC_CLIQUE/Visualizations/MyCliqueVisualization.cs` | Your visualization. The zip always uses the `NPC_` prefix: for a problem under `Problems/NPHard/` or `Problems/P/`, use that problem's own folder (`NPH_` or `P_`) and fix the namespace. |
+  | `NPC_CLIQUE/Visualizations/MyCliqueVisualization.cs` | `Problems/NPComplete/NPC_CLIQUE/Visualizations/MyCliqueVisualization.cs` | Your visualization. The folder and namespace are the problem's own, so a problem under `Problems/NPHard/` or `Problems/P/` gets `NPH_` or `P_`. |
   | `README.md` | Nowhere. It is not copied into the repo. | Reference only: a description of every member you fill in. Read it, then leave it in the zip. |
 
 
