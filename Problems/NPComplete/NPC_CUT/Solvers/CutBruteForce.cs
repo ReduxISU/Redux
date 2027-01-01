@@ -84,7 +84,7 @@ class CutBruteForce : ISolver<CUT> {
         if (cut.K > cut.edges.Count) { // impossible to do cut if not enough edges
             return "{}";
         }
-        if (cut.K <= 0) { // no side needs trying: "{}" is the answer for K = 0, and no cut has fewer edges
+        if (cut.K <= 0) { // no side needs trying: "{}" is the only candidate for K = 0 (the verifier judges it, #770), and no cut has fewer edges
             return "{}";
         }
         // Every S side of 1 to n/2 nodes. K bounds the edges that cross, not the size of a side, and a bigger S

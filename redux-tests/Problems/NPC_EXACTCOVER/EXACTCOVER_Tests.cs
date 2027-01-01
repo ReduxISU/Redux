@@ -182,22 +182,19 @@ public class EXACTCOVER_Tests {
     }
 
     [Fact]
-    public void ExactCoverRecursive_Returns_Empty_String_When_Sets_Only_Overlap() {
-        // Unlike DancingLinks/BruteForce (which explicitly return the literal
-        // "{}"), ExactCoverRecursive's subsetsToCertificate short-circuits an
-        // empty solution list to "". Still correctly rejected by the verifier --
-        // just a different "no solution" sentinel than the other two solvers use.
+    public void ExactCoverRecursive_Returns_Empty_Braces_When_Sets_Only_Overlap() {
+        // Like DancingLinks/BruteForce, the empty solution list is written "{}" (it was "" before #775).
         EXACTCOVER problem = new EXACTCOVER(OverlapOnlyInstance);
         string certificate = new ExactCoverRecursive().solve(problem);
-        Assert.Equal("", certificate);
+        Assert.Equal("{}", certificate);
         Assert.False(new ExactCoverVerifier().verify(problem, certificate));
     }
 
     [Fact]
-    public void ExactCoverRecursive_Returns_Empty_String_When_Element_Is_Uncoverable() {
+    public void ExactCoverRecursive_Returns_Empty_Braces_When_Element_Is_Uncoverable() {
         EXACTCOVER problem = new EXACTCOVER(UncoverableInstance);
         string certificate = new ExactCoverRecursive().solve(problem);
-        Assert.Equal("", certificate);
+        Assert.Equal("{}", certificate);
         Assert.False(new ExactCoverVerifier().verify(problem, certificate));
     }
 
@@ -352,5 +349,53 @@ public class EXACTCOVER_Tests {
         string bruteForce = new ExactCoverBruteForce().solve(problem);
         string certificate = new DancingLinks().solve(problem);
         Assert.Equal(new ExactCoverVerifier().verify(problem, bruteForce), new ExactCoverVerifier().verify(problem, certificate));
+    }
+
+    // #775: {} is the empty collection. It is the exact cover of an empty universe, and the verifier rejected it, so every
+    // solver reported that no exact cover exists.
+    [Theory]
+    [InlineData("({},{})", "{}", true)]
+    [InlineData("({},{{}})", "{}", true)]
+    [InlineData("({1},{{1}})", "{}", false)]
+    [InlineData("({1},{{1},{}})", "{{1},{}}", true)]
+    public void ExactCoverVerifier_Reads_Empty_Braces_As_The_Empty_Collection(string instance, string certificate, bool valid) {
+        Assert.Equal(valid, new ExactCoverVerifier().verify(new EXACTCOVER(instance), certificate));
+    }
+
+    // Text that isn't a set of sets is refused as unreadable, not judged. "{{1},{" was once read as {{1},{}}.
+    [Theory]
+    [InlineData("{{1},{")]
+    [InlineData("{{1},{}")]
+    [InlineData("{{1},{}}}")]
+    [InlineData("{{1},}")]
+    [InlineData("{{1}}:{}")]
+    [InlineData("{1},{}")]        // no outer braces
+    [InlineData("")]
+    [InlineData("1")]
+    [InlineData("{1}")]           // elements, not subsets
+    [InlineData("({1},{})")]      // a list of subsets
+    [InlineData("{(1),{}}")]      // a list as a subset
+    public void ExactCoverVerifier_Refuses_A_Malformed_Certificate(string certificate) {
+        Assert.Throws<CertificateParseException>(() => new ExactCoverVerifier().verify(new EXACTCOVER("({1},{{1},{}})"), certificate));
+    }
+
+    // As sets, {{1},{1}} and {{1,1}} are both {{1}}; as a cover, each covers 1 twice.
+    [Theory]
+    [InlineData("{{1},{1}}", false)]
+    [InlineData("{{1,1}}", false)]
+    [InlineData("{{1}}", true)]
+    [InlineData("{ {1}, {} }", true)]
+    public void ExactCoverVerifier_Counts_Repeats(string certificate, bool valid) {
+        Assert.Equal(valid, new ExactCoverVerifier().verify(new EXACTCOVER("({1},{{1},{}})"), certificate));
+    }
+
+    [Theory]
+    [InlineData("({},{})")]
+    [InlineData("({},{{}})")]
+    public void Every_Solver_Finds_The_Empty_Exact_Cover_Of_An_Empty_Universe(string instance) {
+        EXACTCOVER problem = new EXACTCOVER(instance);
+        // With an empty set in S, choosing it ({{}}) is an exact cover too.
+        foreach (string certificate in new[] { new ExactCoverBruteForce().solve(problem), new DancingLinks().solve(problem), new ExactCoverRecursive().solve(problem) })
+            Assert.True(new ExactCoverVerifier().verify(problem, certificate), $"got: {certificate}");
     }
 }
