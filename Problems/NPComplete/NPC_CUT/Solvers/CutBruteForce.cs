@@ -16,11 +16,15 @@ class CutBruteForce : ISolver<CUT> {
     // Declared, not derived. Unpruned exhaustive enumeration.
     public SolverType solverType { get; } = SolverType.BruteForce;
     public SolverComplexityBucket complexityBucket { get; } = SolverComplexityBucket.Exponential;
-    // Declared, not derived. Enumerates subsets of size 1..K (K <= edges.Count, but K
-    // can still be Theta(n)); each candidate costs O(n^2) to build (certificateToEdges)
-    // plus O(m) to verify.
-    // Written with the K bound, so the Big-O precheck (#843) does not refuse a small K for what a large K costs.
-    public MathematicalFunction timeComplexity { get; } = new("min(2^|N|, (|N|+1)^K) * |N|^2 * (|E| + 1)", ", |N| = number of nodes, |E| = number of edges, K = cut size");
+    // Declared, not derived. Enumerates the S sides of size 1..n/2 (every split of the
+    // nodes, up to swapping the sides); each candidate costs O(n^2) to build
+    // (certificateToEdges) plus O(m) to verify. K bounds the edges that cross, not the size
+    // of a side, so the search has no K bound; |E| + 1 keeps it above zero with no edges. But the search runs only when
+    // 1 <= K <= |E|: otherwise the solver answers at once (K = 0 by one verify, O(|N| + |E|)). The factor
+    // max(0, min(1, min(K, |E| + 1 - K))) is 1 exactly then and 0 otherwise (K and |E| are whole numbers), so the Big-O
+    // precheck (#843) does not refuse an instance the solver answers without searching (#1061 review).
+    public MathematicalFunction timeComplexity { get; } = new("max(0, min(1, min(K, |E| + 1 - K))) * 2^|N| * |N|^2 * (|E| + 1) + |N| + |E|",
+        ", |N| = number of nodes, |E| = number of edges, K = cut size; the search runs only when 1 <= K <= |E|, otherwise the answer is immediate");
 
     public CutBruteForce() {
 
@@ -80,12 +84,16 @@ class CutBruteForce : ISolver<CUT> {
         if (cut.K > cut.edges.Count) { // impossible to do cut if not enough edges
             return "{}";
         }
-        for (int i = 0; i < cut.K; i++) {
+        if (cut.K <= 0) { // no side needs trying: "{}" is the answer for K = 0, and no cut has fewer edges
+            return "{}";
+        }
+        // Every S side of 1 to n/2 nodes. K bounds the edges that cross, not the size of a side, and a bigger S
+        // side gives the same cut as its smaller other side, so this tries every split.
+        for (int size = 1; size <= cut.nodes.Count / 2; size++) {
             List<int> combination = new List<int>();
-            for (int j = 0; j <= i; j++) {
+            for (int j = 0; j < size; j++) {
                 combination.Add(j);
             }
-            if (i + 1 > cut.nodes.Count) break; // no side has more nodes than the graph
             do {
                 if (timerHasExpired) return SolveRun.TimedOutAnswer; // #935: stop at the time limit
                 string certificate = indexListToCertificate(combination, cut.nodes);
