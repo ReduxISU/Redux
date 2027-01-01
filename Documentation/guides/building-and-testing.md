@@ -29,14 +29,15 @@ The build-and-test part of the rbs check is, in effect, these commands:
 ```bash
 dotnet restore Redux.slnx
 dotnet build Redux.slnx --configuration Release
-dotnet test Redux.slnx --configuration Release --collect "XPlat Code Coverage"
+dotnet test --solution Redux.slnx --configuration Release --coverage --coverage-output-format cobertura
 ```
 
-Three things about them that surprise people:
+Four things about them that surprise people:
 
 1. **Always name `Redux.slnx`.** A bare `dotnet build` in the repo root fails with `error MSB1011`, because the root folder holds both `API.csproj` and `Redux.slnx` and .NET will not guess which one you mean.
 2. **Formatting is part of the build.** [Directory.Build.targets](../../Directory.Build.targets) runs `dotnet format Redux.slnx --verify-no-changes` as part of every Release build. Badly formatted code makes the **build** fail. The fix is to run `dotnet format Redux.slnx` first. Note that this check runs only *after* the code compiles. If your code has a compile error, you will see that error first, and the formatting errors only appear once it is fixed. So a build that fails, gets fixed, and then fails again with `WHITESPACE` errors is normal.
 3. **Warnings are errors.** [Directory.Build.props](../../Directory.Build.props) sets `TreatWarningsAsErrors`. So a compiler warning (an unused variable, say) fails the build. In practice the compiler is the linter.
+4. **`dotnet test` wants `--solution` or `--project`.** The tests run on Microsoft Testing Platform, which [global.json](../../global.json) turns on. To run only some tests, name the project (`--project redux-tests/redux-tests.csproj`). With the whole solution, a project where nothing matches counts as a failure.
 
 **Performance tests** are tests tagged `Category=Performance`. They run with everything else. If one fails, it means "too slow", not "wrong answer". Run it again once to rule out a slow moment on your computer, then look at the code you just added.
 
@@ -69,36 +70,40 @@ Build succeeded.
 **Step 3. Run the tests.**
 
 ```bash
-dotnet test Redux.slnx -c Release --no-build --filter "Category!=Performance"
+dotnet test --solution Redux.slnx -c Release --no-build --filter "Category!=Performance"
 ```
 
 Success looks like this (your counts will differ):
 
 ```text
-Passed!  - Failed:     0, Passed:  3006, Skipped:     4, Total:  3010, Duration: 45 s - redux-tests.dll (net10.0)
+Test run summary: Passed!
+  total: 8311
+  failed: 0
+  succeeded: 8299
+  skipped: 12
 ```
 
-"Skipped" tests are on purpose. You are looking for `Failed: 0`. The first run can take a minute or two.
+"Skipped" tests are on purpose. You are looking for `failed: 0`. The run can take a few minutes.
 
 **Step 4. Run the performance tests.**
 
 ```bash
-dotnet test Redux.slnx -c Release --no-build --filter "Category=Performance"
+dotnet test --project redux-tests/redux-tests.csproj -c Release --no-build --filter "Category=Performance"
 ```
 
-You should see `Passed!` again (about 25 tests).
+You should see `Passed!` again, with far fewer tests.
 
-**Step 5. Run only one test, or one test class.** Use this while you are working so you do not wait for all 3,000 tests. The text after `~` just has to appear somewhere in the test's full name.
+**Step 5. Run only one test, or one test class.** Use this while you are working so you do not wait for every test. The text after `~` just has to appear somewhere in the test's full name.
 
 ```bash
 # One test (here, the name of a test in redux-tests/Problems/NPC_SUBSETSUM/SUBSETSUM_Tests.cs)
-dotnet test Redux.slnx -c Release --no-build --filter "FullyQualifiedName~SUBSETSUM_PartitionReduction_Accepts_New_Instance_Format"
+dotnet test --project redux-tests/redux-tests.csproj -c Release --no-build --filter "FullyQualifiedName~SUBSETSUM_PartitionReduction_Accepts_New_Instance_Format"
 
 # One whole class of tests
-dotnet test Redux.slnx -c Release --no-build --filter "FullyQualifiedName~redux_tests.SUBSETSUM_Tests"
+dotnet test --project redux-tests/redux-tests.csproj -c Release --no-build --filter "FullyQualifiedName~redux_tests.SUBSETSUM_Tests"
 ```
 
-The first prints `Passed: 1`, the second `Passed: 34` (at the time of writing). If you see "No test matches the given testcase filter", check your spelling. If you changed code since the last build, leave out `--no-build` so it rebuilds first.
+The first runs 1 test, the second the whole class. If you see `Zero tests ran`, check your spelling. If you changed code since the last build, leave out `--no-build` so it rebuilds first.
 
 Before you push, run all steps once. That is the same thing CI will do.
 
@@ -181,7 +186,7 @@ The report has one line per gate. For the Redux (dotnet) setup, configured in [r
 | `format-check` | `dotnet format Redux.slnx --verify-no-changes` | Run `dotnet format Redux.slnx` and push. |
 | `lint` | `dotnet build Redux.slnx -c Release` | Fix the compiler errors and warnings. |
 | `typecheck` | skipped | Nothing. The compiler already checked types in `lint`. |
-| `unit-test` | `dotnet test Redux.slnx -c Release --collect "XPlat Code Coverage"` | See the coverage note just below. |
+| `unit-test` | `dotnet test --solution Redux.slnx -c Release --coverage --coverage-output-format cobertura` | See the coverage note just below. |
 | `build` | `docker build` of the production image | Rarely your fault. Ask a maintainer if it fails. |
 | `integration-test` | Starts that image and runs [integration/](../../integration/) against it over HTTP | A route stopped answering, or the catalogue changed shape. The test names what it expected. |
 | `push` | After a merge to `CSharpAPI`, publishes the tested image to GHCR. Skipped on PRs. | Not your concern on a PR. |

@@ -36,7 +36,7 @@ jobs:
           fi
 
       - name: Test Redux library
-        run: dotnet test Redux.Library.Tests/Redux.Library.Tests.csproj -c Release
+        run: dotnet test --project Redux.Library.Tests/Redux.Library.Tests.csproj -c Release
 
       - name: Pack ISU.Redux.Library
         run: dotnet pack Redux.Library/Redux.Library.csproj -c Release -o out
