@@ -104,7 +104,9 @@ class AdcockSat3Numberlink : IReduction<SAT3, ZIGZAGNUMBERLINK> {
             }
             sb.Append(r + 1 < _layout.Hg ? ";\n" : ";");
         }
-        _reductionTo = new ZIGZAGNUMBERLINK(sb.ToString());
+        // The target gets the grid itself beside its text, so it need not read the text back.
+        int[][] grid = _layout.Cells.Chunk(_layout.Wg).ToArray();
+        _reductionTo = new ZIGZAGNUMBERLINK(sb.ToString(), grid);
         return _reductionTo;
     }
 

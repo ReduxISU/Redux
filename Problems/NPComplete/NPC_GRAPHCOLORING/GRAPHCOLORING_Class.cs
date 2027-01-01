@@ -118,6 +118,7 @@ class GRAPHCOLORING : IGraphProblem<GraphColoringBruteForce, GraphColoringVerifi
         StringParser graphcoloring = new(InstanceGrammar);
         graphcoloring.parse(GInput);
         nodes = graphcoloring["N"].ToList().Select(node => node.ToString()).ToList();
+        UtilCollectionGraph.RefuseLoops(graphcoloring["E"], problemName, GInput);
         edges = graphcoloring["E"].ToList().Select(edge => {
             List<UtilCollection> cast = edge.ToList();
             return new KeyValuePair<string, string>(cast[0].ToString(), cast[1].ToString());
